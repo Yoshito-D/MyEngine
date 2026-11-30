@@ -8,7 +8,7 @@ namespace GameEngine {
 void RootSignature::CreateRootSignature(ID3D12Device* device) {
    HRESULT result = S_FALSE;
 
-   ComPtr<ID3DBlob> errorBlob;
+   Microsoft::WRL::ComPtr<ID3DBlob> errorBlob;
 
    D3D12_ROOT_SIGNATURE_DESC descriptionRootSignature{};
    descriptionRootSignature.Flags = rootSignatureFlags_;

@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector3.h"
 #include "GameEngine/Math/Types/Quaternion.h"
@@ -11,7 +15,11 @@ namespace App {
 /// - VehicleMover が着地を検出したとき BeginAlign() を呼び出す
 /// - タイマーが残っている間は VehicleMover が地上操舵より補間姿勢を優先する
 /// - VehicleMover が Evaluate() を呼び、補間候補を受け取って適用する
-class VehicleLandingAligner final : public GameEngine::IObjectComponent {
+class VehicleLandingAligner final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "VehicleLandingAligner";

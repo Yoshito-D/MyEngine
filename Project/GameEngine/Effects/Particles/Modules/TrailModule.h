@@ -103,7 +103,7 @@ public:
 #ifdef USE_IMGUI
 
    /// @brief トレイル専用インスペクターを描画する
-   void DrawInspector() override;
+   void DrawInspector();
 #endif
 
 private:

@@ -1,16 +1,16 @@
-#include "Object3d.hlsli"
+#include "Object3DTypes.hlsli"
 #include "Lighting.hlsli"
 
 struct PixelShaderOutput {
    float32_t4 color : SV_TARGET0; ///< 表示色のRGBA成分。
 };
 
-struct Camera {
+struct GpuCameraData {
    float32_t3 worldPosition; ///< カメラのワールド位置。
 };
 
 ConstantBuffer<Material> gMaterial : register(b0);
-ConstantBuffer<Camera> gCamera : register(b1);
+ConstantBuffer<GpuCameraData> gCamera : register(b1);
 ConstantBuffer<LightCount> gLightCount : register(b2);
 
 StructuredBuffer<DirectionalLight> gDirectionalLights : register(t0);

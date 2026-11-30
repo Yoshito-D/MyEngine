@@ -1,4 +1,6 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Assets/AssetManager.h"
+#include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameEngine/Object/Component/Rendering/SkyboxComponent.h"
 #include "GameEngine/Object/Component/Base/ComponentRegistry.h"
@@ -18,18 +20,17 @@ namespace {
 const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
    GameEngine::SkyboxComponent::kTypeName,
    [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
-      return object.AddComponent<GameEngine::SkyboxComponent>();
+      if (auto* world = object.GetWorld()) {
+         return object.AddComponent<GameEngine::SkyboxComponent>(*world->GetAssets().GetTextureManager());
+      }
+      return nullptr;
    },
    GameEngine::SkyboxComponent::kDisplayName, GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Skybox));
 }
 
 namespace GameEngine {
 
-SkyboxComponent::TextureResolver SkyboxComponent::textureResolver_ = nullptr;
-
-void SkyboxComponent::SetTextureResolver(TextureResolver resolver) {
-   // AssetManagerへの直接依存を避けるため、全SkyboxComponentが共有する名前解決窓口だけを注入する。
-   textureResolver_ = std::move(resolver);
+SkyboxComponent::SkyboxComponent(TextureManager& textures) : textures_(textures) {
 }
 
 const char* SkyboxComponent::GetTypeName() const {
@@ -50,15 +51,15 @@ void SkyboxComponent::SetTexture(Texture* texture) {
 void SkyboxComponent::SetTextureName(const std::string& textureName) {
    textureName_ = textureName;
 
-   // 名前変更後に旧Textureを返さないようキャッシュを必ず破棄する。Resolver未設定でも名前は残り、後から遅延解決できる。
+   // 名前変更後に旧Textureを返さないようキャッシュを必ず破棄する。名前を使って、次の参照時にも状態を解決できる。
    texture_ = nullptr;
    GetTexture();
 }
 
 Texture* SkyboxComponent::GetTexture() const {
    // シーン読込時に未ロードでも、描画時点で名前から遅延解決できるようにする。
-   if (!texture_ && !textureName_.empty() && textureResolver_) {
-      Texture* resolvedTexture = textureResolver_(textureName_);
+   if (!texture_ && !textureName_.empty()) {
+      Texture* resolvedTexture = textures_.GetTexture(textureName_);
 
       // 名前が2D Textureを指していてもキャッシュせず、Skybox用SRVの次元不一致を描画まで持ち込まない。
       if (resolvedTexture && resolvedTexture->GetMetadata().IsCubemap()) {
@@ -103,7 +104,7 @@ void SkyboxComponent::ReadParameters(const nlohmann::json& data, [[maybe_unused]
 
 #ifdef USE_IMGUI
 void SkyboxComponent::DrawInspector() {
-   auto Tr = [](const char* japanese, const char* english) { return ImGuiHelper::Localize({japanese, english}); };
+   auto tr = [](const char* japanese, const char* english) { return ImGuiHelper::Localize({japanese, english}); };
 
    const std::string header = MakeObjectComponentHeaderLabel(GetTypeName());
 
@@ -111,7 +112,7 @@ void SkyboxComponent::DrawInspector() {
 
    float color[4] = {color_.x, color_.y, color_.z, color_.w};
 
-   if (ImGui::ColorEdit4(Tr("カラー", "Color"), color)) {
+   if (ImGui::ColorEdit4(tr("カラー", "Color"), color)) {
       color_ = Vector4(color[0], color[1], color[2], color[3]);
    }
 
@@ -122,7 +123,7 @@ void SkyboxComponent::DrawInspector() {
    };
 
    if (EditorUI::AssetReference(
-          Tr("キューブマップ", "Cubemap"), nextTextureId, EditorAssetType::Texture, acceptsCubemap)) {
+          tr("キューブマップ", "Cubemap"), nextTextureId, EditorAssetType::Texture, acceptsCubemap)) {
       SetTextureName(nextTextureId);
    }
 }

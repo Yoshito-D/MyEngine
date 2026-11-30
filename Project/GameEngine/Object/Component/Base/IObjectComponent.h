@@ -8,6 +8,7 @@
 namespace GameEngine {
 class Object;
 class Camera;
+class Renderer;
 class SceneWorld;
 class ComponentContainer;
 
@@ -15,6 +16,7 @@ class ComponentContainer;
 struct SceneDrawContext {
    Camera* camera; ///< 現在フレームの描画カメラ。未設定ならnullptr。
    bool editing;   ///< シミュレーションを実行していない編集中の描画か。
+   Renderer& renderer; ///< このフレームに登録済みの描画パスへ接続する。
 };
 
 /// @brief コンポーネント型のエディター表示名
@@ -136,12 +138,6 @@ public:
 
    /// @brief JSONからコンポーネント設定を復元する
    virtual void Deserialize(const nlohmann::json& data) = 0;
-
-#ifdef USE_IMGUI
-
-   /// @brief インスペクター描画（オーナーはGetOwner()で取得）
-   virtual void DrawInspector() {}
-#endif
 
 private:
    // 所有コンテナとowner_の対応を保つため、付け外しはコンテナだけに許可する。

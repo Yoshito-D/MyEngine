@@ -8,7 +8,7 @@
 namespace App {
 
 void MeshNormalGravityAttractor::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
@@ -16,11 +16,11 @@ void MeshNormalGravityAttractor::DrawInspector() {
    ImGui::Separator();
 
    // 法線取得失敗時に使われる代替Upを表示
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", Tr("代替Up", "Fallback Up"), fallbackUpVector_.x, fallbackUpVector_.y,
+   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("代替Up", "Fallback Up"), fallbackUpVector_.x, fallbackUpVector_.y,
       fallbackUpVector_.z);
 
    // 実運用では派生側で FindSurfaceNormal を実装する
-   ImGui::TextDisabled("%s", Tr("(完全なレイキャストには FindSurfaceNormal() を override)",
+   ImGui::TextDisabled("%s", tr("(完全なレイキャストには FindSurfaceNormal() を override)",
                                 "(Override FindSurfaceNormal() for full raycast)"));
 }
 

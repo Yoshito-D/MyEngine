@@ -59,7 +59,7 @@ public:
 #ifdef USE_IMGUI
 
    /// @brief 加速度と指数増幅率を単位付きで編集する。
-   void DrawInspector() override;
+   void DrawInspector();
 #endif
 
 private:

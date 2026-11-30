@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 #include "GameEngine/Scene/Camera/Core/ICinemachineComponent.h"
@@ -9,7 +13,11 @@
 namespace App {
 
 /// @brief 惑星表面周辺での追従距離と最小半径を保つレアッシュカメラ
-class PlanetLeashCamera : public GameEngine::ICinemachineComponent, public IVehicleCamera {
+class PlanetLeashCamera : public GameEngine::ICinemachineComponent, public IVehicleCamera
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief レアッシュカメラを既定の追従設定で生成する
    PlanetLeashCamera() = default;

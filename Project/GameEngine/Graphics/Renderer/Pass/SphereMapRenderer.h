@@ -9,7 +9,7 @@
 namespace GameEngine {
 
 class GraphicsDevice;
-class PSOManager;
+class PipelineManager;
 class SrvDescriptorAllocation;
 
 /// @brief 透視投影する球の描画情報。
@@ -70,7 +70,8 @@ public:
    /// @param device コマンドを記録するデバイス。
    /// @param pipelines 球体マップの描画パイプライン。
    /// @param colorFormat 共通の中間描画先と同じ色情報の形式。
-   D3D12_GPU_DESCRIPTOR_HANDLE Render(GraphicsDevice& device, const PSOManager& pipelines, DXGI_FORMAT colorFormat);
+   D3D12_GPU_DESCRIPTOR_HANDLE Render(
+      GraphicsDevice& device, const PipelineManager& pipelines, DXGI_FORMAT colorFormat);
 
 private:
    void PrepareTarget(GraphicsDevice& device, DXGI_FORMAT colorFormat);

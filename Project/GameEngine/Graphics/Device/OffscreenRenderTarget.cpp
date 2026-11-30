@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Graphics/Device/ResourceHelper.h"
 #include <cstdint>
 #include "GameEngine/Graphics/Device/OffscreenRenderTarget.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
@@ -70,10 +71,10 @@ OffscreenRenderTarget::RenderTargetInfo OffscreenRenderTarget::CreateRenderTarge
    // 描画開始時だけPreDrawがRTVへ遷移させる。
    HRESULT hr = device_->GetDevice()->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &texDesc,
       D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, &clearValue, IID_PPV_ARGS(&info.renderTarget));
-   assert(SUCCEEDED(hr));
+   ResourceHelper::CheckGraphicsResult(hr, "Create offscreen color target", device_->GetDevice());
 
    // RTV作成
-   auto rtvHeapStart = device_->GetRTVHeap()->GetCPUDescriptorHandleForHeapStart();
+   auto rtvHeapStart = device_->GetRtvHeap()->GetCPUDescriptorHandleForHeapStart();
    UINT rtvDescriptorSize = device_->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
    info.rtvHandle = rtvHeapStart;
@@ -91,10 +92,10 @@ OffscreenRenderTarget::RenderTargetInfo OffscreenRenderTarget::CreateRenderTarge
    }
 
    info.srvIndex = srvIndex;
-   info.srvHandleCPU = CD3DX12_CPU_DESCRIPTOR_HANDLE(
-      device_->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart(), srvIndex, device_->GetDescriptorSizeCBVSRVUAV());
-   info.srvHandleGPU = CD3DX12_GPU_DESCRIPTOR_HANDLE(
-      device_->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart(), srvIndex, device_->GetDescriptorSizeCBVSRVUAV());
+   info.srvHandleCpu = CD3DX12_CPU_DESCRIPTOR_HANDLE(
+      device_->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart(), srvIndex, device_->GetCbvSrvUavDescriptorSize());
+   info.srvHandleGpu = CD3DX12_GPU_DESCRIPTOR_HANDLE(
+      device_->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart(), srvIndex, device_->GetCbvSrvUavDescriptorSize());
 
    D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
    srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
@@ -102,7 +103,7 @@ OffscreenRenderTarget::RenderTargetInfo OffscreenRenderTarget::CreateRenderTarge
    srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
    srvDesc.Texture2D.MipLevels = 1;
 
-   device_->GetDevice()->CreateShaderResourceView(info.renderTarget.Get(), &srvDesc, info.srvHandleCPU);
+   device_->GetDevice()->CreateShaderResourceView(info.renderTarget.Get(), &srvDesc, info.srvHandleCpu);
 
    if (allocateSrvIndex) {
       device_->IncrementSrvIndex();
@@ -132,7 +133,7 @@ OffscreenRenderTarget::RenderTargetInfo OffscreenRenderTarget::CreateSnapshotInf
    heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
    const HRESULT result = device_->GetDevice()->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE,
       &textureDesc, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr, IID_PPV_ARGS(&info.renderTarget));
-   assert(SUCCEEDED(result));
+   ResourceHelper::CheckGraphicsResult(result, "Create offscreen depth snapshot", device_->GetDevice());
 
    const bool allocateSrvIndex = srvIndex == static_cast<UINT>(-1);
 
@@ -141,17 +142,17 @@ OffscreenRenderTarget::RenderTargetInfo OffscreenRenderTarget::CreateSnapshotInf
    }
 
    info.srvIndex = srvIndex;
-   info.srvHandleCPU = CD3DX12_CPU_DESCRIPTOR_HANDLE(
-      device_->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart(), srvIndex, device_->GetDescriptorSizeCBVSRVUAV());
-   info.srvHandleGPU = CD3DX12_GPU_DESCRIPTOR_HANDLE(
-      device_->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart(), srvIndex, device_->GetDescriptorSizeCBVSRVUAV());
+   info.srvHandleCpu = CD3DX12_CPU_DESCRIPTOR_HANDLE(
+      device_->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart(), srvIndex, device_->GetCbvSrvUavDescriptorSize());
+   info.srvHandleGpu = CD3DX12_GPU_DESCRIPTOR_HANDLE(
+      device_->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart(), srvIndex, device_->GetCbvSrvUavDescriptorSize());
 
    D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
    srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
    srvDesc.Format = srvFormat;
    srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
    srvDesc.Texture2D.MipLevels = 1;
-   device_->GetDevice()->CreateShaderResourceView(info.renderTarget.Get(), &srvDesc, info.srvHandleCPU);
+   device_->GetDevice()->CreateShaderResourceView(info.renderTarget.Get(), &srvDesc, info.srvHandleCpu);
 
    if (allocateSrvIndex) {
       device_->IncrementSrvIndex();
@@ -228,7 +229,7 @@ void OffscreenRenderTarget::CaptureSceneDepth() {
    device_->TransitionDepthStencilToWrite();
 }
 
-void OffscreenRenderTarget::PreDraw(bool useDSV) {
+void OffscreenRenderTarget::PreDraw(bool useDsv) {
    auto commandList = device_->GetCommandList();
 
    // ping-pongで直前まで入力だった面を、次のエフェクトの出力先へ切り替える。
@@ -241,9 +242,9 @@ void OffscreenRenderTarget::PreDraw(bool useDSV) {
 
    // シーン描画ではDSVもクリアするが、色だけを処理するポストエフェクトでは
    // 深度を束縛せず、別途保存した深度SRVとの競合を避ける。
-   if (useDSV) {
+   if (useDsv) {
       device_->TransitionDepthStencilToWrite();
-      CD3DX12_CPU_DESCRIPTOR_HANDLE dsvHandle(device_->GetDSVHeap()->GetCPUDescriptorHandleForHeapStart());
+      CD3DX12_CPU_DESCRIPTOR_HANDLE dsvHandle(device_->GetDsvHeap()->GetCPUDescriptorHandleForHeapStart());
       commandList->OMSetRenderTargets(1, &currentRenderTarget_.rtvHandle, FALSE, &dsvHandle);
 
       // DSVクリア（重要：深度バッファを確実にクリア）
@@ -263,11 +264,11 @@ void OffscreenRenderTarget::PreDraw(bool useDSV) {
    commandList->RSSetScissorRects(1, &scissorRect);
 
    // SRVヒープの設定
-   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeaps[] = {device_->GetSRVHeap()};
+   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeaps[] = {device_->GetSrvHeap()};
    commandList->SetDescriptorHeaps(1, descriptorHeaps->GetAddressOf());
 }
 
-void OffscreenRenderTarget::PreDrawWithoutClear(bool useDSV) {
+void OffscreenRenderTarget::PreDrawWithoutClear(bool useDsv) {
    auto commandList = device_->GetCommandList();
 
    // ポストプロセス済みの色へUI等を重ねる経路なので、RTV状態へ戻しても色は消去しない。
@@ -278,9 +279,9 @@ void OffscreenRenderTarget::PreDrawWithoutClear(bool useDSV) {
       currentRenderTarget_.state = D3D12_RESOURCE_STATE_RENDER_TARGET;
    }
 
-   if (useDSV) {
+   if (useDsv) {
       device_->TransitionDepthStencilToWrite();
-      CD3DX12_CPU_DESCRIPTOR_HANDLE dsvHandle(device_->GetDSVHeap()->GetCPUDescriptorHandleForHeapStart());
+      CD3DX12_CPU_DESCRIPTOR_HANDLE dsvHandle(device_->GetDsvHeap()->GetCPUDescriptorHandleForHeapStart());
       commandList->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
       // DSVクリア
@@ -297,13 +298,13 @@ void OffscreenRenderTarget::PreDrawWithoutClear(bool useDSV) {
    commandList->RSSetScissorRects(1, &scissorRect);
 
    // SRVヒープの設定
-   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeaps[] = {device_->GetSRVHeap()};
+   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeaps[] = {device_->GetSrvHeap()};
    commandList->SetDescriptorHeaps(1, descriptorHeaps->GetAddressOf());
 }
 
-void OffscreenRenderTarget::BindPreservingContents(bool useDSV) {
-   if (!device_ || !device_->GetCommandList() || !device_->GetSRVHeap() || !currentRenderTarget_.renderTarget ||
-       width_ == 0 || height_ == 0 || (useDSV && (!device_->GetDSVHeap() || !device_->GetDepthBufferResource()))) {
+void OffscreenRenderTarget::BindPreservingContents(bool useDsv) {
+   if (!device_ || !device_->GetCommandList() || !device_->GetSrvHeap() || !currentRenderTarget_.renderTarget ||
+       width_ == 0 || height_ == 0 || (useDsv && (!device_->GetDsvHeap() || !device_->GetDepthBufferResource()))) {
       Logger::Warning("[OffscreenRenderTarget] Cannot restore an uninitialized render target or depth buffer.");
       return;
    }
@@ -320,9 +321,9 @@ void OffscreenRenderTarget::BindPreservingContents(bool useDSV) {
    }
 
    // 影の深度EQUAL比較にはOpaquePassが書いた深度が必要。色・深度・ステンシルを消さず再束縛する。
-   if (useDSV) {
+   if (useDsv) {
       device_->TransitionDepthStencilToWrite();
-      CD3DX12_CPU_DESCRIPTOR_HANDLE dsvHandle(device_->GetDSVHeap()->GetCPUDescriptorHandleForHeapStart());
+      CD3DX12_CPU_DESCRIPTOR_HANDLE dsvHandle(device_->GetDsvHeap()->GetCPUDescriptorHandleForHeapStart());
       commandList->OMSetRenderTargets(1, &currentRenderTarget_.rtvHandle, FALSE, &dsvHandle);
    } else {
       commandList->OMSetRenderTargets(1, &currentRenderTarget_.rtvHandle, FALSE, nullptr);
@@ -334,7 +335,7 @@ void OffscreenRenderTarget::BindPreservingContents(bool useDSV) {
    CD3DX12_RECT scissorRect(0, 0, static_cast<LONG>(width_), static_cast<LONG>(height_));
    commandList->RSSetScissorRects(1, &scissorRect);
 
-   ID3D12DescriptorHeap* descriptorHeaps[] = {device_->GetSRVHeap()};
+   ID3D12DescriptorHeap* descriptorHeaps[] = {device_->GetSrvHeap()};
    commandList->SetDescriptorHeaps(1, descriptorHeaps);
 }
 

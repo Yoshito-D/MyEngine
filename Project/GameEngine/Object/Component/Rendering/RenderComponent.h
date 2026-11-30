@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
@@ -8,7 +12,11 @@
 namespace GameEngine {
 
 /// @brief Objectの自動描画可否と描画空間を設定する
-class RenderComponent final : public IObjectComponent {
+class RenderComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "RenderComponent";

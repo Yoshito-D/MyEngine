@@ -39,7 +39,6 @@
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v145</PlatformToolset>
-    <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
@@ -87,8 +86,6 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <TreatWarningAsError>true</TreatWarningAsError>
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <PrecompiledHeaderFile>GameEngine/pch.h</PrecompiledHeaderFile>
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)GameEngine;$(ProjectDir)Externals\imgui\ImGuizmo;$(ProjectDir)Externals\imgui;$(ProjectDir)Externals;$(ProjectDir)Externals\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
@@ -120,8 +117,6 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <TreatWarningAsError>false</TreatWarningAsError>
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <PrecompiledHeaderFile>GameEngine/pch.h</PrecompiledHeaderFile>
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)GameEngine;$(ProjectDir)Externals\imgui\ImGuizmo;$(ProjectDir)Externals\imgui;$(ProjectDir)Externals;$(ProjectDir)Externals\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
@@ -153,8 +148,6 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <TreatWarningAsError>false</TreatWarningAsError>
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <PrecompiledHeaderFile>GameEngine/pch.h</PrecompiledHeaderFile>
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)GameEngine;$(ProjectDir)Externals\imgui\ImGuizmo;$(ProjectDir)Externals\imgui;$(ProjectDir)Externals;$(ProjectDir)Externals\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <Optimization>Disabled</Optimization>
       <WholeProgramOptimization>false</WholeProgramOptimization>
@@ -166,7 +159,6 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(ProjectDir)externals\assimp\lib\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>assimp-vc143-mt.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <LinkTimeCodeGeneration />
     </Link>
     <PostBuildEvent>
       <Command>copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)dxcompiler.dll"
@@ -176,11 +168,29 @@
       <AdditionalManifestFiles>$(ProjectDir)DpiAwarenessPerMonitor.manifest %(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameEngine/pch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameEngine.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="GameEngine\Graphics\Renderer\RenderQueue.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\DrawCommandFactory.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Resources\PrimitiveMeshFactory.cpp" />
-    <ClCompile Include="GameEngine\Editor\EditorAssetCommand.cpp" />
+    <ClCompile Include="GameEngine\pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\RenderQueue.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\DrawCommandFactory.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Resources\PrimitiveMeshFactory.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\EditorAssetCommand.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameProject\App\Component\UI\MenuNavigation.cpp" />
     <ClCompile Include="GameProject\App\Component\UI\PauseMenuComponent.cpp" />
     <ClCompile Include="GameProject\App\Component\Tutorial\TutorialStagePlacement.cpp" />
@@ -191,10 +201,18 @@
     <ClCompile Include="GameProject\App\Component\Race\StageIntroSequence.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\VehicleCameraEffects.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\LandingPrediction.cpp" />
-    <ClCompile Include="GameEngine\Math\Functions\CollisionGeometry.cpp" />
-    <ClCompile Include="GameEngine\Editor\ParameterAssetEditor.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Base\ParameterComponent.cpp" />
-    <ClCompile Include="GameEngine\Assets\ParameterAssetStore.cpp" />
+    <ClCompile Include="GameEngine\Math\Functions\CollisionGeometry.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\ParameterAssetEditor.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Base\ParameterComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Assets\ParameterAssetStore.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="Externals\imgui\imgui.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
@@ -240,248 +258,479 @@
     <ClCompile Include="Externals\imgui\imgui_widgets.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="GameEngine\Assets\Animation\AnimationAssetManager.cpp" />
-    <ClCompile Include="GameEngine\Assets\Font\FontManager.cpp" />
-    <ClCompile Include="GameEngine\Assets\Font\MsdfFont.cpp" />
+    <ClCompile Include="GameEngine\Assets\Animation\AnimationAssetManager.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Assets\Font\FontManager.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Assets\Font\MsdfFont.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Assets\AssetManager.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Assets\Material\MaterialManager.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Assets\Model\ModelAssetManager.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Assets\Audio\SoundClipCache.cpp" />
-    <ClCompile Include="GameEngine\Assets\Audio\AudioCacheStartup.cpp" />
+    <ClCompile Include="GameEngine\Assets\Audio\SoundClipCache.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Assets\Audio\AudioCacheStartup.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Assets\Texture\TextureManager.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Audio\Audio.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Audio\BgmPlayer.cpp" />
-    <ClCompile Include="GameEngine\Audio\SoundClip.cpp" />
-    <ClCompile Include="GameEngine\Input\InputActionService.cpp" />
-    <ClCompile Include="GameEngine\Input\InputBinding.cpp" />
-    <ClCompile Include="GameEngine\Input\InputRebindSession.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\DrawCommandExecutor.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\TextRenderer.cpp" />
-    <ClCompile Include="GameEngine\UI\Text\TextLayout.cpp" />
-    <ClCompile Include="GameEngine\UI\Text\Utf8Decoder.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\OpaquePass.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\PlayerShadowPass.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\SphereMapRenderer.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\PostEffectPass.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\TransparentPass.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\AntiAliasing.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\WhiteNoise.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\BoxFilter.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\Dissolve.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\LinearToSRGB.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\SpeedLine.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\ParticleModuleInspectors.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\ColorOverLifetimeModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\ForceOverLifetimeModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\LimitVelocityOverLifetimeModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\NoiseModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\RotationOverLifetimeModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\SizeOverLifetimeModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\TextureSheetAnimationModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\UVTransformModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\VelocityOverLifetimeModule.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Base\ComponentRegistry.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\UI\TypewriterComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\UI\UIFadeComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\UI\UIModelComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\UI\UITextComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\UI\UITransformTweenComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Base\IObjectComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Effects\ParticleEmitterComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Effects\TrailComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Audio\AudioSourceComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Audio\BgmComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Audio\AudioSceneLifecycle.cpp" />
-    <ClCompile Include="GameEngine\Scene\Light\AreaLight.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Light\LightDataBuffer.cpp" />
+    <ClCompile Include="GameEngine\Audio\BgmPlayer.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Audio\SoundClip.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Input\InputActionService.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Input\InputBinding.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Input\InputRebindSession.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\DrawCommandExecutor.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\TextRenderer.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\UI\Text\TextLayout.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\UI\Text\Utf8Decoder.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\OpaquePass.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\PlayerShadowPass.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\SphereMapRenderer.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\PostEffectPass.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\TransparentPass.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\AntiAliasing.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\WhiteNoise.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\BoxFilter.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\Dissolve.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\LinearToSRGB.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\SpeedLine.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\ParticleModuleInspectors.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\ColorOverLifetimeModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\ForceOverLifetimeModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\LimitVelocityOverLifetimeModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\NoiseModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\RotationOverLifetimeModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\SizeOverLifetimeModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\TextureSheetAnimationModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\UVTransformModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\VelocityOverLifetimeModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Base\ComponentRegistry.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\UI\TypewriterComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\UI\UIFadeComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\UI\UIModelComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\UI\UITextComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\UI\UITransformTweenComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Base\IObjectComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Effects\ParticleEmitterComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Effects\TrailComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Audio\AudioSourceComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Audio\BgmComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Audio\AudioSceneLifecycle.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\Light\AreaLight.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Light\LightDataBuffer.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Device\OffscreenRenderTarget.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Scene\Light\PointLight.cpp" />
-    <ClCompile Include="GameEngine\Scene\Light\SpotLight.cpp" />
-    <ClCompile Include="GameEngine\Scene\Camera\CameraManager.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\DrawCommand.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Light\LightManager.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Pipeline\PipelineDefinitionLoader.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Pipeline\PipelineLibrary.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\Bloom.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\EffectFactoryRegistry.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Pipeline\PSOManager.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\ChromaticAberration.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\GaussFilter.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\Grayscale.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\Outline.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\Pixelation.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\PostProcess.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\PostProcessManager.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\PostProcessSceneSerialization.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\RadialBlur.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\ShockWave.cpp" />
-    <ClCompile Include="GameEngine\Graphics\PostProcess\Vignette.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\RenderBootstrapper.cpp" />
+    <ClCompile Include="GameEngine\Scene\Light\PointLight.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\Light\SpotLight.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\Camera\CameraManager.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\DrawCommand.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Light\LightManager.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Pipeline\PipelineDefinitionLoader.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Pipeline\PipelineLibrary.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\Bloom.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\EffectFactoryRegistry.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Pipeline\PipelineManager.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\ChromaticAberration.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\GaussFilter.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\Grayscale.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\Outline.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\Pixelation.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\PostProcess.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\PostProcessManager.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\PostProcessSceneSerialization.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\RadialBlur.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\ShockWave.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\PostProcess\Vignette.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\RenderBootstrapper.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Renderer\Renderer.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\ModelRenderer.cpp" />
-    <ClCompile Include="GameEngine\Editor\Renderer\RendererEditorController.cpp" />
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\ModelRenderer.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\Renderer\RendererEditorController.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Editor\EditorAssetRegistry.cpp">
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Editor\EditorCommand.cpp" />
-    <ClCompile Include="GameEngine\Scene\SceneObjectStore.cpp" />
-    <ClCompile Include="GameEngine\Editor\EditorSceneContext.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\SpriteRenderer.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\ParticleRenderer.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\UIRenderer.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Pipeline\ModelPipelineValidation.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Pipeline\ShaderManager.cpp" />
-    <ClCompile Include="GameEngine\Time\TimeProfiler.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\EmissionModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\MainModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\ParticleMeshModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\RendererModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\ShapeModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\TrailModule.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\ParticleMaterial.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\ParticleSystem.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\ParticleGpuSimulation.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\ParticleTrailRuntime.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\ParticleSubEmitterRuntime.cpp" />
-    <ClCompile Include="GameEngine\Editor\Particle\ParticleSystemEditor.cpp" />
-    <ClCompile Include="GameEngine\Framework\EngineContext.cpp" />
-    <ClCompile Include="GameEngine\Framework\Framework.cpp" />
-    <ClCompile Include="GameEngine\Framework\PlayModeController.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Animation\AnimationComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Base\ComponentContainer.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Rendering\MaterialComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Rendering\MeshComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Base\ObjectNameComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Rendering\SkyboxComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Rendering\RenderComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Base\TransformComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Rendering\LightComponent.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\Collision\TriggerVolumeComponent.cpp" />
+    <ClCompile Include="GameEngine\Editor\EditorComponentInspector.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\EditorCommand.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\SceneObjectStore.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\EditorSceneContext.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\SpriteRenderer.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\ParticleRenderer.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\UIRenderer.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Pipeline\ModelPipelineValidation.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Pipeline\ShaderManager.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Time\TimeProfiler.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\EmissionModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\MainModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\ParticleMeshModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\RendererModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\ShapeModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Modules\TrailModule.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\ParticleMaterial.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\ParticleSystem.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\ParticleGpuSimulation.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\ParticleTrailRuntime.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\ParticleSubEmitterRuntime.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\Particle\ParticleSystemEditor.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Framework\EngineContext.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Framework\Framework.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Framework\PlayModeController.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Animation\AnimationComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Base\ComponentContainer.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Rendering\MaterialComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Rendering\MeshComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Base\ObjectNameComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Rendering\SkyboxComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Rendering\RenderComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Base\TransformComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Rendering\LightComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\Collision\TriggerVolumeComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Resources\Line.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Renderer\Pass\LineRenderer.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Assets\Animation\AnimationAsset.cpp" />
+    <ClCompile Include="GameEngine\Assets\Animation\AnimationAsset.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Assets\Model\ModelAsset.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Object\Object.cpp" />
+    <ClCompile Include="GameEngine\Object\Object.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Collision\Collision.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Object\Skybox\Skybox.cpp" />
-    <ClCompile Include="GameEngine\Scene\SceneWorld.cpp" />
+    <ClCompile Include="GameEngine\Object\Skybox\Skybox.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\SceneWorld.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Scene\Camera\Camera.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Scene\Light\DirectionalLight.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Editor\ImGui\ImGuiManager.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Input\Input.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Resources\Material.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Resources\Mesh.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Object\Model\Model.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Pipeline\PipelineState.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Scene\Camera\Components\FollowBody.cpp" />
-    <ClCompile Include="GameEngine\Scene\Camera\Components\LookAtAim.cpp" />
-    <ClCompile Include="GameEngine\Scene\Camera\Components\OrbitalBody.cpp" />
-    <ClCompile Include="GameEngine\Scene\Camera\Components\PerlinNoise.cpp" />
-    <ClCompile Include="GameEngine\Scene\Camera\Core\CinemachineBrain.cpp" />
-    <ClCompile Include="GameEngine\Scene\Camera\Core\VirtualCamera.cpp" />
+    <ClCompile Include="GameEngine\Scene\Camera\Components\FollowBody.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\Camera\Components\LookAtAim.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\Camera\Components\OrbitalBody.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\Camera\Components\PerlinNoise.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\Camera\Core\CinemachineBrain.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\Camera\Core\VirtualCamera.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Scene\Camera\DebugCamera.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Editor\Camera\CameraEditor.cpp" />
-    <ClCompile Include="GameEngine\Editor\Camera\CameraGizmo.cpp" />
+    <ClCompile Include="GameEngine\Editor\Camera\CameraEditor.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\Camera\CameraGizmo.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Scene\SceneManager.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Object\Sprite\Sprite.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Object\Text\UIText.cpp" />
+    <ClCompile Include="GameEngine\Object\Text\UIText.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Resources\Texture.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Resources\TransformationMatrix.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Utility\JsonFile.cpp" />
-    <ClCompile Include="GameEngine\Math\Functions\ColorUtils.cpp" />
-    <ClCompile Include="GameEngine\Math\Functions\EasingFunctions.cpp" />
-    <ClCompile Include="GameEngine\Math\Functions\MatrixOperations.cpp" />
-    <ClCompile Include="GameEngine\Math\Functions\QuaternionOperations.cpp" />
-    <ClCompile Include="GameEngine\Math\Functions\SplineUtils.cpp" />
-    <ClCompile Include="GameEngine\Math\Functions\VectorOperations.cpp" />
-    <ClCompile Include="GameEngine\Math\Types\Quaternion.cpp" />
-    <ClCompile Include="GameEngine\Time\TimerSystem.cpp" />
+    <ClCompile Include="GameEngine\Utility\JsonFile.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Functions\ColorUtils.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Functions\EasingFunctions.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Functions\MatrixOperations.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Functions\QuaternionOperations.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Functions\SplineUtils.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Functions\VectorOperations.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Types\Quaternion.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Time\TimerSystem.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameEngine\Utility\Logger.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Development|x64'">NotUsing</PrecompiledHeader>
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Device\GraphicsDevice.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Device\ResourceHelper.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\AppComponentRegistry.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\CameraGravityBridge.cpp" />
@@ -497,13 +746,14 @@
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraPositionSolver.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraAimSolver.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraDebugView.cpp" />
-    <ClCompile Include="GameProject\App\Component\Camera\ScreenSpaceBasis.cpp" />
+    <ClCompile Include="GameProject\App\Component\Character\ScreenSpaceBasis.cpp" />
     <ClCompile Include="GameProject\App\Component\Character\CharacterJump.cpp" />
     <ClCompile Include="GameProject\App\Component\Character\CharacterLanding.cpp" />
     <ClCompile Include="GameProject\App\Component\Character\CharacterWalker.cpp" />
     <ClCompile Include="GameProject\App\Component\Gravity\GravityAttractor.cpp" />
     <ClCompile Include="GameProject\App\Component\Gravity\GravityAttractorLink.cpp" />
     <ClCompile Include="GameProject\App\Component\Gravity\GravityBody.cpp" />
+    <ClCompile Include="GameProject\App\Component\Gravity\MotionStop.cpp" />
     <ClCompile Include="GameProject\App\Component\Gravity\MeshNormalGravityAttractor.cpp" />
     <ClCompile Include="GameProject\App\Component\Gravity\PlanetSwitcher.cpp" />
     <ClCompile Include="GameProject\App\Component\Gravity\SphericalGravityAttractor.cpp" />
@@ -535,28 +785,15 @@
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleMover.cpp" />
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleSpeedPostEffectController.cpp" />
     <ClCompile Include="GameProject\Game.cpp" />
-    <ClCompile Include="GameEngine\Editor\ImGui\ImGuiHelper.cpp" />
-    <ClCompile Include="main.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Development|x64'">NotUsing</PrecompiledHeader>
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+    <ClCompile Include="GameEngine\Editor\ImGui\ImGuiHelper.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="main.cpp" />
     <ClCompile Include="GameEngine\Window\Window.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Pipeline\RootSignature.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
-    </ClCompile>
-    <ClCompile Include="GameEngine\pch.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Development|x64'">Create</PrecompiledHeader>
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -566,6 +803,7 @@
     <ClInclude Include="GameEngine\Editor\EditorAssetCommand.h" />
     <ClInclude Include="GameProject\App\Component\UI\MenuNavigation.h" />
     <ClInclude Include="GameProject\App\Component\UI\PauseMenuComponent.h" />
+    <ClInclude Include="GameProject\App\Component\UI\IPauseMenuBlocker.h" />
     <ClInclude Include="GameProject\App\Component\Tutorial\TutorialStagePlacement.h" />
     <ClInclude Include="GameProject\App\Component\Tutorial\TutorialGuidePresenter.h" />
     <ClInclude Include="GameProject\App\Component\Rendering\PlayerShadowComponent.h" />
@@ -658,7 +896,7 @@
     <ClInclude Include="GameEngine\Graphics\Pipeline\PipelineLibrary.h" />
     <ClInclude Include="GameEngine\Graphics\PostProcess\Bloom.h" />
     <ClInclude Include="GameEngine\Graphics\PostProcess\EffectFactoryRegistry.h" />
-    <ClInclude Include="GameEngine\Graphics\Pipeline\PSOManager.h" />
+    <ClInclude Include="GameEngine\Graphics\Pipeline\PipelineManager.h" />
     <ClInclude Include="GameEngine\Graphics\PostProcess\ChromaticAberration.h" />
     <ClInclude Include="GameEngine\Graphics\PostProcess\GaussFilter.h" />
     <ClInclude Include="GameEngine\Graphics\PostProcess\Grayscale.h" />
@@ -674,6 +912,8 @@
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\ModelRenderer.h" />
     <ClInclude Include="GameEngine\Editor\Renderer\RendererEditorController.h" />
     <ClInclude Include="GameEngine\Editor\EditorAssetRegistry.h" />
+    <ClInclude Include="GameEngine\Editor\IEditorInspectable.h" />
+    <ClInclude Include="GameEngine\Editor\EditorComponentInspector.h" />
     <ClInclude Include="GameEngine\Editor\EditorCommand.h" />
     <ClInclude Include="GameEngine\Scene\SceneObjectStore.h" />
     <ClInclude Include="GameEngine\Editor\EditorSceneContext.h" />
@@ -786,6 +1026,7 @@
     <ClInclude Include="GameEngine\Math\VectorMath.h" />
     <ClInclude Include="GameProject\App\Component\Camera\CameraGravityBridge.h" />
     <ClInclude Include="GameProject\App\Component\Camera\IVehicleCamera.h" />
+    <ClInclude Include="GameProject\App\Component\Camera\ICameraViewInputCapture.h" />
     <ClInclude Include="GameProject\App\Component\Camera\CameraModeSwitcher.h" />
     <ClInclude Include="GameProject\App\Component\Camera\GravityFollowCamera.h" />
     <ClInclude Include="GameProject\App\Component\Camera\PlanetLeashCamera.h" />
@@ -800,13 +1041,14 @@
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraDebugView.h" />
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraTypes.h" />
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraMath.h" />
-    <ClInclude Include="GameProject\App\Component\Camera\ScreenSpaceBasis.h" />
+    <ClInclude Include="GameProject\App\Component\Character\ScreenSpaceBasis.h" />
     <ClInclude Include="GameProject\App\Component\Character\CharacterJump.h" />
     <ClInclude Include="GameProject\App\Component\Character\CharacterLanding.h" />
     <ClInclude Include="GameProject\App\Component\Character\CharacterWalker.h" />
     <ClInclude Include="GameProject\App\Component\Gravity\GravityAttractor.h" />
     <ClInclude Include="GameProject\App\Component\Gravity\GravityAttractorLink.h" />
     <ClInclude Include="GameProject\App\Component\Gravity\GravityBody.h" />
+    <ClInclude Include="GameProject\App\Component\Gravity\MotionStop.h" />
     <ClInclude Include="GameProject\App\Component\Gravity\MeshNormalGravityAttractor.h" />
     <ClInclude Include="GameProject\App\Component\Gravity\PlanetSwitcher.h" />
     <ClInclude Include="GameProject\App\Component\Gravity\SphericalGravityAttractor.h" />
@@ -856,30 +1098,70 @@
     <None Include="..\Tools\RunFilterAdjust.bat" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="GameEngine\Assets\Animation\Skeleton.cpp" />
-    <ClCompile Include="GameEngine\Assets\ResourceAssetPath.cpp" />
-    <ClCompile Include="GameEngine\Effects\Particles\Particle.cpp" />
-    <ClCompile Include="GameEngine\Math\Functions\RandomUtils.cpp" />
-    <ClCompile Include="GameEngine\Math\Types\Matrix4x4.cpp" />
-    <ClCompile Include="GameEngine\Math\Types\Transform.cpp" />
-    <ClCompile Include="GameEngine\Math\Types\Vector2.cpp" />
-    <ClCompile Include="GameEngine\Math\Types\Vector3.cpp" />
-    <ClCompile Include="GameEngine\Math\Types\Vector4.cpp" />
-    <ClCompile Include="GameEngine\Object\Component\UI\UIAnimationTypes.cpp" />
-    <ClCompile Include="GameEngine\Scene\Camera\Core\CameraState.cpp" />
-    <ClCompile Include="GameEngine\Scene\Camera\Core\ICinemachineComponent.cpp" />
-    <ClCompile Include="GameEngine\Utility\D3DResourceLeakChecker.cpp" />
-    <ClCompile Include="GameEngine\Utility\ExportDump.cpp" />
-    <ClCompile Include="GameEngine\Utility\JsonValue.cpp" />
+    <ClCompile Include="GameEngine\Assets\Animation\Skeleton.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Assets\ResourceAssetPath.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Effects\Particles\Particle.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Functions\RandomUtils.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Types\Matrix4x4.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Types\Transform.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Types\Vector2.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Types\Vector3.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Math\Types\Vector4.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Object\Component\UI\UIAnimationTypes.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\Camera\Core\CameraState.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\Camera\Core\ICinemachineComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Utility\D3DResourceLeakChecker.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Utility\ExportDump.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Utility\JsonValue.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraMath.cpp" />
     <ClCompile Include="GameProject\App\Component\UI\MenuSelectionAnimationComponent.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="GameEngine\Scene\Scene.cpp" />
-    <ClCompile Include="GameEngine\Scene\SceneCatalog.cpp" />
-    <ClCompile Include="GameEngine\Editor\EditorPlaySession.cpp" />
-    <ClCompile Include="GameEngine\Editor\EditorSceneSession.cpp" />
-    <ClCompile Include="GameEngine\Editor\EditorSceneGeometry.cpp" />
+    <ClCompile Include="GameEngine\Scene\Scene.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\SceneCatalog.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\EditorPlaySession.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\EditorSceneSession.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\EditorSceneGeometry.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="GameEngine\Scene\Scene.h" />
     <ClInclude Include="GameEngine\Scene\SceneDefinition.h" />
     <ClInclude Include="GameEngine\Scene\SceneCatalog.h" />
@@ -892,15 +1174,23 @@
   </ImportGroup>
   <ItemGroup>
     <ClInclude Include="GameEngine\Editor\EditorReferenceWidgets.h" />
-    <ClCompile Include="GameEngine\Editor\EditorReferenceWidgets.cpp" />
+    <ClCompile Include="GameEngine\Editor\EditorReferenceWidgets.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="GameEngine\Assets\Texture\SceneTexturePreloader.cpp" />
+    <ClCompile Include="GameEngine\Assets\Texture\SceneTexturePreloader.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="GameEngine\Assets\Texture\SceneTexturePreloader.h" />
     <ClInclude Include="GameEngine\Assets\Texture\TextureCatalog.h" />
-    <ClCompile Include="GameEngine\Assets\Texture\TextureCacheBuilder.cpp" />
+    <ClCompile Include="GameEngine\Assets\Texture\TextureCacheBuilder.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="GameEngine\Assets\Texture\TextureCacheBuilder.h" />
-    <ClCompile Include="GameEngine\Assets\Texture\TextureCacheStartup.cpp" />
+    <ClCompile Include="GameEngine\Assets\Texture\TextureCacheStartup.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="GameEngine\Assets\Texture\TextureCacheStartup.h" />
   </ItemGroup>
   <!-- Shader artifacts and compiler options are shared by all C++ configurations. -->
@@ -1013,9 +1303,9 @@
     <None Include="Resources\engine\shaders\postprocess\SpeedLine.PS.hlsl" />
     <None Include="Resources\engine\shaders\postprocess\Vignette.PS.hlsl" />
     <None Include="Resources\engine\shaders\postprocess\WhiteNoise.PS.hlsl" />
-    <None Include="Resources\engine\shaders\graphics\line3d\Line3d.hlsli" />
+    <None Include="Resources\engine\shaders\graphics\line3d\Line3DTypes.hlsli" />
     <None Include="Resources\engine\shaders\graphics\object3d\Lighting.hlsli" />
-    <None Include="Resources\engine\shaders\graphics\object3d\Object3d.hlsli" />
+    <None Include="Resources\engine\shaders\graphics\object3d\Object3DTypes.hlsli" />
     <None Include="Resources\engine\shaders\graphics\object3d\Object3DCommon.hlsli" />
     <None Include="Resources\engine\shaders\graphics\particle\Particle.hlsli" />
     <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadow.hlsli" />
@@ -1151,21 +1441,37 @@
   </Target>
   <ItemGroup>
     <ClInclude Include="GameEngine\UI\UIComponents.h" />
-    <ClCompile Include="GameEngine\UI\UIComponents.cpp" />
+    <ClCompile Include="GameEngine\UI\UIComponents.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="GameEngine\UI\UISystem.h" />
-    <ClCompile Include="GameEngine\UI\UISystem.cpp" />
-    <ClCompile Include="GameEngine\Graphics\Renderer\RendererUI.cpp" />
+    <ClCompile Include="GameEngine\UI\UISystem.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\RendererUI.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GameEngine\UI\UIAnimationComponent.h" />
-    <ClCompile Include="GameEngine\UI\UIAnimationComponent.cpp" />
-    <ClCompile Include="GameEngine\UI\UIAnimationInspector.cpp" />
+    <ClCompile Include="GameEngine\UI\UIAnimationComponent.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\UI\UIAnimationInspector.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GameEngine\UI\UILayoutSolver.h" />
-    <ClCompile Include="GameEngine\UI\UILayoutSolver.cpp" />
+    <ClCompile Include="GameEngine\UI\UILayoutSolver.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
     <ClInclude Include="GameEngine\UI\UIScreenAssetSerializer.h" />
-    <ClCompile Include="GameEngine\UI\UIScreenAssetSerializer.cpp" />
-    <ClCompile Include="GameEngine\Scene\SceneObjectStoreSubtree.cpp" />
+    <ClCompile Include="GameEngine\UI\UIScreenAssetSerializer.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\SceneObjectStoreSubtree.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
   </ItemGroup>
 </Project>

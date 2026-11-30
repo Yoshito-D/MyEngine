@@ -32,19 +32,19 @@ struct Vector2 {
 
    /// @brief otherを成分ごとに加算し、このベクトルを更新する。
    /// @param other 加算するベクトル。
-   /// @return 更新後のベクトルのコピー。
+   /// @return 更新後のベクトルへの参照。
    /// @note 一般的な複合代入演算子と異なり、戻り値は参照ではない。
-   Vector2 operator+=(const Vector2& other);
+   Vector2& operator+=(const Vector2& other);
 
    /// @brief 全成分へスカラーを乗算し、このベクトルを更新する。
    /// @param scalar 乗算する係数。
-   /// @return 更新後のベクトルのコピー。
+   /// @return 更新後のベクトルへの参照。
    /// @note 一般的な複合代入演算子と異なり、戻り値は参照ではない。
-   Vector2 operator*=(float scalar);
+   Vector2& operator*=(float scalar);
 
    /// @brief 向きを保った単位ベクトルを求める。
    /// @return 長さ1のベクトル。入力が0ベクトルの場合は(0, 0)を返す。
-   Vector2 Normalize() const;
+   [[nodiscard]] Vector2 Normalize() const;
 
    /// @brief ユークリッド長を求める。
    /// @return sqrt(x * x + y * y)で計算した非負の長さ。

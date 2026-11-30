@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Graphics/Pipeline/PipelineDefinitionLoader.h"
 #include "GameEngine/Utility/Logger.h"
 #include <nlohmann/json.hpp>

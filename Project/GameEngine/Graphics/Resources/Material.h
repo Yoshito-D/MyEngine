@@ -14,8 +14,6 @@
 #include "GameEngine/Math/MathUtils.h"
 #include "GameEngine/Graphics/Pipeline/PipelineState.h"
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 class GraphicsDevice;
 
@@ -35,7 +33,7 @@ public:
    static constexpr float kMinRimLightPower = 0.01f;
 
    /// @brief GPUデータを確保する前の状態を構築する。
-   Material() = default;
+   explicit Material(ID3D12Device& device) : device_(device) {}
 
    /// @brief マップ領域の共有による別オブジェクトからの書き換えを禁止する。
    Material(const Material&) = delete;
@@ -68,10 +66,6 @@ public:
       PHONG = 3,
       BLINNPHONG = 4
    };
-
-   /// @brief デバイスを取得して初期化
-   /// @param device デバイス
-   static void Initialize(GraphicsDevice* device);
 
    /// @brief ID3D12Device を使用してオブジェクトを作成
    /// @param device Direct3D 12 デバイスへのポインタ
@@ -245,10 +239,11 @@ public:
    void ResetUVTransform();
 
 private:
+   ID3D12Device& device_; ///< 自身と複製の定数バッファを確保するデバイス。
    std::map<std::string, std::vector<float>> parameters_; ///< 明示的に上書きされたシェーダーパラメーター。
-   mutable ComPtr<ID3D12Resource> parameterResource_;     ///< 独自マテリアルのパラメーターを格納する所有GPUバッファ。
+   mutable Microsoft::WRL::ComPtr<ID3D12Resource> parameterResource_;     ///< 独自マテリアルのパラメーターを格納する所有GPUバッファ。
    mutable void* parameterData_ = nullptr;                ///< 独自マテリアルのパラメーターバッファの永続Map先。
-   ComPtr<ID3D12Resource> materialResource_ = nullptr;    ///< 描画用のマテリアル設定を保持する所有GPUリソース。
+   Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_ = nullptr;    ///< 描画用のマテリアル設定を保持する所有GPUリソース。
    MaterialData* materialData_ = nullptr;                 ///< マテリアルデータへのポインタ。
    std::string pipelineName_;           ///< 使用するパイプライン名（空文字列 = デフォルト）
    std::optional<BlendMode> blendMode_; ///< 優先ブレンドモード（nullopt = DrawCommand 依存）

@@ -332,7 +332,7 @@ const PrimitiveMeshDefinition* PrimitiveMeshFactory::Find(std::string_view name)
    return nullptr;
 }
 
-std::unique_ptr<Mesh> PrimitiveMeshFactory::Create(const MeshComponent& component) {
+std::unique_ptr<Mesh> PrimitiveMeshFactory::Create(const MeshComponent& component, ID3D12Device& device) {
    const auto* definition = Find(component.primitiveType_);
 
    if (!definition) {
@@ -341,7 +341,7 @@ std::unique_ptr<Mesh> PrimitiveMeshFactory::Create(const MeshComponent& componen
    }
 
    // 編集済み頂点を残さず、選択中パラメーターからGPUバッファまで一括で再構築する。
-   auto mesh = std::make_unique<Mesh>();
+   auto mesh = std::make_unique<Mesh>(device);
    definition->build(*mesh, component);
    return mesh;
 }

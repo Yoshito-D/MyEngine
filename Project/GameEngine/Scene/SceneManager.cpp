@@ -8,8 +8,9 @@
 
 namespace GameEngine {
 SceneManager::SceneManager(
-   SceneCatalog& catalog, AssetManager& assets, Audio& audio, CameraManager& cameras, Renderer& renderer)
-   : assets_(assets), audio_(audio), cameras_(cameras), renderer_(renderer), catalog_(catalog) {
+   SceneCatalog& catalog, AssetManager& assets, Audio& audio, GraphicsDevice& device, CameraManager& cameras,
+   Renderer& renderer)
+   : assets_(assets), audio_(audio), device_(device), cameras_(cameras), renderer_(renderer), catalog_(catalog) {
    ConfigureTransitionStates();
    transitionMachine_.Start(TransitionState::Idle);
 }
@@ -71,10 +72,9 @@ SceneManager::~SceneManager() {
 }
 
 void SceneManager::SetLifecycleCallbacks(std::function<void()> before,
-   std::function<void(Scene&, const SceneSnapshot&)> after, std::function<SceneRecovery(const Scene&)> recovery) {
+   std::function<void(Scene&, const SceneSnapshot&)> after) {
    beforeReplace_ = std::move(before);
    afterReplace_ = std::move(after);
-   captureRecovery_ = std::move(recovery);
 }
 
 std::string SceneManager::GetCurrentSceneName() const {
@@ -179,110 +179,78 @@ SceneLoadResult SceneManager::Replace(const SceneSnapshot& snapshot) {
    replacing_ = true;
    struct ReplacementScope {
       bool& replacing;
-      Audio* audio = nullptr;
-
-      void FinishAudio(bool hasBgm) {
-         if (auto* pending = std::exchange(audio, nullptr)) {
-            pending->EndBgmSceneChange(hasBgm);
-         }
-      }
-
-      ~ReplacementScope() {
-         FinishAudio(false);
-         replacing = false;
-      }
+      ~ReplacementScope() { replacing = false; }
    } replacement{replacing_};
 
-   // アセット準備に失敗した場合は現在のWorldと実行中の状態を維持する。
-   const bool hadScene = currentScene_ != nullptr;
-
-   if (!Scene::PrepareAssets(snapshot.data, assets_)) {
-      return Report(hadScene ? SceneLoadStatus::Rejected : SceneLoadStatus::Fatal,
-         "Could not prepare scene assets: " + snapshot.definition.name);
-   }
-
-   // モードや資源の変更前に、復元用データと編集状態を今回の切替に閉じ込める。
-   SceneRecovery recovery;
+   const auto failureStatus = currentScene_ ? SceneLoadStatus::Rejected : SceneLoadStatus::Fatal;
+   auto candidate = std::make_unique<Scene>(snapshot.definition, assets_, device_, *renderer_.GetPipelineManager());
+   auto& postProcess = *renderer_.GetPostProcessManager();
+   nlohmann::json previousRenderSettings;
 
    try {
-      if (hadScene) {
-         recovery = captureRecovery_
-                       ? captureRecovery_(*currentScene_)
-                       : SceneRecovery{{currentScene_->GetDefinition(), currentScene_->GetSceneWorld().SerializeToJson()},
-                            {}};
+      // 構築・参照解決が失敗しても、現在のワールドとカメラは接続したままにする。
+      if (!Scene::PrepareAssets(snapshot.data, assets_) || !candidate->Initialize(snapshot.data)) {
+         return Report(failureStatus, "Could not prepare scene: " + snapshot.definition.name);
+      }
+
+      previousRenderSettings = postProcess.SerializeSceneState();
+
+      if (!postProcess.ApplySceneState(snapshot.data.value("renderSettings", nlohmann::json::object()))) {
+         return Report(failureStatus, "Invalid render settings for scene: " + snapshot.definition.name);
       }
    } catch (const std::exception& error) {
-      return Report(SceneLoadStatus::Rejected, error.what());
+      return Report(failureStatus, "Could not prepare scene " + snapshot.definition.name + ": " + error.what());
+   }
+
+   auto previous = std::exchange(currentScene_, std::move(candidate));
+   cameras_.SetActiveBrain(currentScene_->GetSceneWorld().GetCameraBrain());
+
+   renderer_.SetCameraTransition(0.0f, 0.0f, {}, {});
+   renderer_.SetOverlayBackgroundBlur(0.0f);
+
+   try {
+      currentScene_->Activate();
+   } catch (const std::exception& error) {
+      currentScene_.reset();
+      currentScene_ = std::move(previous);
+      cameras_.SetActiveBrain(currentScene_ ? currentScene_->GetSceneWorld().GetCameraBrain() : nullptr);
+
+      if (!postProcess.ApplySceneState(previousRenderSettings)) {
+         return Report(SceneLoadStatus::Fatal, "Could not restore the previous scene's render settings");
+      }
+
+      return Report(failureStatus, "Could not activate scene " + snapshot.definition.name + ": " + error.what());
    }
 
    CancelTransition();
    audio_.StopPreviews();
+   const bool sceneAudioAvailable = audio_.IsAvailable();
 
-   if (audio_.IsAvailable()) {
-      // 旧シーンのBGM所有者が解放されても、次のシーンの要求が判明するまで停止判断を保留する。
+   if (sceneAudioAvailable) {
+      // 旧シーンのBGM所有者の解放だけで再生を打ち切らず、新シーンの要求を確認する。
       audio_.BeginBgmSceneChange();
-      replacement.audio = &audio_;
    }
 
-   const auto discardScene = [this]() {
-      if (currentScene_ && beforeReplace_) {
+   try {
+      if (previous && beforeReplace_) {
          beforeReplace_();
       }
 
-      currentScene_.reset();
-   };
+      previous.reset();
 
-   const auto installScene = [this](const SceneSnapshot& source, const auto& attach) {
-      currentScene_ = std::make_unique<Scene>(source.definition, cameras_);
-
-      if (!currentScene_->Initialize(source.data)) {
-         throw std::runtime_error("Scene construction failed: " + source.definition.name);
+      if (afterReplace_) {
+         afterReplace_(*currentScene_, snapshot);
       }
-
-      if (attach) {
-         attach(*currentScene_, source);
-      }
-   };
-
-   auto status = SceneLoadStatus::Succeeded;
-   std::string description = "Loaded scene: " + snapshot.definition.name;
-
-   try {
-      discardScene();
-      installScene(snapshot, afterReplace_);
    } catch (const std::exception& error) {
-      description = error.what();
-
-      try {
-         // 構築途中のシーンと外部接続を外してから、退避した旧シーンを再構築する。
-         discardScene();
-
-         if (!hadScene) {
-            return Report(SceneLoadStatus::Fatal, std::move(description));
-         }
-
-         if (!Scene::PrepareAssets(recovery.snapshot.data, assets_)) {
-            throw std::runtime_error("Could not prepare assets for the previous snapshot");
-         }
-
-         installScene(recovery.snapshot, recovery.attach);
-         status = SceneLoadStatus::Recovered;
-         description += "; restored " + recovery.snapshot.definition.name;
-      } catch (const std::exception& recoveryError) {
-         try {
-            discardScene();
-         } catch (const std::exception& cleanupError) {
-            Logger::Error("Scene detachment failed: " + std::string(cleanupError.what()));
-            currentScene_.reset();
-         }
-
-         return Report(SceneLoadStatus::Fatal, description + "; recovery failed: " + recoveryError.what());
+      if (sceneAudioAvailable) {
+         audio_.EndBgmSceneChange(false);
       }
+
+      return Report(SceneLoadStatus::Fatal, "Could not reconnect scene " + snapshot.definition.name + ": " + error.what());
    }
 
-   // 新規読込か復旧かにかかわらず、実際に有効になったシーンのBGM要求で継続を判断する。
-   if (replacement.audio) {
-      replacement.FinishAudio(HasSceneBgmRequest(currentScene_->GetSceneWorld()));
+   if (sceneAudioAvailable) {
+      audio_.EndBgmSceneChange(HasSceneBgmRequest(currentScene_->GetSceneWorld()));
    }
 
 #ifndef USE_IMGUI
@@ -290,8 +258,9 @@ SceneLoadResult SceneManager::Replace(const SceneSnapshot& snapshot) {
    audio_.SetGamePaused(false, false);
    BeginSceneAudio(currentScene_->GetSceneWorld());
 #endif
+
    BeginFadeIn();
-   return Report(status, std::move(description));
+   return Report(SceneLoadStatus::Succeeded, "Loaded scene: " + snapshot.definition.name);
 }
 
 void SceneManager::UpdateTransitionFade() {
@@ -350,6 +319,7 @@ void SceneManager::Finalize() {
    if (currentScene_ && beforeReplace_) {
       beforeReplace_();
    }
+   cameras_.SetActiveBrain(nullptr);
    currentScene_.reset();
 }
 }

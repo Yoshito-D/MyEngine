@@ -131,10 +131,6 @@ public:
 
    // --- ライフサイクル ---
 
-   /// @brief シーンからの削除予約時に、実体を破棄せず型固有の非所有登録を解除する。
-   /// @note デストラクターより先に呼ばれ、登録解除済みの場合も安全に処理する。
-   virtual void OnRemovedFromScene() {}
-
    /// @brief 有効な全コンポーネントを更新する
    /// @param phase 未指定の場合は、指定された区分の部品を追加順に更新する。
    void UpdateComponents(float deltaTime, ObjectUpdateDomain domain, std::optional<ObjectUpdatePhase> phase);
@@ -160,13 +156,8 @@ public:
    /// @brief オブジェクト名を取得する
    std::string GetObjectName() const;
 
-#ifdef USE_IMGUI
-
-   /// @brief コンポーネントのインスペクターを描画する
-   /// @param canSaveComponent プレイ中の値を保存するボタンを表示する場合はtrue
-   /// @return 保存または削除を要求されたコンポーネント型名
-   ComponentInspectorAction DrawComponentInspector(bool canSaveComponent);
-#endif
+   /// @brief このオブジェクトのコンポーネントを追加順で取得する。
+   std::vector<IObjectComponent*> GetComponents();
 
 private:
    friend class SceneObjectStore;

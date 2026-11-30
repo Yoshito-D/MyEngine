@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include <cstddef>
 #include <string>
@@ -9,7 +13,11 @@ namespace App {
 class RaceManagerComponent;
 
 /// @brief TriggerVolumeの侵入をレース進行へ変換するゴール／ゲート
-class RaceGateComponent final : public GameEngine::IObjectComponent {
+class RaceGateComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief ゲートの役割
    enum class GateType {

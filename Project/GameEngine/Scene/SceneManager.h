@@ -11,13 +11,13 @@ namespace GameEngine {
 class AssetManager;
 class Audio;
 class CameraManager;
+class GraphicsDevice;
 class Renderer;
 
 /// @brief 起動・置換・復旧を実行した結果。
 enum class SceneLoadStatus {
    Succeeded,
    Rejected,
-   Recovered,
    Fatal
 };
 
@@ -30,18 +30,13 @@ struct SceneLoadResult {
    explicit operator bool() const { return status == SceneLoadStatus::Succeeded; }
 };
 
-/// @brief 置換一回分の復旧元と、復旧したシーンへ外部の編集状態を戻す処理。
-struct SceneRecovery {
-   SceneSnapshot snapshot; ///< 旧シーンまたはプレイ前の編集状態。
-   std::function<void(Scene&, const SceneSnapshot&)> attach; ///< 復旧したシーンへの接続処理。不要なら空。
-};
-
 /// @brief 現在のシーンと遷移予約、フェード状態を一括管理する。
 class SceneManager final {
 public:
    /// @brief アプリケーションとエディタで共有するカタログを使用する。
    /// @details 共有サービスはマネージャーより長く生存すること。
-   SceneManager(SceneCatalog& catalog, AssetManager& assets, Audio& audio, CameraManager& cameras, Renderer& renderer);
+   SceneManager(SceneCatalog& catalog, AssetManager& assets, Audio& audio, GraphicsDevice& device,
+      CameraManager& cameras, Renderer& renderer);
 
    /// @brief エンジンの各機能を破棄する前に、現在のシーンを解放する。
    ~SceneManager();
@@ -88,9 +83,8 @@ public:
    /// @brief 直近の予約エラー。予約受付またはシーン置換の完了時に消去する。
    const std::string& GetLastRequestError() const { return lastRequestError_; }
 
-   /// @brief エディタの型へ依存せず、シーン切替前後と復旧元取得の通知を接続する。
-   void SetLifecycleCallbacks(std::function<void()> detach, std::function<void(Scene&, const SceneSnapshot&)> attach,
-      std::function<SceneRecovery(const Scene&)> captureRecovery);
+   /// @brief 新シーンの有効化後にエディターを旧シーンから外し、新シーンへ接続する通知を登録する。
+   void SetLifecycleCallbacks(std::function<void()> detach, std::function<void(Scene&, const SceneSnapshot&)> attach);
 
 private:
    enum class TransitionState {
@@ -109,6 +103,7 @@ private:
    void BeginFadeIn();
    AssetManager& assets_;
    Audio& audio_;
+   GraphicsDevice& device_;
    CameraManager& cameras_;
    Renderer& renderer_;
    SceneCatalog& catalog_;                           ///< 共有カタログ。
@@ -123,7 +118,6 @@ private:
    SceneLoadResult lastResult_;                                 ///< 起動・置換・復旧の直近の実行結果。
    std::function<void()> beforeReplace_;                        ///< 旧シーンを破棄する前に編集状態などを切り離す通知。
    std::function<void(Scene&, const SceneSnapshot&)> afterReplace_; ///< 新規シーンを構築した後の接続通知。
-   std::function<SceneRecovery(const Scene&)> captureRecovery_;               ///< 置換失敗時の復元元となる保存状態を取得する処理。
    static constexpr float kTransitionDuration = 0.4f;             ///< シーン遷移の暗転・復帰にそれぞれ使う時間（秒）。
 };
 }

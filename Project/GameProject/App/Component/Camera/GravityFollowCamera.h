@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 #include "GameEngine/Scene/Camera/Core/ICinemachineComponent.h"
@@ -12,7 +16,11 @@ namespace App {
 /// @note 惑星切り替え時の急激なロール変化を防ぐため、gravityUp を毎フレーム
 ///       nlerp（正規化線形補間）でスムーズに遷移させる。
 ///       また、プレイヤー速度を受け取り、加速時に FOV を広げて速度感を演出する。
-class GravityFollowCamera : public GameEngine::ICinemachineComponent, public IVehicleCamera {
+class GravityFollowCamera : public GameEngine::ICinemachineComponent, public IVehicleCamera
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 追従カメラを既定の補間設定で生成する
    GravityFollowCamera() = default;

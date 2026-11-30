@@ -7,60 +7,9 @@
 
 namespace GameEngine {
 
-std::vector<Skybox*> Skybox::sRegisteredSkyboxes_{};
-
-namespace {
-std::string BuildDefaultSkyboxName(const std::vector<Skybox*>& registeredSkyboxes) {
-   // エディター上で安定して識別できるよう、生存中の Skybox と衝突しない最小番号を選ぶ。
-   // 削除済みの番号は再利用し、表示名が不必要に増え続けることを避ける。
-   auto exists = [&registeredSkyboxes](const std::string& name) {
-      for (const auto* skybox : registeredSkyboxes) {
-         if (skybox && skybox->GetObjectName() == name) {
-            return true;
-         }
-      }
-
-      return false;
-   };
-
-   uint32_t index = 1;
-
-   while (true) {
-      const std::string candidate = "Skybox_" + std::to_string(index++);
-
-      if (!exists(candidate)) {
-         return candidate;
-      }
-   }
-}
-}
-
-Skybox::Skybox() {
+Skybox::Skybox(GraphicsDevice& device, TextureManager& textures) : mesh_(*device.GetDevice()) {
    // テクスチャと色の所有窓口を SkyboxComponent に一本化し、どの生成経路でも同じ構成にする。
-   AddComponent<SkyboxComponent>();
-   SetObjectName(BuildDefaultSkyboxName(sRegisteredSkyboxes_));
-   sRegisteredSkyboxes_.push_back(this);
-}
-
-Skybox::~Skybox() {
-   UnregisterSkybox(this);
-}
-
-void Skybox::OnRemovedFromScene() {
-   UnregisterSkybox(this);
-}
-
-void Skybox::UnregisterSkybox(Skybox* skybox) {
-   // 破棄済みポインターを静的一覧へ残さず、名前生成やエディター列挙から参照されないようにする。
-   auto it = std::find(sRegisteredSkyboxes_.begin(), sRegisteredSkyboxes_.end(), skybox);
-
-   if (it != sRegisteredSkyboxes_.end()) {
-      sRegisteredSkyboxes_.erase(it);
-   }
-}
-
-const std::vector<Skybox*>& Skybox::GetRegisteredSkyboxes() {
-   return sRegisteredSkyboxes_;
+   AddComponent<SkyboxComponent>(textures);
 }
 
 void Skybox::Create(GraphicsDevice* device) {

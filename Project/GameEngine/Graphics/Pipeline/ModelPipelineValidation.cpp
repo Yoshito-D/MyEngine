@@ -1,6 +1,6 @@
 #include "GameEngine/pch.h"
 #include <cstdint>
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Graphics/Pipeline/ShaderManager.h"
 #include "GameEngine/Graphics/Resources/Material.h"
 #include "GameEngine/Graphics/Resources/Mesh.h"
@@ -80,12 +80,12 @@ bool ValidateBuiltinBuffer(const std::string& semantic, const ShaderConstantBuff
 }
 }
 
-const ModelPipelineDefinition* PSOManager::GetModelPipeline(const std::string& name) const {
+const ModelPipelineDefinition* PipelineManager::GetModelPipeline(const std::string& name) const {
    const auto it = modelPipelines_.find(name.empty() ? "Object3D" : name);
    return it == modelPipelines_.end() ? nullptr : &it->second;
 }
 
-std::vector<std::string> PSOManager::GetModelPipelineNames() const {
+std::vector<std::string> PipelineManager::GetModelPipelineNames() const {
    std::vector<std::string> names;
 
    for (const auto& [name, contract] : modelPipelines_) {
@@ -97,7 +97,7 @@ std::vector<std::string> PSOManager::GetModelPipelineNames() const {
    return names;
 }
 
-BlendMode PSOManager::ResolveModelBlendMode(const std::string& name, BlendMode requested) const {
+BlendMode PipelineManager::ResolveModelBlendMode(const std::string& name, BlendMode requested) const {
    const auto it = fixedModelBlendModes_.find(name.empty() ? "Object3D" : name);
 
    if (it != fixedModelBlendModes_.end()) {
@@ -108,7 +108,8 @@ BlendMode PSOManager::ResolveModelBlendMode(const std::string& name, BlendMode r
    return value >= 0 && value < static_cast<std::int32_t>(BlendMode::kCount) ? requested : BlendMode::kBlendModeNone;
 }
 
-bool PSOManager::ValidateModelPipeline(const PipelineDefinition& definition, ModelPipelineDefinition& model) const {
+bool PipelineManager::ValidateModelPipeline(
+   const PipelineDefinition& definition, ModelPipelineDefinition& model) const {
    const auto fail = [&](const std::string& reason) {
       Logger::Error("[ModelPipeline] Rejected pipeline=" + definition.name + ": " + reason);
       return false;

@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector4.h"
 #include <string>
@@ -12,7 +16,11 @@ class Material;
 namespace App {
 
 /// @brief 球状惑星の地表からプレイヤーまでの距離に応じて、専用マテリアルのベース色をグレーへ近づける。
-class PlanetDistanceColorComponent final : public GameEngine::IObjectComponent {
+class PlanetDistanceColorComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリー検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "PlanetDistanceColorComponent";

@@ -31,17 +31,13 @@ public:
       float padding[2]; ///< GPU転送データの配置境界を揃える未使用領域。
    };
 
-   /// @brief デバイスを取得して初期化
-   /// @param device デバイス
-   static void Initialize(GraphicsDevice* device);
-
    /// @brief ポイントライトを作成
    /// @param color 色
    /// @param position 位置
    /// @param intensity 強度
    /// @param radius 半径
    /// @param decay 減衰
-   void Create(std::uint32_t color = 0xffffffff, const Vector3& position = {0.0f, 0.0f, 0.0f}, float intensity = 1.0f,
+   void Create(ID3D12Device& device, std::uint32_t color = 0xffffffff, const Vector3& position = {0.0f, 0.0f, 0.0f}, float intensity = 1.0f,
       float radius = 2.0f, float decay = 0.2f);
 
    /// @brief ポイントライトデータを取得

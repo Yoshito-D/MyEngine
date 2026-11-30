@@ -15,15 +15,9 @@ public:
    /// @brief UIテキストを作成し、自動描画レジストリへ登録する
    UIText();
 
-   /// @brief 自動描画レジストリから解除する
-   ~UIText() override;
-
    /// @brief UIテキストのオブジェクト種別を取得する
    /// @return ObjectType::UIText
    ObjectType GetObjectType() const override { return ObjectType::UIText; }
-
-   /// @brief 削除予約時にUIテキストを描画レジストリから解除する。実体とコンポーネントは維持する。
-   void OnRemovedFromScene() override;
 
    /// @brief 文字列とスタイルを初期化する
    /// @param text UTF-8文字列
@@ -42,19 +36,6 @@ public:
    /// @return 常に有効なコンポーネント
    UITextComponent* GetTextComponent();
 
-   /// @brief 登録済みUIテキスト一覧を取得する
-   /// @return 自動描画対象一覧
-   static const std::vector<UIText*>& GetRegisteredTexts();
-
-   /// @brief UIテキストを自動描画対象から外す
-   /// @param text 解除対象
-   static void UnregisterText(UIText* text);
-
-   /// @brief 自動描画レジストリをクリアする
-   static void ClearRegisteredTexts() { sRegisteredTexts_.clear(); }
-
-private:
-   static std::vector<UIText*> sRegisteredTexts_; ///< 自動描画の候補として登録されたUITextの非所有一覧。
 };
 
 } // namespace GameEngine

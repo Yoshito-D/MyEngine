@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include <array>
 #include <functional>
@@ -103,7 +107,11 @@ bool DrawUISettingsInspector(const char* typeName, nlohmann::json& data);
 #endif
 
 /// @brief 型付き設定の保存・復元とUI更新区分を共有する基底。
-template <typename Settings> class UIConfiguredComponent : public IObjectComponent {
+template <typename Settings> class UIConfiguredComponent : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief UI実時間で更新する区分を返す。
    ObjectUpdateDomain GetUpdateDomain() const override { return ObjectUpdateDomain::UI; }

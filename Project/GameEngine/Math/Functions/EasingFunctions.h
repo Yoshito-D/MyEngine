@@ -33,13 +33,6 @@ template <Interpolatable T> constexpr T Lerp(const T& start, const T& end, float
    return static_cast<T>(start + (end - start) * t);
 }
 
-/// @brief 球面線形補間（Vector3用）
-/// @param start 開始ベクトル
-/// @param end 終了ベクトル
-/// @param t 補間係数（0.0～1.0）
-/// @return 補間されたベクトル
-Vector3 Slerp(const Vector3& start, const Vector3& end, float t);
-
 // ===== Sine系イージング =====
 
 /// @brief サインイーズイン

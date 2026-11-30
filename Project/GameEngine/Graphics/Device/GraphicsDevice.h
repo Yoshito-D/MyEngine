@@ -94,19 +94,19 @@ public:
 
    /// @brief SRVヒープを取得
    /// @return SRVヒープ
-   ID3D12DescriptorHeap* GetSRVHeap() const { return srvHeap_.Get(); }
+   ID3D12DescriptorHeap* GetSrvHeap() const { return srvHeap_.Get(); }
 
    /// @brief RTVヒープを取得
    /// @return RTVヒープ
-   ID3D12DescriptorHeap* GetRTVHeap() const { return rtvHeap_.Get(); }
+   ID3D12DescriptorHeap* GetRtvHeap() const { return rtvHeap_.Get(); }
 
    /// @brief DSVヒープを取得
    /// @return DSVヒープ
-   ID3D12DescriptorHeap* GetDSVHeap() const { return dsvHeap_.Get(); }
+   ID3D12DescriptorHeap* GetDsvHeap() const { return dsvHeap_.Get(); }
 
    /// @brief 深度バッファのSRVハンドル（GPU）を取得
    /// @return 深度バッファSRVハンドル
-   D3D12_GPU_DESCRIPTOR_HANDLE GetDepthSRVHandleGPU() const { return depthSrvHandleGPU_; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetDepthSrvHandleGpu() const { return depthSrvHandleGpu_; }
 
    /// @brief 深度バッファリソースを取得する
    /// @return 深度バッファリソース。未初期化の場合はnullptr
@@ -144,15 +144,15 @@ public:
 
    /// @brief CBV/SRV/UAVのデスクリプタサイズを取得
    /// @return CBV/SRV/UAVのデスクリプタサイズ
-   uint32_t GetDescriptorSizeCBVSRVUAV() const { return descriptorSizeCBVSRVUAV; };
+   uint32_t GetCbvSrvUavDescriptorSize() const { return cbvSrvUavDescriptorSize_; };
 
    /// @brief RTVのデスクリプタサイズを取得
    /// @return RTVのデスクリプタサイズ
-   uint32_t GetDescriptorSizeRTV() const { return descriptorSizeRTV; };
+   uint32_t GetRtvDescriptorSize() const { return rtvDescriptorSize_; };
 
    /// @brief DSVのデスクリプタサイズを取得
    /// @return DSVのデスクリプタサイズ
-   uint32_t GetDescriptorSizeDSV() const { return descriptorSizeDSV; };
+   uint32_t GetDsvDescriptorSize() const { return dsvDescriptorSize_; };
 
    /// @brief RTVフォーマットを取得
    /// @return RTVフォーマット
@@ -173,30 +173,30 @@ public:
 private:
    Window* window_ = nullptr; ///< 描画と入力の対象となるウィンドウ。
 
-   ComPtr<IDXGIFactory7> dxgiFactory_ = nullptr; ///< アダプター列挙とスワップチェーン生成に使う所有DXGIファクトリ。
-   ComPtr<ID3D12Device> device_ = nullptr;       ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
+   Microsoft::WRL::ComPtr<IDXGIFactory7> dxgiFactory_ = nullptr; ///< アダプター列挙とスワップチェーン生成に使う所有DXGIファクトリ。
+   Microsoft::WRL::ComPtr<ID3D12Device> device_ = nullptr;       ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
    /// @brief 現在フレームのGPU処理を記録する所有コマンドリスト。
-   ComPtr<ID3D12GraphicsCommandList> commandList_ = nullptr;
+   Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList_ = nullptr;
    /// @brief GPUコマンド記録用メモリを保持する所有アロケーター。
-   ComPtr<ID3D12CommandAllocator> commandAllocator_ = nullptr;
-   ComPtr<ID3D12CommandQueue> commandQueue_ = nullptr;  ///< 記録済みコマンドをGPUへ投入する所有キュー。
-   ComPtr<IDXGISwapChain4> swapChain_ = nullptr;        ///< 表示用バックバッファを切り替える所有スワップチェーン。
-   std::vector<ComPtr<ID3D12Resource>> backBuffers_;    ///< スワップチェーンから取得した表示用バックバッファ。
-   ComPtr<ID3D12Resource> depthBuffer_ = nullptr;       ///< 描画先の深度を保持するバッファ。
-   ComPtr<ID3D12DescriptorHeap> rtvHeap_ = nullptr;     ///< 描画先ビューを格納する所有ディスクリプタヒープ。
-   ComPtr<ID3D12DescriptorHeap> dsvHeap_ = nullptr;     ///< 深度ステンシルビューを格納する所有ディスクリプタヒープ。
-   ComPtr<ID3D12DescriptorHeap> srvHeap_ = nullptr;     ///< シェーダー可視のCBV・SRV・UAVを格納する所有ヒープ。
-   D3D12_CPU_DESCRIPTOR_HANDLE depthSrvHandleCPU_ = {}; ///< 描画先の深度を登録するSRVのCPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE depthSrvHandleGPU_ = {}; ///< 深度バッファのSRVハンドル（GPU）。
-   ComPtr<ID3D12Fence> fence_ = nullptr;                ///< GPU処理の完了をCPU側から確認する所有同期オブジェクト。
+   Microsoft::WRL::ComPtr<ID3D12CommandAllocator> commandAllocator_ = nullptr;
+   Microsoft::WRL::ComPtr<ID3D12CommandQueue> commandQueue_ = nullptr;  ///< 記録済みコマンドをGPUへ投入する所有キュー。
+   Microsoft::WRL::ComPtr<IDXGISwapChain4> swapChain_ = nullptr;        ///< 表示用バックバッファを切り替える所有スワップチェーン。
+   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> backBuffers_;    ///< スワップチェーンから取得した表示用バックバッファ。
+   Microsoft::WRL::ComPtr<ID3D12Resource> depthBuffer_ = nullptr;       ///< 描画先の深度を保持するバッファ。
+   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvHeap_ = nullptr;     ///< 描画先ビューを格納する所有ディスクリプタヒープ。
+   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvHeap_ = nullptr;     ///< 深度ステンシルビューを格納する所有ディスクリプタヒープ。
+   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeap_ = nullptr;     ///< シェーダー可視のCBV・SRV・UAVを格納する所有ヒープ。
+   D3D12_CPU_DESCRIPTOR_HANDLE depthSrvHandleCpu_ = {}; ///< 描画先の深度を登録するSRVのCPU側ハンドル。
+   D3D12_GPU_DESCRIPTOR_HANDLE depthSrvHandleGpu_ = {}; ///< 深度バッファのSRVハンドル（GPU）。
+   Microsoft::WRL::ComPtr<ID3D12Fence> fence_ = nullptr;                ///< GPU処理の完了をCPU側から確認する所有同期オブジェクト。
    UINT64 fenceValue_ = 0;                              ///< 最後にGPUへ完了通知を要求したフェンス値。
    Microsoft::WRL::Wrappers::Event fenceEvent_;         ///< フェンスの完了をCPUへ通知する所有イベント。
    bool commandsInFlight_ = false;                     ///< 送信後に完了をまだ確認していないコマンドがあるか。
    int32_t backBufferWidth_ = 0;                        ///< 表示用バックバッファの横幅（ピクセル）。
    int32_t backBufferHeight_ = 0;                       ///< 表示用バックバッファの高さ（ピクセル）。
-   uint32_t descriptorSizeCBVSRVUAV = 0;                ///< CBV/SRV/UAVのデスクリプタサイズ。
-   uint32_t descriptorSizeRTV = 0;                      ///< RTVのデスクリプタサイズ。
-   uint32_t descriptorSizeDSV = 0;                      ///< DSVのデスクリプタサイズ。
+   uint32_t cbvSrvUavDescriptorSize_ = 0;                ///< CBV/SRV/UAVのデスクリプタサイズ。
+   uint32_t rtvDescriptorSize_ = 0;                      ///< RTVのデスクリプタサイズ。
+   uint32_t dsvDescriptorSize_ = 0;                      ///< DSVのデスクリプタサイズ。
    UINT nextSrvIndex_ = 0;                              ///< 共有ヒープの未使用領域から次に割り当てる番号。
    UINT depthSrvIndex_ = static_cast<UINT>(-1);         ///< 深度テクスチャの読み出し用に確保したSRV番号。
    /// @brief 深度バッファの現在のリソース遷移状態。
@@ -247,7 +247,7 @@ private:
    void UpdateFixFPS();
 
    /// @brief コマンドリストを実行し、完了を待機
-   ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
+   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
       ID3D12Device* device, D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible);
 
    /// @brief スワップチェーン関連リソースを指定サイズへリサイズ

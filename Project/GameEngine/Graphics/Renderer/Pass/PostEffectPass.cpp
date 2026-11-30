@@ -22,7 +22,7 @@ void PostEffectPass::Execute(FrameContext& ctx) {
          ctx.device->TransitionDepthStencilToShaderResource();
       }
 
-      ctx.postProcessMgr->ApplyEffects(offscreenRT_->GetSRVHandleGPU());
+      ctx.postProcessMgr->ApplyEffects(offscreenRT_->GetSrvHandleGpu());
 
       // エフェクトがRootSignature/PSOを直接変更するため、後続UIモデルで必ず再バインドさせる。
       if (ctx.invalidatePipelineBindingFunc) {

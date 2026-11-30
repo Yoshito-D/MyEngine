@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Graphics/Renderer/Pass/PlayerShadowPass.h"
 #include "GameEngine/Graphics/Renderer/Pass/FrameContext.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
@@ -135,7 +136,7 @@ bool PlayerShadowPass::Initialize(GraphicsDevice* device, const PlayerShadowSett
       return ReportFailure("Already initialized; recreate the pass after GPU completion.");
    }
 
-   if (!device || !device->GetDevice() || !device->GetSRVHeap() || !IsValidSettings(settings)) {
+   if (!device || !device->GetDevice() || !device->GetSrvHeap() || !IsValidSettings(settings)) {
       return ReportFailure("Invalid device or shadow settings.");
    }
 
@@ -221,10 +222,10 @@ bool PlayerShadowPass::CreateMaskResources() {
    }
 
    const UINT index = maskSrvAllocation_->GetIndex();
-   const UINT stride = device_->GetDescriptorSizeCBVSRVUAV();
-   auto cpuHandle = device_->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart();
+   const UINT stride = device_->GetCbvSrvUavDescriptorSize();
+   auto cpuHandle = device_->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart();
    cpuHandle.ptr += static_cast<SIZE_T>(index) * stride;
-   maskSrvHandle_ = device_->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart();
+   maskSrvHandle_ = device_->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart();
    maskSrvHandle_.ptr += static_cast<UINT64>(index) * stride;
 
    D3D12_SHADER_RESOURCE_VIEW_DESC srv{};
@@ -409,10 +410,10 @@ bool PlayerShadowPass::CollectGeometry(Model* model, std::vector<DrawGeometry>& 
 bool PlayerShadowPass::PrepareBindings(FrameContext& ctx) {
    const auto* receiverMesh = frameData_.receiver->GetComponent<MeshComponent>();
    const std::string projectName = receiverMesh->IsReverseFaces()
-                                      ? PSOManager::MakeReversedFacePipelineName("PlayerShadowProject")
+                                      ? PipelineManager::MakeReversedFacePipelineName("PlayerShadowProject")
                                       : "PlayerShadowProject";
-   bindings_.maskPipeline = ctx.psoManager->GetPipeline("PlayerShadowMask", BlendMode::kBlendModeNone);
-   bindings_.projectPipeline = ctx.psoManager->GetPipeline(projectName, BlendMode::kBlendModeNormal);
+   bindings_.maskPipeline = ctx.pipelineManager->GetPipeline("PlayerShadowMask", BlendMode::kBlendModeNone);
+   bindings_.projectPipeline = ctx.pipelineManager->GetPipeline(projectName, BlendMode::kBlendModeNormal);
 
    if (!bindings_.maskPipeline || !bindings_.projectPipeline || !bindings_.maskPipeline->GetPipelineState() ||
        !bindings_.projectPipeline->GetPipelineState()) {
@@ -420,10 +421,10 @@ bool PlayerShadowPass::PrepareBindings(FrameContext& ctx) {
    }
 
    // Root indexはHLSLのb0/t0番号とは別物。JSONのsemanticから取得して並び替えにも追従する。
-   const auto mask = ctx.psoManager->ResolvePipelineRootParameter("PlayerShadowMask", "shadowmaskconstants");
-   const auto project = ctx.psoManager->ResolvePipelineRootParameter(projectName, "shadowprojectconstants");
-   const auto parameters = ctx.psoManager->ResolvePipelineRootParameter(projectName, "shadowparameters");
-   const auto texture = ctx.psoManager->ResolvePipelineRootParameter(projectName, "shadowmask");
+   const auto mask = ctx.pipelineManager->ResolvePipelineRootParameter("PlayerShadowMask", "shadowmaskconstants");
+   const auto project = ctx.pipelineManager->ResolvePipelineRootParameter(projectName, "shadowprojectconstants");
+   const auto parameters = ctx.pipelineManager->ResolvePipelineRootParameter(projectName, "shadowparameters");
+   const auto texture = ctx.pipelineManager->ResolvePipelineRootParameter(projectName, "shadowmask");
 
    if (!mask || !project || !parameters || !texture) {
       return ReportFailure("Missing shadow root semantics.");
@@ -445,18 +446,18 @@ bool PlayerShadowPass::PreparePlayerVertices(FrameContext& ctx) {
 
    auto* skin = mesh->GetSkinCluster();
    const auto* asset = mesh->GetModelAsset();
-   const auto* compute = ctx.psoManager->GetComputePipeline(kSkinningPipeline);
-   auto* root = compute ? ctx.psoManager->GetRootSignature(compute->rootSignatureName) : nullptr;
+   const auto* compute = ctx.pipelineManager->GetComputePipeline(kSkinningPipeline);
+   auto* root = compute ? ctx.pipelineManager->GetRootSignature(compute->rootSignatureName) : nullptr;
 
    if (!skin || !skin->HasPalette() || !compute || !compute->pipelineState || !root || !root->GetRootSignature()) {
       return ReportFailure("Skinning resources are incomplete; skipping the shadow instead of using a stale pose.");
    }
 
-   const auto information = ctx.psoManager->ResolvePipelineRootParameter(kSkinningPipeline, "skinninginformation");
-   const auto palette = ctx.psoManager->ResolvePipelineRootParameter(kSkinningPipeline, "matrixpalette");
-   const auto vertices = ctx.psoManager->ResolvePipelineRootParameter(kSkinningPipeline, "inputvertices");
-   const auto influences = ctx.psoManager->ResolvePipelineRootParameter(kSkinningPipeline, "influences");
-   const auto output = ctx.psoManager->ResolvePipelineRootParameter(kSkinningPipeline, "outputvertices");
+   const auto information = ctx.pipelineManager->ResolvePipelineRootParameter(kSkinningPipeline, "skinninginformation");
+   const auto palette = ctx.pipelineManager->ResolvePipelineRootParameter(kSkinningPipeline, "matrixpalette");
+   const auto vertices = ctx.pipelineManager->ResolvePipelineRootParameter(kSkinningPipeline, "inputvertices");
+   const auto influences = ctx.pipelineManager->ResolvePipelineRootParameter(kSkinningPipeline, "influences");
+   const auto output = ctx.pipelineManager->ResolvePipelineRootParameter(kSkinningPipeline, "outputvertices");
 
    if (!information || !palette || !vertices || !influences || !output) {
       return ReportFailure("Missing skinning root semantics.");
@@ -573,9 +574,9 @@ void PlayerShadowPass::Execute(FrameContext& ctx) {
       const auto render = [&]() {
          if (!hasFrameData_) return;
 
-         if (!initialized_ || ctx.device != device_ || !ctx.psoManager || !ctx.offscreenRenderTarget ||
-             !ctx.invalidatePipelineBindingFunc || !device_->GetCommandList() || !device_->GetSRVHeap() ||
-             !device_->GetDSVHeap() || !device_->GetDepthBufferResource() ||
+         if (!initialized_ || ctx.device != device_ || !ctx.pipelineManager || !ctx.offscreenRenderTarget ||
+             !ctx.invalidatePipelineBindingFunc || !device_->GetCommandList() || !device_->GetSrvHeap() ||
+             !device_->GetDsvHeap() || !device_->GetDepthBufferResource() ||
              !ctx.offscreenRenderTarget->GetResource() || !ctx.offscreenRenderTarget->GetWidth() ||
              !ctx.offscreenRenderTarget->GetHeight() || !mappedMaskConstants_ || !mappedProjectConstants_ ||
              !mappedParameters_) {
@@ -599,7 +600,7 @@ void PlayerShadowPass::Execute(FrameContext& ctx) {
 
          // ここまで資源の作成・検証を終え、RTV変更後には失敗し得る検索や動的確保を行わない。
          gpuStateChanged = true;
-         auto* heap = device_->GetSRVHeap();
+         auto* heap = device_->GetSrvHeap();
          device_->GetCommandList()->SetDescriptorHeaps(1, &heap);
 
          if (!PreparePlayerVertices(ctx)) return;
@@ -632,7 +633,7 @@ void PlayerShadowPass::Execute(FrameContext& ctx) {
 
 namespace GameEngine {
 
-D3D12_GPU_DESCRIPTOR_HANDLE PlayerShadowPass::GetMaskSRVHandleGPU() const {
+D3D12_GPU_DESCRIPTOR_HANDLE PlayerShadowPass::GetMaskSrvHandleGpu() const {
    return maskReady_ ? maskSrvHandle_ : D3D12_GPU_DESCRIPTOR_HANDLE{};
 }
 

@@ -1,4 +1,3 @@
-#include "GameEngine/pch.h"
 #include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
 
 namespace App::RearCameraMath {

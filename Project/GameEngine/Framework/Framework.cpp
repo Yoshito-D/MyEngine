@@ -22,20 +22,22 @@
 
 namespace GameEngine {
 void Framework::Initialize() {
-   InitializeEngine(true, {});
+   InitializeEngine(L"MyEngine", true, {});
 }
 
-void Framework::InitializeEngine(bool gameplayMouseInputEnabled, const InputActionConfiguration& inputConfiguration) {
+void Framework::InitializeEngine(const wchar_t* windowTitle, bool gameplayMouseInputEnabled,
+   const InputActionConfiguration& inputConfiguration) {
    // 例外発生時にダンプを出力するハンドラを設定
    SetUnhandledExceptionFilter(ExportDump);
 
    // ロガーの初期化
    Logger::Initialize();
+   ComponentRegistry::GetInstance().ValidateRegistrations();
 
    // ウィンドウの初期化
    window_ = std::make_unique<Window>();
    window_->CreateGameWindow(
-      L"GALAXY RACING", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
+      windowTitle, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
 
    // WICを利用するためWindowでCOMを初期化した後、GPUリソースの準備より先に生成する。
    PrepareStartupTextureCache();
@@ -43,30 +45,6 @@ void Framework::InitializeEngine(bool gameplayMouseInputEnabled, const InputActi
    // デバイスの初期化
    device_ = std::make_unique<GraphicsDevice>();
    device_->Initialize(window_.get());
-
-   // GraphicsDeviceをCameraに渡す
-   Camera::InitializeGraphicsDevice(device_.get());
-
-   // GraphicsDeviceをParticleSystemに渡す
-   ParticleSystem::Initialize(device_.get());
-
-   // GraphicsDeviceをMeshに渡す
-   Mesh::Initialize(device_.get());
-
-   // GraphicsDeviceをMaterialに渡す
-   Material::Initialize(device_.get());
-
-   // GraphicsDeviceをLightに渡す
-   DirectionalLight::Initialize(device_.get());
-   PointLight::Initialize(device_.get());
-   SpotLight::Initialize(device_.get());
-   AreaLight::Initialize(device_.get());
-
-   // GraphicsDeviceをLightDataBufferに渡す
-   LightDataBuffer::Initialize(device_.get());
-
-   // GraphicsDeviceをTransformationMatrixに渡す
-   TransformationMatrix::Initialize(device_.get());
 
    // オーディオシステムの初期化（アセットマネージャーより前に初期化）
    audio_ = std::make_unique<Audio>();
@@ -84,8 +62,35 @@ void Framework::InitializeEngine(bool gameplayMouseInputEnabled, const InputActi
    renderer_ = std::make_unique<Renderer>();
    renderer_->Initialize(device_.get(), window_.get(), cameraManager_.get(), lightManager_.get(), assetManager_.get());
 
+#ifdef USE_IMGUI
+   editorController_.Initialize(assetManager_.get());
+   renderer_->SetEditorFrameCallbacks({
+      .begin = [this] {
+         editorController_.SetSession(EngineContext::GetEditorSceneSession());
+         editorController_.BeginEditorFrame();
+      },
+      .menu = [this] { editorController_.ShowMainMenuItems(); },
+      .panels = [this] {
+         editorController_.ShowPlayModeToolbar();
+         editorController_.ShowAssetWindow();
+         editorController_.ShowSceneManagementWindow();
+         editorController_.ShowInspectorWindow();
+         editorController_.ShowHierarchyWindow();
+         editorController_.ShowSceneDialogs();
+      },
+      .sceneOverlay = [this](float x, float y, float width, float height) {
+         editorController_.ShowSceneOverlay(x, y, width, height);
+      },
+      .postProcess = [this] {
+         if (renderer_->GetPostProcessManager()->ShowImGuiControls()) {
+            editorController_.MarkActiveSceneDirty();
+         }
+      },
+   });
+#endif
+
    // cameraManagerとlightManagerの初期化
-   lightManager_->Initialize();
+   lightManager_->Initialize(*device_);
 
    // 入力システムの初期化
    input_ = std::make_unique<Input>();
@@ -138,7 +143,11 @@ void Framework::EndFrame() {
 
 void Framework::RenderFrame(SceneWorld* world) {
    // フレーム終了処理
+#ifdef USE_IMGUI
+   renderer_->EndFrame(world, EngineContext::IsPlayModeEdit(), EngineContext::IsPlaying());
+#else
    renderer_->EndFrame(world);
+#endif
 
    // 中間リソースの解放
    assetManager_->GetTextureManager()->ReleaseIntermediateResources();
@@ -146,7 +155,7 @@ void Framework::RenderFrame(SceneWorld* world) {
 }
 
 std::unique_ptr<SceneManager> Framework::CreateSceneManager(SceneCatalog& catalog) {
-   return std::make_unique<SceneManager>(catalog, *assetManager_, *audio_, *cameraManager_, *renderer_);
+   return std::make_unique<SceneManager>(catalog, *assetManager_, *audio_, *device_, *cameraManager_, *renderer_);
 }
 
 void Framework::UpdateUIFrame(UISystem& ui, bool runtimeUpdate, float uiDeltaTime) {
@@ -194,7 +203,6 @@ void Framework::Finalize() {
    cameraManager_.reset();
    assetManager_.reset();
    timeProfiler_.reset();
-   ParticleSystem::Initialize(nullptr);
 
    if (device_) {
       device_->Finalize();

@@ -34,10 +34,6 @@ public:
       float padding;         ///< GPU転送データの配置境界を揃える未使用領域。
    };
 
-   /// @brief デバイスを取得して初期化
-   /// @param device デバイス
-   static void Initialize(GraphicsDevice* device);
-
    /// @brief スポットライトを作成
    /// @param color 色
    /// @param position 位置
@@ -47,7 +43,7 @@ public:
    /// @param decay 減衰
    /// @param cosAngle スポットライトの角度の余弦
    /// @param cosFalloffStart スポットライトの減衰開始角度の余弦
-   void Create(std::uint32_t color = 0xffffffff, const Vector3& position = {0.0f, 0.0f, 0.0f}, float intensity = 1.0f,
+   void Create(ID3D12Device& device, std::uint32_t color = 0xffffffff, const Vector3& position = {0.0f, 0.0f, 0.0f}, float intensity = 1.0f,
       const Vector3& direction = Vector3(0.0f, -1.0f, 0.0f), float distance = 5.0f, float decay = 0.2f,
       float cosAngle = 0.0f, float cosFalloffStart = 0.0f);
 

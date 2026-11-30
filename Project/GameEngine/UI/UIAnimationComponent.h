@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Object/Component/UI/UIAnimationTypes.h"
 #include "GameEngine/Math/VectorMath.h"
@@ -63,7 +67,11 @@ struct UIAnimationClip {
 };
 
 /// @brief キーフレームからUI演出値を計算する。保存された配置やマテリアルは書き換えない。
-class UIAnimationComponent final : public IObjectComponent {
+class UIAnimationComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    static constexpr const char* kTypeName = "UIAnimationComponent";
    static constexpr ComponentDisplayName kDisplayName{"UIアニメーション", "UI Animation"};

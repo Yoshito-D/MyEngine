@@ -2,7 +2,7 @@
 #include "GameEngine/Effects/Particles/ParticleGpuSimulation.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include <algorithm>
 
 namespace GameEngine {
@@ -127,7 +127,8 @@ void ParticleGpuSimulation::Create(GraphicsDevice& graphicsDevice) {
    gpuOwnerMappingResource_ =
       CreateDefaultBuffer(device, sizeof(uint32_t) * kMaxParticles, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
    gpuOutputResource_ =
-      CreateDefaultBuffer(device, sizeof(ParticleForGPU) * kMaxParticles, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
+      CreateDefaultBuffer(
+         device, sizeof(GpuParticleRenderData) * kMaxParticles, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
 
    if (!gpuStateResource_ || !gpuMotionResource_ || !gpuAliveResource_ || !gpuFreeListResource_ ||
        !gpuFreeCountResource_ || !gpuOwnerMappingResource_ || !gpuOutputResource_) {
@@ -195,11 +196,11 @@ void ParticleGpuSimulation::Create(GraphicsDevice& graphicsDevice) {
 
    auto cpuHandle = [this](UINT index) {
       return CD3DX12_CPU_DESCRIPTOR_HANDLE(
-         device_->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart(), index, device_->GetDescriptorSizeCBVSRVUAV());
+         device_->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart(), index, device_->GetCbvSrvUavDescriptorSize());
    };
    auto gpuHandle = [this](UINT index) {
       return CD3DX12_GPU_DESCRIPTOR_HANDLE(
-         device_->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart(), index, device_->GetDescriptorSizeCBVSRVUAV());
+         device_->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart(), index, device_->GetCbvSrvUavDescriptorSize());
    };
 
    auto createStructuredUav = [&](ID3D12Resource* resource, UINT elementCount, UINT stride, UINT descriptorIndex) {
@@ -228,9 +229,11 @@ void ParticleGpuSimulation::Create(GraphicsDevice& graphicsDevice) {
    createStructuredSrv(gpuAttributesResource_.Get(), kMaxParticles, sizeof(GpuParticleAttributes),
       gpuDescriptorIndices_[kGpuAttributesSrvDescriptor]);
    createStructuredUav(
-      gpuOutputResource_.Get(), kMaxParticles, sizeof(ParticleForGPU), gpuDescriptorIndices_[kGpuOutputUavDescriptor]);
+      gpuOutputResource_.Get(), kMaxParticles, sizeof(GpuParticleRenderData),
+      gpuDescriptorIndices_[kGpuOutputUavDescriptor]);
    createStructuredSrv(
-      gpuOutputResource_.Get(), kMaxParticles, sizeof(ParticleForGPU), gpuDescriptorIndices_[kGpuOutputSrvDescriptor]);
+      gpuOutputResource_.Get(), kMaxParticles, sizeof(GpuParticleRenderData),
+      gpuDescriptorIndices_[kGpuOutputSrvDescriptor]);
    createStructuredUav(gpuMotionResource_.Get(), kMaxParticles, sizeof(GpuParticleMotion),
       gpuDescriptorIndices_[kGpuMotionUavDescriptor]);
    createStructuredSrv(gpuSpawnRequestResource_.Get(), kMaxParticles, sizeof(GpuSpawnRequest),
@@ -251,18 +254,18 @@ void ParticleGpuSimulation::Create(GraphicsDevice& graphicsDevice) {
    createStructuredSrv(gpuOwnerMappingResource_.Get(), kMaxParticles, sizeof(uint32_t),
       gpuDescriptorIndices_[kGpuOwnerMappingSrvDescriptor]);
 
-   gpuStateUavHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuStateUavDescriptor]);
-   gpuStateSrvHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuStateSrvDescriptor]);
-   gpuAttributesSrvHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuAttributesSrvDescriptor]);
-   gpuOutputUavHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuOutputUavDescriptor]);
-   gpuOutputSrvHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuOutputSrvDescriptor]);
-   gpuMotionUavHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuMotionUavDescriptor]);
-   gpuSpawnRequestSrvHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuSpawnRequestSrvDescriptor]);
-   gpuAliveUavHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuAliveUavDescriptor]);
-   gpuFreeListUavHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuFreeListUavDescriptor]);
-   gpuFreeCountUavHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuFreeCountUavDescriptor]);
-   gpuOwnerMappingUavHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuOwnerMappingUavDescriptor]);
-   gpuOwnerMappingSrvHandleGPU_ = gpuHandle(gpuDescriptorIndices_[kGpuOwnerMappingSrvDescriptor]);
+   gpuStateUavHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuStateUavDescriptor]);
+   gpuStateSrvHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuStateSrvDescriptor]);
+   gpuAttributesSrvHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuAttributesSrvDescriptor]);
+   gpuOutputUavHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuOutputUavDescriptor]);
+   gpuOutputSrvHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuOutputSrvDescriptor]);
+   gpuMotionUavHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuMotionUavDescriptor]);
+   gpuSpawnRequestSrvHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuSpawnRequestSrvDescriptor]);
+   gpuAliveUavHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuAliveUavDescriptor]);
+   gpuFreeListUavHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuFreeListUavDescriptor]);
+   gpuFreeCountUavHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuFreeCountUavDescriptor]);
+   gpuOwnerMappingUavHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuOwnerMappingUavDescriptor]);
+   gpuOwnerMappingSrvHandleGpu_ = gpuHandle(gpuDescriptorIndices_[kGpuOwnerMappingSrvDescriptor]);
 
    gpuStateResourceState_ = D3D12_RESOURCE_STATE_COMMON;
    gpuOwnerMappingResourceState_ = D3D12_RESOURCE_STATE_COMMON;
@@ -323,14 +326,14 @@ std::span<ParticleSystem::GpuParticleAttributes> ParticleGpuSimulation::Attribut
                              : std::span<GpuParticleAttributes>{};
 }
 
-bool ParticleGpuSimulation::BindPipeline(const PSOManager& psoManager, const char* pipelineName) const {
-   const auto* pipeline = psoManager.GetComputePipeline(pipelineName);
+bool ParticleGpuSimulation::BindPipeline(const PipelineManager& pipelineManager, const char* pipelineName) const {
+   const auto* pipeline = pipelineManager.GetComputePipeline(pipelineName);
 
    if (!pipeline || !pipeline->pipelineState) {
       return false;
    }
 
-   const auto* rootSignature = psoManager.GetRootSignature(pipeline->rootSignatureName);
+   const auto* rootSignature = pipelineManager.GetRootSignature(pipeline->rootSignatureName);
 
    if (!rootSignature) {
       return false;
@@ -342,8 +345,8 @@ bool ParticleGpuSimulation::BindPipeline(const PSOManager& psoManager, const cha
    return true;
 }
 
-bool ParticleGpuSimulation::DispatchSimulation(const PSOManager* psoManager, bool needsCpuState) {
-   if (!psoManager || !device_ || !IsReady()) {
+bool ParticleGpuSimulation::DispatchSimulation(const PipelineManager* pipelineManager, bool needsCpuState) {
+   if (!pipelineManager || !device_ || !IsReady()) {
       return false;
    }
 
@@ -363,8 +366,8 @@ bool ParticleGpuSimulation::DispatchSimulation(const PSOManager* psoManager, boo
       gpuOwnerMappingResourceState_ = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
    }
 
-   auto resolve = [psoManager](const char* pipelineName, const char* semantic) {
-      return psoManager->ResolvePipelineRootParameter(pipelineName, semantic);
+   auto resolve = [pipelineManager](const char* pipelineName, const char* semantic) {
+      return pipelineManager->ResolvePipelineRootParameter(pipelineName, semantic);
    };
 
    // FreeList構築→Spawn反映→全slot更新→必要時Readback→描画変換の依存順を崩さずDispatchする。
@@ -378,16 +381,16 @@ bool ParticleGpuSimulation::DispatchSimulation(const PSOManager* psoManager, boo
       const auto mappings = resolve(kInitPipeline, "ownermappings");
 
       if (!settings || !states || !alive || !freeList || !freeCount || !mappings ||
-          !BindPipeline(*psoManager, kInitPipeline)) {
+          !BindPipeline(*pipelineManager, kInitPipeline)) {
          return false;
       }
 
       commandList->SetComputeRootConstantBufferView(settings.value(), gpuSettingsResource_->GetGPUVirtualAddress());
-      commandList->SetComputeRootDescriptorTable(states.value(), gpuStateUavHandleGPU_);
-      commandList->SetComputeRootDescriptorTable(alive.value(), gpuAliveUavHandleGPU_);
-      commandList->SetComputeRootDescriptorTable(freeList.value(), gpuFreeListUavHandleGPU_);
-      commandList->SetComputeRootDescriptorTable(freeCount.value(), gpuFreeCountUavHandleGPU_);
-      commandList->SetComputeRootDescriptorTable(mappings.value(), gpuOwnerMappingUavHandleGPU_);
+      commandList->SetComputeRootDescriptorTable(states.value(), gpuStateUavHandleGpu_);
+      commandList->SetComputeRootDescriptorTable(alive.value(), gpuAliveUavHandleGpu_);
+      commandList->SetComputeRootDescriptorTable(freeList.value(), gpuFreeListUavHandleGpu_);
+      commandList->SetComputeRootDescriptorTable(freeCount.value(), gpuFreeCountUavHandleGpu_);
+      commandList->SetComputeRootDescriptorTable(mappings.value(), gpuOwnerMappingUavHandleGpu_);
       const uint32_t initializationCount = gpuSettingsData_->particleCapacity -
                                            std::min(gpuInitializationStartIndex_, gpuSettingsData_->particleCapacity);
       commandList->Dispatch(
@@ -414,18 +417,18 @@ bool ParticleGpuSimulation::DispatchSimulation(const PSOManager* psoManager, boo
       const auto mappings = resolve(kEmitterPipeline, "ownermappings");
 
       if (!settings || !requests || !states || !motions || !alive || !freeList || !freeCount || !mappings ||
-          !BindPipeline(*psoManager, kEmitterPipeline)) {
+          !BindPipeline(*pipelineManager, kEmitterPipeline)) {
          return false;
       }
 
       commandList->SetComputeRootConstantBufferView(settings.value(), gpuSettingsResource_->GetGPUVirtualAddress());
-      commandList->SetComputeRootDescriptorTable(requests.value(), gpuSpawnRequestSrvHandleGPU_);
-      commandList->SetComputeRootDescriptorTable(states.value(), gpuStateUavHandleGPU_);
-      commandList->SetComputeRootDescriptorTable(motions.value(), gpuMotionUavHandleGPU_);
-      commandList->SetComputeRootDescriptorTable(alive.value(), gpuAliveUavHandleGPU_);
-      commandList->SetComputeRootDescriptorTable(freeList.value(), gpuFreeListUavHandleGPU_);
-      commandList->SetComputeRootDescriptorTable(freeCount.value(), gpuFreeCountUavHandleGPU_);
-      commandList->SetComputeRootDescriptorTable(mappings.value(), gpuOwnerMappingUavHandleGPU_);
+      commandList->SetComputeRootDescriptorTable(requests.value(), gpuSpawnRequestSrvHandleGpu_);
+      commandList->SetComputeRootDescriptorTable(states.value(), gpuStateUavHandleGpu_);
+      commandList->SetComputeRootDescriptorTable(motions.value(), gpuMotionUavHandleGpu_);
+      commandList->SetComputeRootDescriptorTable(alive.value(), gpuAliveUavHandleGpu_);
+      commandList->SetComputeRootDescriptorTable(freeList.value(), gpuFreeListUavHandleGpu_);
+      commandList->SetComputeRootDescriptorTable(freeCount.value(), gpuFreeCountUavHandleGpu_);
+      commandList->SetComputeRootDescriptorTable(mappings.value(), gpuOwnerMappingUavHandleGpu_);
       commandList->Dispatch(
          (gpuPendingSpawnRequestCount_ + kParticleComputeThreadGroupSize - 1u) / kParticleComputeThreadGroupSize, 1, 1);
 
@@ -451,17 +454,17 @@ bool ParticleGpuSimulation::DispatchSimulation(const PSOManager* psoManager, boo
    const auto updateMappings = resolve(kUpdatePipeline, "ownermappings");
 
    if (!updateSettings || !updateStates || !updateMotions || !updateAlive || !updateFreeList || !updateFreeCount ||
-       !updateMappings || !BindPipeline(*psoManager, kUpdatePipeline)) {
+       !updateMappings || !BindPipeline(*pipelineManager, kUpdatePipeline)) {
       return false;
    }
 
    commandList->SetComputeRootConstantBufferView(updateSettings.value(), gpuSettingsResource_->GetGPUVirtualAddress());
-   commandList->SetComputeRootDescriptorTable(updateStates.value(), gpuStateUavHandleGPU_);
-   commandList->SetComputeRootDescriptorTable(updateMotions.value(), gpuMotionUavHandleGPU_);
-   commandList->SetComputeRootDescriptorTable(updateAlive.value(), gpuAliveUavHandleGPU_);
-   commandList->SetComputeRootDescriptorTable(updateFreeList.value(), gpuFreeListUavHandleGPU_);
-   commandList->SetComputeRootDescriptorTable(updateFreeCount.value(), gpuFreeCountUavHandleGPU_);
-   commandList->SetComputeRootDescriptorTable(updateMappings.value(), gpuOwnerMappingUavHandleGPU_);
+   commandList->SetComputeRootDescriptorTable(updateStates.value(), gpuStateUavHandleGpu_);
+   commandList->SetComputeRootDescriptorTable(updateMotions.value(), gpuMotionUavHandleGpu_);
+   commandList->SetComputeRootDescriptorTable(updateAlive.value(), gpuAliveUavHandleGpu_);
+   commandList->SetComputeRootDescriptorTable(updateFreeList.value(), gpuFreeListUavHandleGpu_);
+   commandList->SetComputeRootDescriptorTable(updateFreeCount.value(), gpuFreeCountUavHandleGpu_);
+   commandList->SetComputeRootDescriptorTable(updateMappings.value(), gpuOwnerMappingUavHandleGpu_);
    commandList->Dispatch(
       (gpuSettingsData_->particleCapacity + kParticleComputeThreadGroupSize - 1u) / kParticleComputeThreadGroupSize, 1,
       1);
@@ -501,13 +504,13 @@ bool ParticleGpuSimulation::DispatchSimulation(const PSOManager* psoManager, boo
    return true;
 }
 
-void ParticleGpuSimulation::DispatchRender(const PSOManager* psoManager) {
-   if (!psoManager || !device_ || !IsReady()) return;
+void ParticleGpuSimulation::DispatchRender(const PipelineManager* pipelineManager) {
+   if (!pipelineManager || !device_ || !IsReady()) return;
 
    ID3D12GraphicsCommandList* commandList = device_->GetCommandList();
 
-   auto resolve = [psoManager](const char* pipelineName, const char* semantic) {
-      return psoManager->ResolvePipelineRootParameter(pipelineName, semantic);
+   auto resolve = [pipelineManager](const char* pipelineName, const char* semantic) {
+      return pipelineManager->ResolvePipelineRootParameter(pipelineName, semantic);
    };
 
    // 本体が0でも上のUpdate CSとリボン生成までは実行し、死亡後のトレイルだけを描画できるようにする。
@@ -529,15 +532,15 @@ void ParticleGpuSimulation::DispatchRender(const PSOManager* psoManager) {
    const auto renderOutput = resolve(kRenderPipeline, "outputparticles");
 
    if (!renderSettings || !renderAttributes || !renderStates || !renderMappings || !renderOutput ||
-       !BindPipeline(*psoManager, kRenderPipeline)) {
+       !BindPipeline(*pipelineManager, kRenderPipeline)) {
       return;
    }
 
    commandList->SetComputeRootConstantBufferView(renderSettings.value(), gpuSettingsResource_->GetGPUVirtualAddress());
-   commandList->SetComputeRootDescriptorTable(renderAttributes.value(), gpuAttributesSrvHandleGPU_);
-   commandList->SetComputeRootDescriptorTable(renderStates.value(), gpuStateSrvHandleGPU_);
-   commandList->SetComputeRootDescriptorTable(renderMappings.value(), gpuOwnerMappingSrvHandleGPU_);
-   commandList->SetComputeRootDescriptorTable(renderOutput.value(), gpuOutputUavHandleGPU_);
+   commandList->SetComputeRootDescriptorTable(renderAttributes.value(), gpuAttributesSrvHandleGpu_);
+   commandList->SetComputeRootDescriptorTable(renderStates.value(), gpuStateSrvHandleGpu_);
+   commandList->SetComputeRootDescriptorTable(renderMappings.value(), gpuOwnerMappingSrvHandleGpu_);
+   commandList->SetComputeRootDescriptorTable(renderOutput.value(), gpuOutputUavHandleGpu_);
    commandList->Dispatch(
       (gpuRenderParticleCount_ + kParticleComputeThreadGroupSize - 1u) / kParticleComputeThreadGroupSize, 1, 1);
    const auto outputBarrier = CD3DX12_RESOURCE_BARRIER::UAV(gpuOutputResource_.Get());

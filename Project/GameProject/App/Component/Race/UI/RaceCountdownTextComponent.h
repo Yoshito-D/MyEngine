@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/VectorMath.h"
 #include <string>
@@ -14,7 +18,11 @@ namespace App {
 class RaceManagerComponent;
 
 /// @brief レース開始前の3・2・1とSTARTをUITextへ表示する
-class RaceCountdownTextComponent final : public GameEngine::IObjectComponent {
+class RaceCountdownTextComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    static constexpr const char* kTypeName = "RaceCountdownTextComponent"; ///< コンポーネント型名。
    /// @brief エディターに表示する日本語名と英語名。

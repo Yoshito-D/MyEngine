@@ -51,20 +51,20 @@ void Dissolve::Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderT
 /// @brief マスク値としきい値から可視領域・エッジ領域を求め、入力カラーをディゾルブ合成する。
 /// @details カラーSRVとマスクSRVを専用ルートシグネチャの別テーブルへ束縛し、Wrapサンプラーによる
 ///          タイリングを含めて1回のフルスクリーンパスで処理する。
-/// @param inputSRV 直前のポストプロセス結果、またはシーンカラーのSRV
-void Dissolve::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+/// @param inputSrv 直前のポストプロセス結果、またはシーンカラーのSRV
+void Dissolve::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
-   D3D12_GPU_DESCRIPTOR_HANDLE maskSRV = inputSRV;
+   D3D12_GPU_DESCRIPTOR_HANDLE maskSrv = inputSrv;
 
    // マスク未解決時も有効なSRVを束縛し、ルートテーブルの未設定によるGPUエラーを避ける。
    if (Texture* maskTexture = ResolveMaskTexture()) {
-      maskSRV = maskTexture->GetTextureSrvHandleGPU();
+      maskSrv = maskTexture->GetTextureSrvHandleGpu();
    }
 
    UpdateConstantBuffer();
 
-   DrawFullscreen(inputSRV, constantBuffer_.Get(), GetMaskTextureRootSlot(), maskSRV);
+   DrawFullscreen(inputSrv, constantBuffer_.Get(), GetMaskTextureRootSlot(), maskSrv);
 }
 
 /// @brief ディゾルブの全数値パラメーターを正規化して反映する。
@@ -212,7 +212,7 @@ void Dissolve::ImGuiEdit() {
                // 長辺だけを上限へ合わせ、非正方形マスクも歪めずに確認できるようにする。
                const float scale = (width > height) ? (kPreviewMax / width) : (kPreviewMax / height);
                const ImVec2 previewSize(width * scale, height * scale);
-               const ImTextureID texId = static_cast<ImTextureID>(previewTexture->GetTextureSrvHandleGPU().ptr);
+               const ImTextureID texId = static_cast<ImTextureID>(previewTexture->GetTextureSrvHandleGpu().ptr);
                ImGui::Image(ImTextureRef(texId), previewSize);
             }
          }

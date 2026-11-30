@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Time/TimeProfiler.h"
 
 namespace GameEngine {

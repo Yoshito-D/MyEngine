@@ -368,17 +368,6 @@ void PlayModeController::StopPlaying(SceneManager& sceneManager) {
    ClearPlaySessionState();
 }
 
-void PlayModeController::StopAfterLoadFailure() {
-   mode_ = PlayMode::Edit;
-   shouldRunRuntimeUpdate_ = false;
-   gameDeltaTime_ = 0.0f;
-   EngineContext::SetGameDeltaTime(0.0f);
-   ClearTransitionRequests();
-   ClearPlaySessionState();
-   audio_.StopGameAudio();
-   audio_.SetGamePaused(false, false);
-}
-
 void PlayModeController::ClearTransitionRequests() {
    playRequested_ = false;
    stopRequested_ = false;

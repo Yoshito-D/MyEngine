@@ -6,7 +6,7 @@
 #include "GameProject/App/Component/Vehicle/VehicleLandingAligner.h"
 #include "GameProject/App/Component/Vehicle/VehicleLandingBoost.h"
 #include "GameProject/App/Component/Vehicle/VehicleDrift.h"
-#include "GameProject/App/Component/Character/CharacterLanding.h"
+#include "GameProject/App/Component/Vehicle/VehicleEvents.h"
 #include "GameProject/App/Component/Gravity/GravityBody.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Object.h"
@@ -105,7 +105,7 @@ Quaternion VehicleMover::AlignToGravity(const Quaternion& rotation, const Vector
 }
 
 void VehicleMover::ApplyMovement(float steerInput, float rollInput, float pitchInput, bool driftInput, bool isGrounded,
-   const Vector3& gravityUp, float deltaTime) {
+   bool landedThisFrame, const Vector3& gravityUp, float deltaTime) {
    if (!HasOwner() || !IsEnabled()) return;
 
    auto* transform = GetOwner().GetComponent<TransformComponent>();
@@ -116,8 +116,9 @@ void VehicleMover::ApplyMovement(float steerInput, float rollInput, float pitchI
    // 空中でも時間を進め、ジャンプによって禁止時間が延びないようにする。
    auto* groundMover = GetOwner().GetComponent<VehicleGroundMover>();
 
-   const auto* landing = GetOwner().GetComponent<CharacterLanding>();
-   if (groundMover && groundMover->IsEnabled() && (!landing || !landing->DidLandThisFrame())) {
+   const bool groundEnabled = groundMover && groundMover->IsEnabled();
+
+   if (groundEnabled && !landedThisFrame) {
       groundMover->AdvanceAccelerationBlock(deltaTime);
    }
 
@@ -133,28 +134,30 @@ void VehicleMover::ApplyMovement(float steerInput, float rollInput, float pitchI
    // 同一フレームで両方を動かすことはない（着地した瞬間から接地処理を使う）。
    // ----------------------------------------------------------------
    if (isGrounded) {
-      auto* ground = GetOwner().GetComponent<VehicleGroundMover>();
+      auto* drift = GetOwner().GetComponent<VehicleDrift>();
+      const bool driftEnabled = drift && drift->IsEnabled();
 
-      if (ground && ground->IsEnabled()) {
+      if (groundEnabled) {
          // ドリフト中はステアリング感度を driftSteerMult 倍にする。
          // これにより、ドリフト中に向きの細かい調整がしやすくなる。
-         auto* drift = GetOwner().GetComponent<VehicleDrift>();
-         const float effectiveSteer =
-            drift && drift->IsEnabled() ? drift->CalculateSteeringInput(steerInput) : steerInput;
-
-         rotation = ground->Apply(effectiveSteer, gravityUp, deltaTime, rotation);
+         const float effectiveSteer = driftEnabled ? drift->CalculateSteeringInput(steerInput) : steerInput;
+         rotation = groundMover->Apply(effectiveSteer, gravityUp, deltaTime, rotation);
 
          // Inspectorで走行方向を確認できるよう、最後に地上走行へ適用した方向を保持する。
-         lastMoveDirection_ = ground->GetFlatForward();
+         lastMoveDirection_ = groundMover->GetFlatForward();
       }
 
       // ドリフトコンポーネントへステア・ドリフト入力を転送する。
       // VehicleDrift は速度横滑りや状態管理を担当しており、
       // 毎フレーム Apply() を呼ぶことで内部タイマーが正しく動作する。
-      auto* drift = GetOwner().GetComponent<VehicleDrift>();
+      if (driftEnabled) {
+         const auto result = drift->Apply(driftInput, steerInput, gravityUp, deltaTime);
 
-      if (drift && drift->IsEnabled()) {
-         drift->Apply(driftInput, steerInput, gravityUp, deltaTime);
+         if (result.ended) {
+            if (auto* events = GetOwner().GetComponent<VehicleEvents>()) {
+               events->PublishDriftEnd(result.miniTurboFired);
+            }
+         }
       }
    } else {
       // 空中では地上操舵を使わず、専用の roll/pitch 入力だけを姿勢へ反映する。
@@ -245,17 +248,17 @@ Quaternion VehicleMover::BuildAlignTargetRotation(const Quaternion& currentRotat
 
 #ifdef USE_IMGUI
 void VehicleMover::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!ImGui::CollapsingHeader(header.c_str())) return;
 
    ImGui::Separator();
    ImGui::DragFloat(
-      Tr("重力姿勢追従速度 (1/s)", "Gravity Alignment Speed (1/s)"), &gravityAlignmentSpeed_, 0.1f, 0.0f, 100.0f);
+      tr("重力姿勢追従速度 (1/s)", "Gravity Alignment Speed (1/s)"), &gravityAlignmentSpeed_, 0.1f, 0.0f, 100.0f);
    ImGui::Text("%s",
-      Tr("コーディネーター: サブコンポーネントへ処理を委譲します。", "Coordinator: delegates to sub-components."));
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", Tr("最後の移動方向", "Last Move Direction"), lastMoveDirection_.x,
+      tr("コーディネーター: サブコンポーネントへ処理を委譲します。", "Coordinator: delegates to sub-components."));
+   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("最後の移動方向", "Last Move Direction"), lastMoveDirection_.x,
       lastMoveDirection_.y, lastMoveDirection_.z);
 }
 #endif

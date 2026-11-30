@@ -7,8 +7,6 @@
 
 namespace GameEngine {
 
-struct SceneRecovery;
-
 /// @brief 再生モードと、シーン差し替えをまたいで維持する編集セッションを所有する。
 class EditorPlaySession final {
 public:
@@ -51,9 +49,6 @@ public:
    void Draw();
 
 private:
-   SceneRecovery CaptureRecovery(const Scene& scene);
-   void RestoreEditorState(Scene& scene, const SceneSnapshot& snapshot, bool fromPlay, bool wasDirty);
-
    SceneManager& scenes_;
    std::filesystem::path stateFile_;
    PlayModeController playMode_;

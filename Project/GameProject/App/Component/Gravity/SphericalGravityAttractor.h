@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
@@ -20,7 +24,11 @@ struct PlanetSurface {
 };
 
 /// @brief 中心から放射状に重力Upを返す球状重力発生源
-class SphericalGravityAttractor final : public GravityAttractor {
+class SphericalGravityAttractor final : public GravityAttractor
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief コンポーネント種別名
    static constexpr const char* kTypeName = "SphericalGravityAttractor";

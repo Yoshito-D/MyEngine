@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Input/InputBinding.h"
 #include "GameEngine/Utility/Logger.h"
 #include <algorithm>
@@ -40,12 +41,12 @@ const std::pair<const char*, KeyCode> kKnownKeys[] = {{"A", KeyCode::A}, {"B", K
    {"Apostrophe", KeyCode::Apostrophe}, {"Grave", KeyCode::Grave}, {"Backslash", KeyCode::Backslash},
    {"Comma", KeyCode::Comma}, {"Period", KeyCode::Period}, {"Slash", KeyCode::Slash}};
 
-const std::pair<const char*, GamePadButton> kKnownGamePadButtons[] = {{"DPadUp", GamePadButton::DPadUp},
-   {"DPadDown", GamePadButton::DPadDown}, {"DPadLeft", GamePadButton::DPadLeft},
-   {"DPadRight", GamePadButton::DPadRight}, {"Start", GamePadButton::Start}, {"Back", GamePadButton::Back},
-   {"LeftThumb", GamePadButton::LeftThumb}, {"RightThumb", GamePadButton::RightThumb}, {"A", GamePadButton::A},
-   {"B", GamePadButton::B}, {"X", GamePadButton::X}, {"Y", GamePadButton::Y},
-   {"LeftShoulder", GamePadButton::LeftShoulder}, {"RightShoulder", GamePadButton::RightShoulder}};
+const std::pair<const char*, GamepadButton> kKnownGamepadButtons[] = {{"DPadUp", GamepadButton::DPadUp},
+   {"DPadDown", GamepadButton::DPadDown}, {"DPadLeft", GamepadButton::DPadLeft},
+   {"DPadRight", GamepadButton::DPadRight}, {"Start", GamepadButton::Start}, {"Back", GamepadButton::Back},
+   {"LeftThumb", GamepadButton::LeftThumb}, {"RightThumb", GamepadButton::RightThumb}, {"A", GamepadButton::A},
+   {"B", GamepadButton::B}, {"X", GamepadButton::X}, {"Y", GamepadButton::Y},
+   {"LeftShoulder", GamepadButton::LeftShoulder}, {"RightShoulder", GamepadButton::RightShoulder}};
 
 const char* ToString(InputBindingAxis axis) {
    switch (axis) {
@@ -100,8 +101,8 @@ bool TryParseKey(const std::string& text, KeyCode& key) {
    return false;
 }
 
-const char* ToString(GamePadButton button) {
-   for (const auto& [name, value] : kKnownGamePadButtons) {
+const char* ToString(GamepadButton button) {
+   for (const auto& [name, value] : kKnownGamepadButtons) {
       if (value == button) {
          return name;
       }
@@ -110,8 +111,8 @@ const char* ToString(GamePadButton button) {
    Logger::Fail("Unknown gamepad button in input binding: " + std::to_string(static_cast<int>(button)));
 }
 
-bool TryParseGamePadButton(const std::string& text, GamePadButton& button) {
-   for (const auto& [name, value] : kKnownGamePadButtons) {
+bool TryParseGamepadButton(const std::string& text, GamepadButton& button) {
+   for (const auto& [name, value] : kKnownGamepadButtons) {
       if (text == name) {
          button = value;
          return true;
@@ -127,8 +128,8 @@ bool IsKnownControl(const InputPhysicalControl& control) {
          [&control](const auto& entry) { return static_cast<std::uint32_t>(entry.second) == control.value; });
    }
 
-   if (control.type == InputPhysicalControl::Type::GamePadButton) {
-      return std::any_of(std::begin(kKnownGamePadButtons), std::end(kKnownGamePadButtons),
+   if (control.type == InputPhysicalControl::Type::GamepadButton) {
+      return std::any_of(std::begin(kKnownGamepadButtons), std::end(kKnownGamepadButtons),
          [&control](const auto& entry) { return static_cast<std::uint32_t>(entry.second) == control.value; });
    }
 
@@ -272,66 +273,66 @@ template <> struct BindingPolicy<KeyAxis2DInputBinding> : KeyboardPolicy<KeyAxis
    }
 };
 
-template <> struct BindingPolicy<GamePadButtonInputBinding> {
+template <> struct BindingPolicy<GamepadButtonInputBinding> {
    static constexpr const char* kTypeName = "GamePadButton";
 
-   static json Write(const GamePadButtonInputBinding& data) { return {{"button", ToString(data.button)}}; }
+   static json Write(const GamepadButtonInputBinding& data) { return {{"button", ToString(data.button)}}; }
 
-   static bool Read(const json& source, GamePadButtonInputBinding& data) {
+   static bool Read(const json& source, GamepadButtonInputBinding& data) {
       return source.contains("button") && source.at("button").is_string() &&
-             TryParseGamePadButton(source.at("button").get<std::string>(), data.button);
+             TryParseGamepadButton(source.at("button").get<std::string>(), data.button);
    }
 
    static Vector2 Evaluate(
-      const GamePadButtonInputBinding& data, IInputBackend& backend, std::uint32_t playerSlot, float) {
-      return {backend.IsGamePadButtonPressed(data.button, playerSlot) ? 1.0f : 0.0f, 0.0f};
+      const GamepadButtonInputBinding& data, IInputBackend& backend, std::uint32_t playerSlot, float) {
+      return {backend.IsGamepadButtonPressed(data.button, playerSlot) ? 1.0f : 0.0f, 0.0f};
    }
 
-   static std::string Describe(const GamePadButtonInputBinding& data) {
+   static std::string Describe(const GamepadButtonInputBinding& data) {
       return std::string("GamePad ") + ToString(data.button);
    }
 
-   static std::string DescribeForPrompt(const GamePadButtonInputBinding& data) {
+   static std::string DescribeForPrompt(const GamepadButtonInputBinding& data) {
       switch (data.button) {
-         case GamePadButton::DPadUp:
+         case GamepadButton::DPadUp:
             return "方向キー上";
-         case GamePadButton::DPadDown:
+         case GamepadButton::DPadDown:
             return "方向キー下";
-         case GamePadButton::DPadLeft:
+         case GamepadButton::DPadLeft:
             return "方向キー左";
-         case GamePadButton::DPadRight:
+         case GamepadButton::DPadRight:
             return "方向キー右";
-         case GamePadButton::LeftThumb:
+         case GamepadButton::LeftThumb:
             return "左スティック押し込み";
-         case GamePadButton::RightThumb:
+         case GamepadButton::RightThumb:
             return "右スティック押し込み";
-         case GamePadButton::LeftShoulder:
+         case GamepadButton::LeftShoulder:
             return "LBボタン";
-         case GamePadButton::RightShoulder:
+         case GamepadButton::RightShoulder:
             return "RBボタン";
          default:
             return std::string(ToString(data.button)) + "ボタン";
       }
    }
 
-   static std::vector<InputPhysicalControl> Controls(const GamePadButtonInputBinding& data) {
-      return {{InputPhysicalControl::Type::GamePadButton, static_cast<std::uint32_t>(data.button)}};
+   static std::vector<InputPhysicalControl> Controls(const GamepadButtonInputBinding& data) {
+      return {{InputPhysicalControl::Type::GamepadButton, static_cast<std::uint32_t>(data.button)}};
    }
 
-   static bool SetControl(GamePadButtonInputBinding& data, size_t index, const InputPhysicalControl& control) {
-      if (index != 0 || control.type != InputPhysicalControl::Type::GamePadButton) {
+   static bool SetControl(GamepadButtonInputBinding& data, size_t index, const InputPhysicalControl& control) {
+      if (index != 0 || control.type != InputPhysicalControl::Type::GamepadButton) {
          return false;
       }
 
-      data.button = static_cast<GamePadButton>(control.value);
+      data.button = static_cast<GamepadButton>(control.value);
       return true;
    }
 
-   static std::vector<InputBindingEditPart> EditParts(const GamePadButtonInputBinding&) {
+   static std::vector<InputBindingEditPart> EditParts(const GamepadButtonInputBinding&) {
       return {{"Rebind", std::nullopt}};
    }
 
-   static bool Valid(const GamePadButtonInputBinding& data) { return IsKnownControl(Controls(data).front()); }
+   static bool Valid(const GamepadButtonInputBinding& data) { return IsKnownControl(Controls(data).front()); }
 };
 
 template <class Payload, bool IsLeft> struct StickPolicy {
@@ -547,8 +548,8 @@ std::optional<InputBinding> InputBinding::Rebind(
       }
    } else if (control.type == InputPhysicalControl::Type::Key && IsKnownControl(control)) {
       result.source = KeyInputBinding{static_cast<KeyCode>(control.value)};
-   } else if (control.type == InputPhysicalControl::Type::GamePadButton && IsKnownControl(control)) {
-      result.source = GamePadButtonInputBinding{static_cast<GamePadButton>(control.value)};
+   } else if (control.type == InputPhysicalControl::Type::GamepadButton && IsKnownControl(control)) {
+      result.source = GamepadButtonInputBinding{static_cast<GamepadButton>(control.value)};
    } else {
       return std::nullopt;
    }
@@ -556,7 +557,7 @@ std::optional<InputBinding> InputBinding::Rebind(
    return result.IsValid() ? std::optional{result} : std::nullopt;
 }
 
-std::optional<InputPhysicalControl> CaptureRebindControl(IInputBackend& backend, bool allowGamePad) {
+std::optional<InputPhysicalControl> CaptureRebindControl(IInputBackend& backend, bool allowGamepad) {
    // 押下中ではなくトリガーだけを拾い、待受開始前から押されている入力を誤採用しない。
    for (const auto& [name, key] : kKnownKeys) {
       (void)name;
@@ -566,12 +567,12 @@ std::optional<InputPhysicalControl> CaptureRebindControl(IInputBackend& backend,
       }
    }
 
-   if (allowGamePad) {
-      for (const auto& [name, button] : kKnownGamePadButtons) {
+   if (allowGamepad) {
+      for (const auto& [name, button] : kKnownGamepadButtons) {
          (void)name;
 
-         if (backend.IsGamePadButtonTriggered(button, 0)) {
-            return InputPhysicalControl{InputPhysicalControl::Type::GamePadButton, static_cast<std::uint32_t>(button)};
+         if (backend.IsGamepadButtonTriggered(button, 0)) {
+            return InputPhysicalControl{InputPhysicalControl::Type::GamepadButton, static_cast<std::uint32_t>(button)};
          }
       }
    }

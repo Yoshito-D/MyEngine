@@ -17,8 +17,12 @@ public:
 
    static ComponentRegistry& GetInstance();
 
+   /// @brief 型名を登録する。不正または重複する型名を拒否し、起動時の検証に記録する。
    bool RegisterFactory(const std::string& typeName, Factory factory, ComponentDisplayName displayName = {},
       ObjectTypeMask supportedObjectTypes = kAllObjectTypes);
+
+   /// @brief 静的初期化中の登録エラーをロガーの初期化後に報告し、起動を中断する。
+   void ValidateRegistrations() const;
 
    IObjectComponent* CreateComponent(Object& owner, const std::string& typeName) const;
 
@@ -47,6 +51,7 @@ private:
 
    /// @brief コンポーネント型名ごとの生成処理と接続可能種別。
    std::unordered_map<std::string, Registration> registrations_;
+   std::vector<std::string> registrationErrors_; ///< ロガーの初期化前に検出した登録エラー。
 #ifdef USE_IMGUI
    std::unordered_map<std::string, ComponentDisplayName> displayNames_; ///< 登録型名ごとの日本語・英語の表示名。
 #endif

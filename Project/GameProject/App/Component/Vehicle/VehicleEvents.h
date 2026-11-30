@@ -6,6 +6,7 @@
 #include <cstdint>
 
 namespace App {
+class CharacterLanding;
 struct SurfaceContact;
 
 /// @brief 一台の車両が発行したイベント連番と、操作更新後に確定した走行状態。
@@ -64,23 +65,23 @@ public:
    /// @brief 新しいシーンの通知履歴と走行状態を初期化する。
    void OnSceneLoaded(GameEngine::SceneWorld& sceneWorld) override;
 
-   /// @brief 操作更新済みの走行状態を確定する。経過秒数は使用しない。
+   /// @brief 今フレームの着地通知を発行し、操作後の走行状態を確定する。経過秒数は使用しない。
    void Update(float deltaTime) override;
 
    /// @brief 成立したジャンプと積分前の地表接触点を記録する。
    /// @param contact 踏み切り地点（m）と地表の単位法線。
    void PublishTakeoff(const SurfaceContact& contact);
 
-   /// @brief 接触と品質が確定した着地を発行する。
-   /// @param contact ワールド位置（m）と地表の単位法線。
-   /// @param result この接触に対する着地品質。
-   void PublishLanding(const SurfaceContact& contact, LandingResult result);
+   /// @brief 接触に対する車両側の判定を保存し、このフレームの着地通知に含める。
+   /// @param result 速度補正と姿勢の目標を確定した接触の着地品質。
+   void SetLandingResult(LandingResult result) { landingResult_ = result; }
 
-   /// @brief 実際に加速したミニターボを一度発行する。
-   void PublishMiniTurbo();
+   /// @brief 前フレームの着地品質を破棄し、車両制御が未実行なら通常着地として扱う。
+   void PrepareGameplayFrame() override { landingResult_ = LandingResult::Normal; }
 
-   /// @brief 成立していたドリフトの終了を一度発行する。
-   void PublishDriftEnd();
+   /// @brief 成立していたドリフトの終了と、同時に成立したミニターボを記録する。
+   /// @param miniTurboFired ミニターボで実際に加速した場合はtrue。
+   void PublishDriftEnd(bool miniTurboFired);
 
    /// @brief 全購読者が独立して参照できる最新の通知と状態を返す。
    const VehicleEventSnapshot& GetSnapshot() const { return snapshot_; }
@@ -92,7 +93,11 @@ public:
    void Deserialize(const nlohmann::json& data) override { (void)data; }
 
 private:
+   void PublishLanding(const SurfaceContact& contact);
+   void RefreshMotionSnapshot(const CharacterLanding* landing);
+
    VehicleEventSnapshot snapshot_;
+   LandingResult landingResult_ = LandingResult::Normal;
 };
 
 } // namespace App

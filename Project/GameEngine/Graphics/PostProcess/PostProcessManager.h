@@ -13,7 +13,7 @@
 namespace GameEngine {
 class GraphicsDevice;
 class OffscreenRenderTarget;
-class PSOManager; // 前方宣言のみ
+class PipelineManager; // 前方宣言のみ
 
 /// @brief ポストプロセス効果の管理と制御を行うクラス
 class PostProcessManager {
@@ -25,6 +25,7 @@ private:
       std::int32_t priority = 0; // 数値が小さいほど先に実行される
       std::string id;            ///< 同じ種類の要素を一意に識別するID。
       std::string name;          ///< 識別とエディター表示に使う名前。
+      std::string className;     ///< 設定を検証する一時エフェクトの生成に使うクラス名。
       std::string pipelineName; // パイプライン名を追加
       bool defaultEnabled = true;       ///< シーン設定を初期化したときに使う有効状態。
       std::int32_t defaultPriority = 0; ///< シーン設定を初期化したときに使う適用優先度。
@@ -51,26 +52,16 @@ public:
    /// @param device グラフィックスデバイス
    /// @param renderTarget オフスクリーンレンダーターゲット
    /// @param pipelineManager パイプラインマネージャー（パイプライン取得用）
-   void Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarget, const PSOManager* psoManager);
+   void Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarget, const PipelineManager* pipelineManager);
 
    /// @brief JSON定義ファイルからエフェクトを読み込み
    /// @param definitionFilePath 定義ファイルのパス
    /// @return 成功時はtrue
    bool LoadEffectsFromJson(const std::wstring& definitionFilePath);
 
-   /// @brief エフェクトを登録
-   /// @param effect ポストプロセス効果
-   /// @param name エフェクト名
-   /// @param priority 実行優先度（小さいほど先に実行）
-   /// @param enabled 初期有効状態
-   /// @param pipelineName パイプライン名
-   /// @param id シーン保存に使用する不変ID
-   void RegisterEffect(std::unique_ptr<PostProcess> effect, const std::string& name, std::int32_t priority = 0,
-      bool enabled = true, const std::string& pipelineName = "", const std::string& id = "");
-
    /// @brief 全てのエフェクトを適用
-   /// @param inputSRV 入力SRV
-   void ApplyEffects(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV);
+   /// @param inputSrv 入力SRV
+   void ApplyEffects(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv);
 
    /// @brief エフェクトの有効/無効を設定
    /// @param name エフェクト名
@@ -135,7 +126,7 @@ private:
    PostProcess* GetEffect(const std::string& name);
    GraphicsDevice* device_ = nullptr;              ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
    OffscreenRenderTarget* renderTarget_ = nullptr; ///< 色または深度の中間画像を保持する所有GPUテクスチャ。
-   const PSOManager* psoManager_ = nullptr; // パイプラインマネージャーを追加
+   const PipelineManager* pipelineManager_ = nullptr; // パイプラインマネージャーを追加
    std::vector<EffectInfo> effects_;        ///< 適用順と有効状態を持つ所有ポストエフェクト一覧。
 
    /// @brief エフェクトを名前で検索
@@ -153,6 +144,7 @@ private:
    std::unique_ptr<PostProcess> CreateEffectByClassName(const std::string& className);
 
    void RegisterDefaultEffectFactories();
+   void RegisterEffect(std::unique_ptr<PostProcess> effect, const EffectDefinition& definition);
 
    bool ConfigureEffectPipeline(
       PostProcess* effect, const std::string& pipelineName, const std::string& rootSignatureName);

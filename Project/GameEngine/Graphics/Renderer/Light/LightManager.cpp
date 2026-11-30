@@ -1,3 +1,5 @@
+#include "GameEngine/pch.h"
+#include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Renderer/Light/LightManager.h"
 #include <cstdint>
 #ifdef USE_IMGUI
@@ -111,11 +113,12 @@ std::string StableEditorLabel(const char* japanese, const char* english, const c
 
 namespace GameEngine {
 
-void LightManager::Initialize() {
+void LightManager::Initialize(GraphicsDevice& device) {
+   device_ = &device;
    // シェーダー側の固定上限と同じ容量で各StructuredBufferを一度だけ確保する。
    // フレーム更新では件数分だけ内容を書き換え、リソース自体は再利用する。
    lightDataBuffer_ = std::make_unique<LightDataBuffer>();
-   lightDataBuffer_->Create(1, 32, 32, 16);
+   lightDataBuffer_->Create(device);
 }
 
 //================================================================
@@ -125,7 +128,7 @@ void LightManager::Initialize() {
 DirectionalLight* LightManager::CreateDirectionalLight(
    const std::string& name, std::uint32_t color, const Vector3& direction, float intensity) {
    auto light = std::make_unique<DirectionalLight>();
-   light->Create(color, direction, intensity);
+   light->Create(*device_->GetDevice(), color, direction, intensity);
    auto* ptr = light.get();
    directionalLights_[name] = std::move(light);
    return ptr;
@@ -167,7 +170,7 @@ std::vector<std::string> LightManager::GetDirectionalLightNames() const {
 PointLight* LightManager::CreatePointLight(
    const std::string& name, std::uint32_t color, const Vector3& position, float intensity, float radius, float decay) {
    auto light = std::make_unique<PointLight>();
-   light->Create(color, position, intensity, radius, decay);
+   light->Create(*device_->GetDevice(), color, position, intensity, radius, decay);
    auto* ptr = light.get();
    pointLights_[name] = std::move(light);
    return ptr;
@@ -209,7 +212,7 @@ std::vector<std::string> LightManager::GetPointLightNames() const {
 SpotLight* LightManager::CreateSpotLight(const std::string& name, std::uint32_t color, const Vector3& position,
    float intensity, const Vector3& direction, float distance, float decay, float cosAngle, float cosFalloffStart) {
    auto light = std::make_unique<SpotLight>();
-   light->Create(color, position, intensity, direction, distance, decay, cosAngle, cosFalloffStart);
+   light->Create(*device_->GetDevice(), color, position, intensity, direction, distance, decay, cosAngle, cosFalloffStart);
    auto* ptr = light.get();
    spotLights_[name] = std::move(light);
    return ptr;
@@ -251,7 +254,7 @@ std::vector<std::string> LightManager::GetSpotLightNames() const {
 AreaLight* LightManager::CreateAreaLight(const std::string& name, const Vector3& position, const Vector3& normal,
    const Vector3& tangent, const Vector2& size, const Vector3& color, float intensity) {
    auto light = std::make_unique<AreaLight>();
-   light->Create(position, normal, tangent, size, color, intensity);
+   light->Create(*device_->GetDevice(), position, normal, tangent, size, color, intensity);
    auto* ptr = light.get();
    areaLights_[name] = std::move(light);
    return ptr;
@@ -708,19 +711,18 @@ bool LightManager::DebugDraw() {
 
                ImGui::DragFloat(LocalizeEditorText("距離", "Distance"), &data->distance, 0.1f);
                ImGui::DragFloat(LocalizeEditorText("減衰", "Decay"), &data->decay, 0.01f);
-               float angleDegrees = ImGuiHelper::RadiansToDegrees(std::acos(std::clamp(data->cosAngle, -1.0f, 1.0f)));
+               float angle = std::acos(std::clamp(data->cosAngle, -1.0f, 1.0f));
 
-               if (ImGui::DragFloat(
-                      LocalizeEditorText("角度 (度)", "Angle (deg)"), &angleDegrees, 0.1f, 0.0f, 180.0f)) {
-                  data->cosAngle = std::cos(ImGuiHelper::DegreesToRadians(angleDegrees));
+               if (ImGuiHelper::DragRadiansAsDegrees(LocalizeEditorText("角度 (度)", "Angle (deg)"),
+                      angle, 0.1f, 0.0f, 180.0f)) {
+                  data->cosAngle = std::cos(angle);
                }
 
-               float falloffStartDegrees =
-                  ImGuiHelper::RadiansToDegrees(std::acos(std::clamp(data->cosFalloffStart, -1.0f, 1.0f)));
+               float falloffStart = std::acos(std::clamp(data->cosFalloffStart, -1.0f, 1.0f));
 
-               if (ImGui::DragFloat(LocalizeEditorText("減衰開始角度 (度)", "Falloff Start (deg)"),
-                      &falloffStartDegrees, 0.1f, 0.0f, 180.0f)) {
-                  data->cosFalloffStart = std::cos(ImGuiHelper::DegreesToRadians(falloffStartDegrees));
+               if (ImGuiHelper::DragRadiansAsDegrees(LocalizeEditorText("減衰開始角度 (度)", "Falloff Start (deg)"),
+                      falloffStart, 0.1f, 0.0f, 180.0f)) {
+                  data->cosFalloffStart = std::cos(falloffStart);
                }
 
                if (ImGui::Button(LocalizeEditorText("削除", "Remove"))) {

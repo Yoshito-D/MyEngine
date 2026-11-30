@@ -416,6 +416,9 @@
     <ClCompile Include="GameEngine\Editor\EditorAssetRegistry.cpp">
       <Filter>GameEngine\Editor</Filter>
     </ClCompile>
+    <ClCompile Include="GameEngine\Editor\EditorComponentInspector.cpp">
+      <Filter>GameEngine\Editor</Filter>
+    </ClCompile>
     <ClCompile Include="GameEngine\Editor\EditorCommand.cpp">
       <Filter>GameEngine\Editor</Filter>
     </ClCompile>
@@ -542,7 +545,7 @@
     <ClCompile Include="GameEngine\Graphics\Pipeline\PipelineState.cpp">
       <Filter>GameEngine\Graphics\Pipeline</Filter>
     </ClCompile>
-    <ClCompile Include="GameEngine\Graphics\Pipeline\PSOManager.cpp">
+    <ClCompile Include="GameEngine\Graphics\Pipeline\PipelineManager.cpp">
       <Filter>GameEngine\Graphics\Pipeline</Filter>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Pipeline\RootSignature.cpp">
@@ -809,9 +812,6 @@
     <ClCompile Include="GameEngine\Object\Text\UIText.cpp">
       <Filter>GameEngine\Object\Text</Filter>
     </ClCompile>
-    <ClCompile Include="GameEngine\pch.cpp">
-      <Filter>GameEngine</Filter>
-    </ClCompile>
     <ClCompile Include="GameEngine\Scene\Camera\Camera.cpp">
       <Filter>GameEngine\Scene\Camera</Filter>
     </ClCompile>
@@ -947,8 +947,8 @@
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraTransition.cpp">
       <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
     </ClCompile>
-    <ClCompile Include="GameProject\App\Component\Camera\ScreenSpaceBasis.cpp">
-      <Filter>GameProject\App\Component\Camera</Filter>
+    <ClCompile Include="GameProject\App\Component\Character\ScreenSpaceBasis.cpp">
+      <Filter>GameProject\App\Component\Character</Filter>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\Character\CharacterJump.cpp">
       <Filter>GameProject\App\Component\Character</Filter>
@@ -966,6 +966,9 @@
       <Filter>GameProject\App\Component\Gravity</Filter>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\Gravity\GravityBody.cpp">
+      <Filter>GameProject\App\Component\Gravity</Filter>
+    </ClCompile>
+    <ClCompile Include="GameProject\App\Component\Gravity\MotionStop.cpp">
       <Filter>GameProject\App\Component\Gravity</Filter>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\Gravity\MeshNormalGravityAttractor.cpp">
@@ -1064,6 +1067,9 @@
     <ClCompile Include="GameProject\Game.cpp">
       <Filter>GameProject</Filter>
     </ClCompile>
+    <ClCompile Include="GameEngine\pch.cpp">
+      <Filter>GameEngine</Filter>
+    </ClCompile>
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -1083,6 +1089,9 @@
       <Filter>GameProject\App\Component\UI</Filter>
     </ClInclude>
     <ClInclude Include="GameProject\App\Component\UI\PauseMenuComponent.h">
+      <Filter>GameProject\App\Component\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="GameProject\App\Component\UI\IPauseMenuBlocker.h">
       <Filter>GameProject\App\Component\UI</Filter>
     </ClInclude>
     <ClInclude Include="GameProject\App\Component\Tutorial\TutorialStagePlacement.h">
@@ -1241,6 +1250,12 @@
     <ClInclude Include="GameEngine\Editor\EditorAssetRegistry.h">
       <Filter>GameEngine\Editor</Filter>
     </ClInclude>
+    <ClInclude Include="GameEngine\Editor\IEditorInspectable.h">
+      <Filter>GameEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="GameEngine\Editor\EditorComponentInspector.h">
+      <Filter>GameEngine\Editor</Filter>
+    </ClInclude>
     <ClInclude Include="GameEngine\Editor\EditorCommand.h">
       <Filter>GameEngine\Editor</Filter>
     </ClInclude>
@@ -1367,7 +1382,7 @@
     <ClInclude Include="GameEngine\Graphics\Pipeline\PipelineState.h">
       <Filter>GameEngine\Graphics\Pipeline</Filter>
     </ClInclude>
-    <ClInclude Include="GameEngine\Graphics\Pipeline\PSOManager.h">
+    <ClInclude Include="GameEngine\Graphics\Pipeline\PipelineManager.h">
       <Filter>GameEngine\Graphics\Pipeline</Filter>
     </ClInclude>
     <ClInclude Include="GameEngine\Graphics\Pipeline\RootBindingSlots.h">
@@ -1766,6 +1781,9 @@
     <ClInclude Include="GameProject\App\Component\Camera\IVehicleCamera.h">
       <Filter>GameProject\App\Component\Camera</Filter>
     </ClInclude>
+    <ClInclude Include="GameProject\App\Component\Camera\ICameraViewInputCapture.h">
+      <Filter>GameProject\App\Component\Camera</Filter>
+    </ClInclude>
     <ClInclude Include="GameProject\App\Component\Camera\CameraModeSwitcher.h">
       <Filter>GameProject\App\Component\Camera</Filter>
     </ClInclude>
@@ -1808,8 +1826,8 @@
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraTypes.h">
       <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
     </ClInclude>
-    <ClInclude Include="GameProject\App\Component\Camera\ScreenSpaceBasis.h">
-      <Filter>GameProject\App\Component\Camera</Filter>
+    <ClInclude Include="GameProject\App\Component\Character\ScreenSpaceBasis.h">
+      <Filter>GameProject\App\Component\Character</Filter>
     </ClInclude>
     <ClInclude Include="GameProject\App\Component\Character\CharacterJump.h">
       <Filter>GameProject\App\Component\Character</Filter>
@@ -1827,6 +1845,9 @@
       <Filter>GameProject\App\Component\Gravity</Filter>
     </ClInclude>
     <ClInclude Include="GameProject\App\Component\Gravity\GravityBody.h">
+      <Filter>GameProject\App\Component\Gravity</Filter>
+    </ClInclude>
+    <ClInclude Include="GameProject\App\Component\Gravity\MotionStop.h">
       <Filter>GameProject\App\Component\Gravity</Filter>
     </ClInclude>
     <ClInclude Include="GameProject\App\Component\Gravity\MeshNormalGravityAttractor.h">
@@ -2259,13 +2280,13 @@
     <None Include="Resources\engine\shaders\postprocess\WhiteNoise.PS.hlsl">
       <Filter>Resources\engine\shaders</Filter>
     </None>
-    <None Include="Resources\engine\shaders\graphics\line3d\Line3d.hlsli">
+    <None Include="Resources\engine\shaders\graphics\line3d\Line3DTypes.hlsli">
       <Filter>Resources\engine\shaders</Filter>
     </None>
     <None Include="Resources\engine\shaders\graphics\object3d\Lighting.hlsli">
       <Filter>Resources\engine\shaders</Filter>
     </None>
-    <None Include="Resources\engine\shaders\graphics\object3d\Object3d.hlsli">
+    <None Include="Resources\engine\shaders\graphics\object3d\Object3DTypes.hlsli">
       <Filter>Resources\engine\shaders</Filter>
     </None>
     <None Include="Resources\engine\shaders\graphics\object3d\Object3DCommon.hlsli">

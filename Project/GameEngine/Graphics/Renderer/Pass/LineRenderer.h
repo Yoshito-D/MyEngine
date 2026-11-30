@@ -8,8 +8,6 @@
 #include "GameEngine/Graphics/Resources/TransformationMatrix.h"
 #include <unordered_map>
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 class Line;
 class Camera;
@@ -136,12 +134,12 @@ private:
    std::unordered_map<Camera*, std::vector<LineInstance>> cameraLineGroups_;
    size_t maxLines_ = 0; ///< 1回のアップロードで扱えるライン数の上限。
 
-   ComPtr<ID3D12Resource> instanceBuffer_;     ///< ラインごとの始点・終点・色を保持する所有GPUバッファ。
+   Microsoft::WRL::ComPtr<ID3D12Resource> instanceBuffer_;     ///< ラインごとの始点・終点・色を保持する所有GPUバッファ。
    D3D12_VERTEX_BUFFER_VIEW instanceVBView_{}; ///< ラインのインスタンス情報を頂点入力へ渡すビュー。
    UINT8* mappedInstanceBuffer_ = nullptr;     ///< ラインインスタンスバッファの永続Map先。
 
    // 基本線分の頂点（インデックス0と1の2点）
-   ComPtr<ID3D12Resource> baseVertexBuffer_; ///< ラインの基準形状を格納する所有頂点バッファ。
+   Microsoft::WRL::ComPtr<ID3D12Resource> baseVertexBuffer_; ///< ラインの基準形状を格納する所有頂点バッファ。
    D3D12_VERTEX_BUFFER_VIEW baseVBView_{};   ///< ラインの基準頂点を頂点入力へ渡すビュー。
 
    TransformationMatrix transformationMatrix_{}; ///< 描画に使う変換行列とGPU定数バッファ。

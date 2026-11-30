@@ -17,7 +17,7 @@
 #include "GameEngine/Graphics/PostProcess/AntiAliasing.h"
 #include "GameEngine/Graphics/PostProcess/Dissolve.h"
 #include "GameEngine/Graphics/PostProcess/WhiteNoise.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Utility/Logger.h"
 #include <nlohmann/json.hpp>
 #include <fstream>
@@ -75,10 +75,10 @@ std::string StableEditorLabel(const char* japanese, const char* english, const c
 namespace GameEngine {
 
 void PostProcessManager::Initialize(
-   GraphicsDevice* device, OffscreenRenderTarget* renderTarget, const PSOManager* psoManager) {
+   GraphicsDevice* device, OffscreenRenderTarget* renderTarget, const PipelineManager* pipelineManager) {
    device_ = device;
    renderTarget_ = renderTarget;
-   psoManager_ = psoManager;
+   pipelineManager_ = pipelineManager;
    RegisterDefaultEffectFactories();
 }
 
@@ -181,8 +181,7 @@ bool PostProcessManager::LoadEffectsFromJson(const std::wstring& definitionFileP
             continue;
          }
 
-         RegisterEffect(std::move(effect), definition.name, definition.priority, definition.enabled,
-            definition.pipelineName, definition.id);
+         RegisterEffect(std::move(effect), definition);
          loadedAny = true;
       }
 
@@ -204,13 +203,13 @@ bool PostProcessManager::LoadEffectsFromJson(const std::wstring& definitionFileP
 
 bool PostProcessManager::ConfigureEffectPipeline(
    PostProcess* effect, const std::string& pipelineName, const std::string& rootSignatureName) {
-   if (!effect || pipelineName.empty() || !psoManager_) {
+   if (!effect || pipelineName.empty() || !pipelineManager_) {
       Logger::Error("[PostProcessManager] Invalid post-process pipeline configuration request.");
       return false;
    }
 
-   auto* pipeline = psoManager_->GetPipeline(pipelineName);
-   auto* rootSignature = psoManager_->GetRootSignature(rootSignatureName);
+   auto* pipeline = pipelineManager_->GetPipeline(pipelineName);
+   auto* rootSignature = pipelineManager_->GetRootSignature(rootSignatureName);
 
    if (!pipeline || !rootSignature) {
       Logger::Error("[PostProcessManager] Pipeline or root signature not found: pipeline=" + pipelineName +
@@ -219,8 +218,8 @@ bool PostProcessManager::ConfigureEffectPipeline(
    }
 
    // ルート引数の物理番号はJSON定義へ閉じ込め、エフェクト側には意味名から解決した番号だけを渡す。
-   const auto cbSlot = psoManager_->ResolvePipelineRootParameter(pipelineName, "constantbuffer");
-   const auto inputSlot = psoManager_->ResolvePipelineRootParameter(pipelineName, "inputtexture");
+   const auto cbSlot = pipelineManager_->ResolvePipelineRootParameter(pipelineName, "constantbuffer");
+   const auto inputSlot = pipelineManager_->ResolvePipelineRootParameter(pipelineName, "inputtexture");
 
    if (!cbSlot.has_value() || !inputSlot.has_value()) {
       Logger::Error("[PostProcessManager] Required post-process binding slots are missing: pipeline=" + pipelineName);
@@ -228,9 +227,9 @@ bool PostProcessManager::ConfigureEffectPipeline(
    }
 
    // 深度とマスクは一部エフェクトだけの任意入力だが、対応するRootSignatureを選んだ場合は必須とする。
-   const auto depthSlot = psoManager_->ResolvePipelineRootParameter(pipelineName, "depthtexture");
-   const auto maskSlot = psoManager_->ResolvePipelineRootParameter(pipelineName, "masktexture");
-   const auto auxiliarySlot = psoManager_->ResolvePipelineRootParameter(pipelineName, "auxiliarytexture");
+   const auto depthSlot = pipelineManager_->ResolvePipelineRootParameter(pipelineName, "depthtexture");
+   const auto maskSlot = pipelineManager_->ResolvePipelineRootParameter(pipelineName, "masktexture");
+   const auto auxiliarySlot = pipelineManager_->ResolvePipelineRootParameter(pipelineName, "auxiliarytexture");
 
    if (rootSignatureName == "PostProcessOutline" && !depthSlot.has_value()) {
       Logger::Error("[PostProcessManager] Outline post-process binding slot is missing: depthtexture");
@@ -257,13 +256,13 @@ std::unique_ptr<PostProcess> PostProcessManager::CreateEffectByClassName(const s
    return effectFactoryRegistry_.Create(className);
 }
 
-void PostProcessManager::RegisterEffect(std::unique_ptr<PostProcess> effect, const std::string& name,
-   std::int32_t priority, bool enabled, const std::string& pipelineName, const std::string& id) {
-   effects_.emplace_back(std::move(effect), id.empty() ? name : id, name, priority, pipelineName);
-   EffectInfo& effectInfo = effects_.back();
-   effectInfo.enabled = enabled;
-   effectInfo.defaultEnabled = enabled;
-   effectInfo.defaultPriority = priority;
+void PostProcessManager::RegisterEffect(std::unique_ptr<PostProcess> effect, const EffectDefinition& definition) {
+   auto& effectInfo = effects_.emplace_back(std::move(effect), definition.id, definition.name,
+      definition.priority, definition.pipelineName);
+   effectInfo.className = definition.className;
+   effectInfo.enabled = definition.enabled;
+   effectInfo.defaultEnabled = definition.enabled;
+   effectInfo.defaultPriority = definition.priority;
 
    // レジストリ読込直後の値を既定スナップショットとして保持し、別シーン適用時に
    // 前シーンの未指定パラメータが残らないようにする。
@@ -271,7 +270,7 @@ void PostProcessManager::RegisterEffect(std::unique_ptr<PostProcess> effect, con
    SortEffectsByPriority();
 }
 
-void PostProcessManager::ApplyEffects(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+void PostProcessManager::ApplyEffects(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (effects_.empty()) return;
 
    // 実行中にenabled判定やnull判定を繰り返さないよう、現在有効な順序付きビューを先に作る。
@@ -287,7 +286,7 @@ void PostProcessManager::ApplyEffects(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
 
    // 最初はシーン色、以降は直前の出力SRVを入力にする。各ApplyはSwapBuffers後の
    // 別面へ書くため、同じテクスチャをSRVとRTVへ同時束縛しない。
-   D3D12_GPU_DESCRIPTOR_HANDLE currentInputSRV = inputSRV;
+   D3D12_GPU_DESCRIPTOR_HANDLE currentInputSrv = inputSrv;
 
    for (size_t i = 0; i < enabledEffects.size(); ++i) {
       auto* effectInfo = enabledEffects[i];
@@ -296,11 +295,11 @@ void PostProcessManager::ApplyEffects(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
       renderTarget_->SwapBuffers();
 
       // エフェクトを適用
-      effectInfo->effect->Apply(currentInputSRV);
+      effectInfo->effect->Apply(currentInputSrv);
 
       // 次のエフェクトのために、今回の出力を次の入力として設定
       if (i < enabledEffects.size() - 1) {
-         currentInputSRV = renderTarget_->GetSRVHandleGPU();
+         currentInputSrv = renderTarget_->GetSrvHandleGpu();
       }
    }
 }
@@ -413,16 +412,11 @@ bool PostProcessManager::ApplySceneState(const nlohmann::json& state) {
          return false;
       }
 
-      if (const auto orderIt = entry.find("order"); orderIt != entry.end() && !orderIt->is_number_integer()) {
+      if (const auto order = entry.find("order"); order != entry.end() &&
+          (!order->is_number_integer() || order->get<double>() < std::numeric_limits<std::int32_t>::min() ||
+             order->get<double>() > std::numeric_limits<std::int32_t>::max())) {
+         Logger::Error("[PostProcessManager] Invalid scene effect order: " + id);
          return false;
-      }
-
-      if (const auto orderIt = entry.find("order"); orderIt != entry.end()) {
-         try {
-            (void)orderIt->get<std::int32_t>();
-         } catch (const nlohmann::json::exception&) {
-            return false;
-         }
       }
 
       if (const auto settingsIt = entry.find("settings"); settingsIt != entry.end() && !settingsIt->is_object()) {
@@ -432,29 +426,54 @@ bool PostProcessManager::ApplySceneState(const nlohmann::json& state) {
       entriesById.emplace(id, &entry);
    }
 
-   for (auto& effectInfo : effects_) {
-      // シーンに記載のない項目は前シーン値を引き継がず、レジストリ既定値へ戻す。
-      effectInfo.enabled = effectInfo.defaultEnabled;
-      effectInfo.priority = effectInfo.defaultPriority;
+   struct PreparedEffect {
+      nlohmann::json settings;
+      bool enabled;
+      std::int32_t priority;
+   };
 
-      if (effectInfo.effect && !effectInfo.effect->DeserializeSettings(effectInfo.defaultSettings)) {
+   std::vector<PreparedEffect> prepared;
+   prepared.reserve(effects_.size());
+
+   for (const auto& effect : effects_) {
+      // 共有GPU定数へ書き込む前に、GPUを持たない同じ型で既定値と指定値を検証する。
+      try {
+         auto candidate = CreateEffectByClassName(effect.className);
+         const auto entry = entriesById.find(effect.id);
+         PreparedEffect pending{effect.defaultSettings, effect.defaultEnabled, effect.defaultPriority};
+
+         if (entry != entriesById.end()) {
+            const auto& data = *entry->second;
+            pending.enabled = data.value("enabled", pending.enabled);
+            pending.priority = data.value("order", pending.priority);
+
+            if (const auto settings = data.find("settings"); settings != data.end()) {
+               pending.settings.update(*settings);
+            }
+         }
+
+         if (!candidate || !candidate->DeserializeSettings(pending.settings)) {
+            Logger::Error("[PostProcessManager] Invalid scene settings for effect: " + effect.id);
+            return false;
+         }
+
+         prepared.push_back(std::move(pending));
+      } catch (const std::exception& error) {
+         Logger::Error("[PostProcessManager] Invalid scene settings for effect " + effect.id + ": " + error.what());
          return false;
       }
+   }
 
-      const auto entryIt = entriesById.find(effectInfo.id);
+   for (size_t index = 0; index < effects_.size(); ++index) {
+      auto& effect = effects_[index];
+      const auto& pending = prepared[index];
 
-      if (entryIt == entriesById.end()) {
-         continue;
+      if (!effect.effect->DeserializeSettings(pending.settings)) {
+         Logger::Fail("[PostProcessManager] Could not apply validated settings: " + effect.id);
       }
 
-      const nlohmann::json& entry = *entryIt->second;
-      effectInfo.enabled = entry.value("enabled", effectInfo.defaultEnabled);
-      effectInfo.priority = entry.value("order", effectInfo.defaultPriority);
-
-      if (effectInfo.effect && entry.contains("settings") &&
-          !effectInfo.effect->DeserializeSettings(entry.at("settings"))) {
-         return false;
-      }
+      effect.enabled = pending.enabled;
+      effect.priority = pending.priority;
    }
 
    SortEffectsByPriority();

@@ -15,10 +15,10 @@ void BoxFilter::Initialize(GraphicsDevice* device, OffscreenRenderTarget* render
    UpdateConstantBuffer();
 }
 
-void BoxFilter::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+void BoxFilter::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
-   DrawFullscreen(inputSRV, constantBuffer_.Get());
+   DrawFullscreen(inputSrv, constantBuffer_.Get());
 }
 
 void BoxFilter::CreateConstantBuffer() {

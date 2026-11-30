@@ -28,8 +28,8 @@ void GameEngine::SpeedLine::Initialize(GraphicsDevice* device, OffscreenRenderTa
 }
 
 /// @brief エフェクトを適用
-/// @param inputSRV 入力SRV
-void GameEngine::SpeedLine::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+/// @param inputSrv 入力SRV
+void GameEngine::SpeedLine::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
    GetRenderTarget()->PreDraw(false);
@@ -43,7 +43,7 @@ void GameEngine::SpeedLine::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
       cmdList->SetGraphicsRootConstantBufferView(GetConstantBufferRootSlot(), constantBuffer_->GetGPUVirtualAddress());
    }
 
-   cmdList->SetGraphicsRootDescriptorTable(GetInputTextureRootSlot(), inputSRV);
+   cmdList->SetGraphicsRootDescriptorTable(GetInputTextureRootSlot(), inputSrv);
 
    cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
    cmdList->DrawInstanced(3, 1, 0, 0);

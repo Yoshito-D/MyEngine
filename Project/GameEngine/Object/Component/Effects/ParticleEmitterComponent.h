@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cstdint>
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/VectorMath.h"
@@ -14,7 +18,11 @@ class Texture;
 
 /// @brief GameObject に ParticleSystem を接続するコンポーネント
 /// ParticleSystem の生成・再生制御と Object トランスフォームへの追従を担う
-class ParticleEmitterComponent final : public IObjectComponent {
+class ParticleEmitterComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "ParticleEmitterComponent";

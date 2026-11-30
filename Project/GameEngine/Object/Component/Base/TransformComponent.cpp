@@ -1,11 +1,12 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Object/Object.h"
+#include "GameEngine/Framework/EngineContext.h"
 
 #ifdef USE_IMGUI
 #include "GameEngine/Editor/EditorSceneSession.h"
-#include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Editor/ImGui/ImGuiHelper.h"
 #include <imgui.h>
 #endif
@@ -33,7 +34,9 @@ TransformationMatrix* TransformComponent::EnsureTransformationMatrix() {
    // GPU定数バッファは描画対象になったComponentだけ遅延生成し、純粋な親ノードでは確保しない。
    if (!transformationMatrix_) {
       transformationMatrix_ = std::make_unique<TransformationMatrix>();
-      transformationMatrix_->Create();
+      auto* world = GetOwner().GetWorld();
+      auto* device = world ? &world->GetGraphicsDevice() : EngineContext::GetGraphicsDevice();
+      transformationMatrix_->Create(*device->GetDevice());
    }
 
    return transformationMatrix_.get();

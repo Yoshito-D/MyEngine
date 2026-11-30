@@ -1,3 +1,4 @@
+#include "GameEngine/Scene/SceneWorld.h"
 #include "GameProject/App/Component/Vehicle/VehicleSpeedPostEffectController.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameProject/App/Component/Vehicle/VehicleGroundMover.h"
@@ -53,7 +54,8 @@ void VehicleSpeedPostEffectController::ResetEvents() {
    miniTurboRadialBlurTimeRemaining_ = 0.0f;
 }
 
-void VehicleSpeedPostEffectController::OnSceneLoaded(GameEngine::SceneWorld&) {
+void VehicleSpeedPostEffectController::OnSceneLoaded(GameEngine::SceneWorld& world) {
+   effectWorld_ = &world;
    ResetEvents();
 }
 
@@ -136,34 +138,34 @@ void VehicleSpeedPostEffectController::OnDisable() {
 
 #ifdef USE_IMGUI
 void VehicleSpeedPostEffectController::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    ImGui::Separator();
-   ImGui::DragFloat(Tr("演出最低速度 (m/s)", "Minimum Effect Speed (m/s)"), &minimumEffectSpeed, 0.1f, 0.0f, 200.0f);
-   ImGui::DragFloat(Tr("演出最大速度 (m/s)", "Maximum Effect Speed (m/s)"), &maximumEffectSpeed, 0.1f, 0.0f, 200.0f);
-   ImGui::DragFloat(Tr("追従速度 (1/s)", "Response Speed (1/s)"), &responseSpeed, 0.1f, 0.0f, 30.0f);
-   ImGui::DragFloat(Tr("表示しきい値", "Visible Threshold"), &visibleThreshold, 0.001f, 0.0f, 1.0f);
-   ImGui::DragFloat(Tr("待機時内側半径", "Idle Inner Radius"), &idleInnerRadius, 0.01f, 0.0f, 2.0f);
-   ImGui::DragFloat(Tr("有効時内側半径", "Active Inner Radius"), &activeInnerRadius, 0.01f, 0.0f, 2.0f);
-   ImGui::DragFloat(Tr("外側半径", "Outer Radius"), &outerRadius, 0.01f, 0.0f, 2.0f);
-   ImGui::DragFloat(Tr("最大強度", "Max Intensity"), &maxIntensity, 0.01f, 0.0f, 3.0f);
-   ImGui::DragFloat(Tr("待機時フロー速度 (1/s)", "Idle Flow Speed (1/s)"), &idleFlowSpeed, 0.01f, 0.0f, 5.0f);
-   ImGui::DragFloat(Tr("有効時フロー速度 (1/s)", "Active Flow Speed (1/s)"), &activeFlowSpeed, 0.01f, 0.0f, 5.0f);
-   ImGui::DragFloat(Tr("ライン密度", "Line Density"), &lineDensity, 1.0f, 16.0f, 512.0f);
-   ImGui::DragFloat(Tr("太さ", "Thickness"), &thickness, 0.01f, 0.0f, 1.0f);
-   ImGui::DragFloat(Tr("ランダムシード", "Random Seed"), &randomSeed, 0.1f, 0.0f, 100.0f);
-   ImGui::DragFloat(Tr("放射ブラー最大値", "Radial Blur Max"), &radialBlurMaxStrength, 0.001f, 0.0f, 0.1f, "%.3f");
-   ImGui::SliderInt(Tr("放射ブラーサンプル数", "Radial Samples"), &radialBlurSampleCount, 2, 32);
+   ImGui::DragFloat(tr("演出最低速度 (m/s)", "Minimum Effect Speed (m/s)"), &minimumEffectSpeed, 0.1f, 0.0f, 200.0f);
+   ImGui::DragFloat(tr("演出最大速度 (m/s)", "Maximum Effect Speed (m/s)"), &maximumEffectSpeed, 0.1f, 0.0f, 200.0f);
+   ImGui::DragFloat(tr("追従速度 (1/s)", "Response Speed (1/s)"), &responseSpeed, 0.1f, 0.0f, 30.0f);
+   ImGui::DragFloat(tr("表示しきい値", "Visible Threshold"), &visibleThreshold, 0.001f, 0.0f, 1.0f);
+   ImGui::DragFloat(tr("待機時内側半径", "Idle Inner Radius"), &idleInnerRadius, 0.01f, 0.0f, 2.0f);
+   ImGui::DragFloat(tr("有効時内側半径", "Active Inner Radius"), &activeInnerRadius, 0.01f, 0.0f, 2.0f);
+   ImGui::DragFloat(tr("外側半径", "Outer Radius"), &outerRadius, 0.01f, 0.0f, 2.0f);
+   ImGui::DragFloat(tr("最大強度", "Max Intensity"), &maxIntensity, 0.01f, 0.0f, 3.0f);
+   ImGui::DragFloat(tr("待機時フロー速度 (1/s)", "Idle Flow Speed (1/s)"), &idleFlowSpeed, 0.01f, 0.0f, 5.0f);
+   ImGui::DragFloat(tr("有効時フロー速度 (1/s)", "Active Flow Speed (1/s)"), &activeFlowSpeed, 0.01f, 0.0f, 5.0f);
+   ImGui::DragFloat(tr("ライン密度", "Line Density"), &lineDensity, 1.0f, 16.0f, 512.0f);
+   ImGui::DragFloat(tr("太さ", "Thickness"), &thickness, 0.01f, 0.0f, 1.0f);
+   ImGui::DragFloat(tr("ランダムシード", "Random Seed"), &randomSeed, 0.1f, 0.0f, 100.0f);
+   ImGui::DragFloat(tr("放射ブラー最大値", "Radial Blur Max"), &radialBlurMaxStrength, 0.001f, 0.0f, 0.1f, "%.3f");
+   ImGui::SliderInt(tr("放射ブラーサンプル数", "Radial Samples"), &radialBlurSampleCount, 2, 32);
    ImGui::DragFloat(
-      Tr("放射ブラー表示しきい値", "Radial Visible Threshold"), &radialBlurVisibleThreshold, 0.001f, 0.0f, 1.0f);
-   ImGui::DragFloat(Tr("ミニターボ追加ブラー強度", "Mini Turbo Radial Blur Strength"), &miniTurboRadialBlurStrength,
+      tr("放射ブラー表示しきい値", "Radial Visible Threshold"), &radialBlurVisibleThreshold, 0.001f, 0.0f, 1.0f);
+   ImGui::DragFloat(tr("ミニターボ追加ブラー強度", "Mini Turbo Radial Blur Strength"), &miniTurboRadialBlurStrength,
       0.001f, 0.0f, 0.1f, "%.3f");
-   ImGui::DragFloat(Tr("ミニターボブラー減衰時間 (s)", "Mini Turbo Radial Blur Duration (s)"),
+   ImGui::DragFloat(tr("ミニターボブラー減衰時間 (s)", "Mini Turbo Radial Blur Duration (s)"),
       &miniTurboRadialBlurDuration, 0.01f, 0.0f, 3.0f);
-   ImGui::Text("%s: %.3f", Tr("エフェクト量", "Effect Amount"), effectAmount_);
+   ImGui::Text("%s: %.3f", tr("エフェクト量", "Effect Amount"), effectAmount_);
    Configure(DescribeSettings());
 }
 #endif
@@ -285,6 +287,8 @@ void VehicleSpeedPostEffectController::ReadParameters(
 }
 
 void VehicleSpeedPostEffectController::ApplyNeutralEffect() {
+   if (!effectWorld_ || !effectWorld_->IsActive()) return;
+
    effectAmount_ = 0.0f;
    miniTurboRadialBlurTimeRemaining_ = 0.0f;
 

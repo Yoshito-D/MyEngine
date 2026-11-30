@@ -1,6 +1,11 @@
 #pragma once
+
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
 #include "GameProject/App/Component/Race/RacePresentation.h"
 #include "GameProject/App/Component/Race/RaceRecordStore.h"
+#include "GameProject/App/Component/UI/IPauseMenuBlocker.h"
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Utility/StateMachine.h"
@@ -18,7 +23,11 @@ class VehicleInputComponent;
 class VehicleSpeedPostEffectController;
 
 /// @brief タイムアタックの状態、経過時間、チェックポイント進行を管理する
-class RaceManagerComponent final : public GameEngine::IObjectComponent {
+class RaceManagerComponent final : public GameEngine::IObjectComponent, public IPauseMenuBlocker
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 各進行状態の入場・更新・退場処理と遷移規則を登録する。
    RaceManagerComponent();
@@ -93,6 +102,9 @@ public:
    /// @brief 現在のレース状態を取得する
    /// @return レース進行状態
    State GetState() const { return stateMachine_.GetCurrentState().value_or(previewState_); }
+
+   /// @brief コース導入の演出中はポーズメニューを開かせない。
+   bool BlocksPauseMenu() const override { return IsEnabled() && GetState() == State::Intro; }
 
    /// @brief 現在の計測時間を取得する
    /// @return 秒単位の経過時間

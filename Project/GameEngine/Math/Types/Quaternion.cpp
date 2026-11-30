@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Math/Types/Quaternion.h"
 #include "GameEngine/Math/Types/Vector3.h"
 

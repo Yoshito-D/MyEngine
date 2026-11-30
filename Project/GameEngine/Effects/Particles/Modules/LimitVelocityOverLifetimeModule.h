@@ -58,7 +58,7 @@ public:
 #ifdef USE_IMGUI
 
    /// @brief 制限速度と減衰係数を単位付きで編集する。
-   void DrawInspector() override;
+   void DrawInspector();
 #endif
 
 private:

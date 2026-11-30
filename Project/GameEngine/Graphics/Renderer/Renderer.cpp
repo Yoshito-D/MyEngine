@@ -1,6 +1,5 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/UI/UISystem.h"
-#include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/UI/UIComponents.h"
 #include "GameEngine/Scene/Scene.h"
 #include "GameEngine/Input/InputActionService.h"
@@ -46,7 +45,6 @@
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Object/Component/UI/UIModelComponent.h"
 #include "GameEngine/Graphics/Renderer/Pass/OpaquePass.h"
-#include "GameEngine/Graphics/Renderer/Pass/PlayerShadowPass.h"
 #include "GameEngine/Graphics/Renderer/Pass/SphereMapRenderer.h"
 #include "GameEngine/Graphics/Renderer/Pass/TransparentPass.h"
 #include "GameEngine/Graphics/Renderer/Pass/PostEffectPass.h"
@@ -60,7 +58,6 @@
 #include <unordered_set>
 
 #ifdef USE_IMGUI
-#include "GameEngine/Editor/Renderer/RendererEditorController.h"
 #include "imgui.h"
 #endif
 
@@ -95,10 +92,8 @@ Renderer::Renderer() = default;
 
 Renderer::~Renderer() = default;
 #ifdef USE_IMGUI
-void Renderer::SetEditorSceneSession(EditorSceneSession* session) {
-   if (editorController_) {
-      editorController_->SetSession(session);
-   }
+void Renderer::SetEditorFrameCallbacks(EditorFrameCallbacks callbacks) {
+   editorCallbacks_ = std::move(callbacks);
 }
 #endif
 
@@ -111,11 +106,9 @@ void Renderer::Initialize(GraphicsDevice* device, Window* window, CameraManager*
 
 #ifdef USE_IMGUI
    imGuiManager_->Initialize(window->GetHwnd(), device_);
-   editorController_ = std::make_unique<RendererEditorController>();
-   editorController_->Initialize(assetManager_);
 #endif
 
-   defaultMaterial_ = std::make_unique<Material>();
+   defaultMaterial_ = std::make_unique<Material>(*device_->GetDevice());
    defaultMaterial_->Create(0xFF3399FF, Material::LightingMode::NONE);
 
    // UI描画専用カメラの初期化
@@ -137,7 +130,7 @@ void Renderer::Initialize(GraphicsDevice* device, Window* window, CameraManager*
    context.defaultMaterial = defaultMaterial_.get();
    context.offscreenRenderTarget = offscreenRenderTarget_.get();
    context.shaderManager = shaderManager_.get();
-   context.psoManager = psoManager_.get();
+   context.pipelineManager = pipelineManager_.get();
    context.modelRenderer = modelRenderer_.get();
    context.spriteRenderer = spriteRenderer_.get();
    context.particleRenderer = particleRenderer_.get();
@@ -188,52 +181,27 @@ void Renderer::Initialize(GraphicsDevice* device, Window* window, CameraManager*
 
 void Renderer::AddPass(std::unique_ptr<IRenderPass> pass) {
    if (pass) {
-      renderPasses_.push_back(std::move(pass));
+      const auto position = std::ranges::upper_bound(renderPasses_, pass->GetPassType(), {},
+         [](const auto& entry) { return entry->GetPassType(); });
+      renderPasses_.insert(position, std::move(pass));
    }
 }
 
 void Renderer::ClearPasses() {
-   ClearPlayerShadowFrameData();
-   playerShadowPass_ = nullptr;
    renderPasses_.clear();
 }
 
 void Renderer::BuildDefaultPasses() {
    ClearPasses();
 
-   // 不透明描画の深度を使って影を合成し、その上へ透明物を重ねてからポスト処理する。
    AddPass(std::make_unique<OpaquePass>());
-   auto shadowPass = std::make_unique<PlayerShadowPass>();
-
-   PlayerShadowSettings settings{};
-
-   settings.maskWidth = 256;
-   settings.maskHeight = 256;
-
-   settings.projectionWidth = 4.0f;
-   settings.projectionHeight = 4.0f;
-
-   settings.cameraDistance = 4.0f;
-   settings.nearClip = 0.1f;
-   settings.farClip = 1000.0f;
-
-   settings.opacity = 0.7f;
-   settings.receiverRange = 10.0f;
-
-   if (!shadowPass->Initialize(device_, settings)) {
-      Logger::Fail("Cannot initialize the player shadow render pass");
-   }
-
-   playerShadowPass_ = shadowPass.get();
-   AddPass(std::move(shadowPass));
-
    AddPass(std::make_unique<TransparentPass>());
    AddPass(std::make_unique<PostEffectPass>(offscreenRenderTarget_.get()));
 
    // パス間で共有する依存先とコマンド所有先を一度だけ接続する。
    // キューの要素はBeginFrameで消えるが、RenderQueue自体のアドレスは変わらない。
    frameCtx_.device = device_;
-   frameCtx_.psoManager = psoManager_.get();
+   frameCtx_.pipelineManager = pipelineManager_.get();
    frameCtx_.lightManager = lightManager_;
    frameCtx_.postProcessMgr = postProcessManager_.get();
    frameCtx_.offscreenRenderTarget = offscreenRenderTarget_.get();
@@ -248,19 +216,10 @@ void Renderer::BuildDefaultPasses() {
    frameCtx_.invalidatePipelineBindingFunc = [this]() { InvalidatePipelineBinding(); };
 }
 
-bool Renderer::SetPlayerShadowFrameData(const PlayerShadowFrameData& frameData) {
-   if (!playerShadowPass_) {
-      return false;
-   }
-
-   playerShadowPass_->SetFrameData(frameData);
-   return true;
-}
-
-void Renderer::ClearPlayerShadowFrameData() {
-   if (playerShadowPass_) {
-      playerShadowPass_->ClearFrameData();
-   }
+IRenderPass* Renderer::FindPass(std::string_view name) const {
+   const auto pass = std::ranges::find_if(renderPasses_,
+      [name](const auto& entry) { return entry->GetName() == name; });
+   return pass == renderPasses_.end() ? nullptr : pass->get();
 }
 
 void Renderer::SubmitSphereMap(const SphereMapFrame& frame) {
@@ -282,8 +241,9 @@ void Renderer::SyncRenderTargetSizeToDevice() {
 }
 
 void Renderer::BeginFrame() {
-   // 前フレームの描画が中断されても、古いシーンやモデルへの参照を次のフレームへ持ち越さない。
-   ClearPlayerShadowFrameData();
+   for (const auto& pass : renderPasses_) {
+      pass->BeginFrame();
+   }
 
    if (sphereMapRenderer_) {
       sphereMapRenderer_->BeginFrame();
@@ -297,16 +257,12 @@ void Renderer::BeginFrame() {
 #ifdef USE_IMGUI
    imGuiManager_->BeginFrame();
 
-   if (editorController_) {
-      editorController_->BeginEditorFrame();
+   if (editorCallbacks_.begin) {
+      editorCallbacks_.begin();
    }
 
    // メニューバーが確保した作業領域にDockSpaceを配置し、上端の重なりを防ぐ。
-   imGuiManager_->ShowMainMenuBar([this]() {
-      if (editorController_) {
-         editorController_->ShowMainMenuItems();
-      }
-   });
+   imGuiManager_->ShowMainMenuBar(editorCallbacks_.menu);
 
    if (imGuiManager_->IsDockSpaceVisible()) {
       imGuiManager_->ShowDockSpace();
@@ -340,21 +296,21 @@ void Renderer::Draw(Model* model, Texture* texture, std::optional<BlendMode> ble
 
 void Renderer::DrawModelWithCamera(
    Model* model, Texture* texture, Camera* camera, std::optional<BlendMode> blendMode, bool applyPostProcess) {
-   if (!model || !texture || !camera || !psoManager_) return;
+   if (!model || !texture || !camera || !pipelineManager_) return;
 
    Texture* textures[] = {texture};
    ModelCommandFactory::Submit(
-      {*model, textures, *camera, blendMode, applyPostProcess}, MakeDrawSubmissionContext(), *psoManager_);
+      {*model, textures, *camera, blendMode, applyPostProcess}, MakeDrawSubmissionContext(), *pipelineManager_);
 }
 
 void Renderer::Draw(
    Model* model, const std::vector<Texture*>& textures, std::optional<BlendMode> blendMode, bool applyPostProcess) {
    Camera* camera = cameraManager_ ? cameraManager_->GetActiveCamera() : nullptr;
 
-   if (!model || !camera || !psoManager_) return;
+   if (!model || !camera || !pipelineManager_) return;
 
    ModelCommandFactory::Submit({*model, std::span<Texture* const>(textures), *camera, blendMode, applyPostProcess},
-      MakeDrawSubmissionContext(), *psoManager_);
+      MakeDrawSubmissionContext(), *pipelineManager_);
 }
 
 void Renderer::Draw(Sprite* sprite, Texture* texture, std::optional<BlendMode> blendMode, bool applyPostProcess) {
@@ -434,7 +390,7 @@ void Renderer::DrawSkybox(Skybox* skybox) {
    Matrix4x4 vp = viewMatrix * proj;
    skybox->UpdateTransform(vp);
 
-   auto* skyboxPipeline = psoManager_->GetPipeline("Skybox");
+   auto* skyboxPipeline = pipelineManager_->GetPipeline("Skybox");
 
    if (!skyboxPipeline) return;
 
@@ -443,9 +399,9 @@ void Renderer::DrawSkybox(Skybox* skybox) {
    cmdList->SetPipelineState(skyboxPipeline->GetPipelineState());
 
    // JSONのルート定義から意味名でスロットを引き、定義順変更をC++へ波及させない。
-   const auto materialSlot = psoManager_->ResolvePipelineRootParameter("Skybox", "material");
-   const auto transformSlot = psoManager_->ResolvePipelineRootParameter("Skybox", "transform");
-   const auto textureSlot = psoManager_->ResolvePipelineRootParameter("Skybox", "texture");
+   const auto materialSlot = pipelineManager_->ResolvePipelineRootParameter("Skybox", "material");
+   const auto transformSlot = pipelineManager_->ResolvePipelineRootParameter("Skybox", "transform");
+   const auto textureSlot = pipelineManager_->ResolvePipelineRootParameter("Skybox", "texture");
 
    if (!materialSlot || !transformSlot || !textureSlot) {
       Logger::Error("[Renderer] Failed to resolve Skybox root slots from PSO JSON.");
@@ -456,7 +412,7 @@ void Renderer::DrawSkybox(Skybox* skybox) {
       materialSlot.value(), skybox->GetMaterialResource()->GetGPUVirtualAddress());
    cmdList->SetGraphicsRootConstantBufferView(
       transformSlot.value(), skybox->GetTransformResource()->GetGPUVirtualAddress());
-   cmdList->SetGraphicsRootDescriptorTable(textureSlot.value(), texture->GetTextureSrvHandleGPU());
+   cmdList->SetGraphicsRootDescriptorTable(textureSlot.value(), texture->GetTextureSrvHandleGpu());
 
    const auto& mesh = skybox->GetMesh();
    D3D12_VERTEX_BUFFER_VIEW vbv = mesh.GetVertexBufferView();
@@ -619,36 +575,25 @@ void Renderer::DrawSkeleton(
    }
 }
 
-void Renderer::EndFrame(SceneWorld* world) {
+void Renderer::EndFrame(SceneWorld* world, bool editing, [[maybe_unused]] bool playing) {
    if (world) {
-      bool editing = false;
-#ifdef USE_IMGUI
-      editing = EngineContext::IsPlayModeEdit();
-#endif
-      world->PrepareDraw({cameraManager_ ? cameraManager_->GetActiveCamera() : nullptr, editing});
+      world->PrepareDraw({cameraManager_ ? cameraManager_->GetActiveCamera() : nullptr, editing, *this});
    }
 
 #ifdef USE_IMGUI
-   if (editorController_) {
-      editorController_->ShowPlayModeToolbar();
-      editorController_->ShowAssetWindow();
-      editorController_->ShowSceneManagementWindow();
-      editorController_->ShowInspectorWindow();
-      editorController_->ShowHierarchyWindow();
-      editorController_->ShowSceneDialogs();
+   if (editorCallbacks_.panels) {
+      editorCallbacks_.panels();
    }
 #endif
    // ラインレンダラーを終了
    lineRenderer_->End();
    postProcessLineRenderer_->End();
 
-   // 自動登録オブジェクトをすべてキュー化してから、テキストとラインの共有バッファを確定する。
-   // これ以降に追加すると当該フレームのアップロード範囲へ含まれない。
-   DrawAutoRegisteredModels();
-   const auto* ui = world ? &world->GetUI() : nullptr;
-   DrawAutoRegisteredSprites(ui);
-
+   // 描画中のワールドから提出し、プレビューや準備中の別ワールドを混ぜない。
    if (world) {
+      const auto objects = world->GetObjectStore().GetObjects();
+      SubmitSceneObjects(objects, world->GetUI());
+
       for (auto* particle : world->GetParticles()) {
          Draw(particle);
       }
@@ -657,14 +602,13 @@ void Renderer::EndFrame(SceneWorld* world) {
    }
 
    QueueSphereMap();
-   DrawAutoRegisteredTexts(ui);
 
    // ポストエフェクト対象のラインと対象外ラインを別キューへ送り、合成前後の位置を固定する。
    FlushLineRenderer(lineRenderer_.get(), RenderPass::Opaque);
    FlushLineRenderer(postProcessLineRenderer_.get(), RenderPass::PostProcess);
 
    if (world) {
-      DrawManagedUI(*world);
+      DrawManagedUI(*world, editing);
    }
 
    DrawCameraLetterbox();
@@ -674,10 +618,7 @@ void Renderer::EndFrame(SceneWorld* world) {
    lineRenderer_->Clear();
    postProcessLineRenderer_->Clear();
 
-   // スカイボックスを不透明パス完了後に描画
-   DrawAutoRegisteredSkyboxes();
-
-   // 各パスは前段の出力状態を前提とするため、BuildDefaultPassesで登録した順を崩さない。
+   // 各パスは前段の出力状態を使うため、種別順と同種別内の登録順を保つ。
    for (const auto& pass : renderPasses_) {
       if (pass) {
          pass->Execute(frameCtx_);
@@ -708,14 +649,8 @@ void Renderer::EndFrame(SceneWorld* world) {
    imGuiManager_->ShowEngineSettings(isDockSpaceVisible);
 
    if (isDockSpaceVisible) {
-      imGuiManager_->ShowViewport(offscreenRenderTarget_.get(), isSceneHovered_,
-         [this](float viewportX, float viewportY, float viewportWidth, float viewportHeight) {
-            if (editorController_) {
-               editorController_->ShowSceneOverlay(viewportX, viewportY, viewportWidth, viewportHeight);
-            }
-         });
+      imGuiManager_->ShowViewport(offscreenRenderTarget_.get(), isSceneHovered_, editorCallbacks_.sceneOverlay);
       bool gameHovered = false;
-      const bool playing = EngineContext::IsPlaying();
       if (playing && !gameUIWasPlaying_) {
          ImGui::SetNextWindowFocus();
       }
@@ -729,16 +664,16 @@ void Renderer::EndFrame(SceneWorld* world) {
          },
          true);
 
-      if (postProcessManager_->ShowImGuiControls() && editorController_) {
-         editorController_->MarkActiveSceneDirty();
+      if (editorCallbacks_.postProcess) {
+         editorCallbacks_.postProcess();
       }
    } else {
-      DrawFullscreenTriangle(offscreenRenderTarget_->GetSRVHandleGPU());
+      DrawFullscreenTriangle(offscreenRenderTarget_->GetSrvHandleGpu());
    }
 
    imGuiManager_->EndFrame(device_->GetCommandList());
 #else
-   DrawFullscreenTriangle(offscreenRenderTarget_->GetSRVHandleGPU());
+   DrawFullscreenTriangle(offscreenRenderTarget_->GetSrvHandleGpu());
 #endif
 
    device_->PostDraw();
@@ -748,12 +683,26 @@ void Renderer::EndFrame(SceneWorld* world) {
 #endif
 }
 
-void Renderer::DrawAutoRegisteredModels() {
+void Renderer::SubmitSceneObjects(std::span<Object* const> objects, const UISystem& ui) {
+   SubmitSceneModels(objects);
+   SubmitSceneSprites(objects, ui);
+   SubmitSceneTexts(objects, ui);
+
+   for (auto* object : objects) {
+      if (auto* skybox = dynamic_cast<Skybox*>(object)) {
+         DrawSkybox(skybox);
+      }
+   }
+}
+
+void Renderer::SubmitSceneModels(std::span<Object* const> objects) {
    auto* textureManager = assetManager_ ? assetManager_->GetTextureManager() : nullptr;
 
    if (!textureManager) return;
 
-   for (auto* model : Model::GetRegisteredModels()) {
+   for (auto* object : objects) {
+      auto* model = dynamic_cast<Model*>(object);
+
       if (!model) {
          continue;
       }
@@ -804,13 +753,15 @@ void Renderer::DrawAutoRegisteredModels() {
    }
 }
 
-void Renderer::DrawAutoRegisteredSprites(const UISystem* ui) {
+void Renderer::SubmitSceneSprites(std::span<Object* const> objects, const UISystem& ui) {
    auto* textureManager = assetManager_ ? assetManager_->GetTextureManager() : nullptr;
 
    if (!textureManager) return;
 
-   for (auto* sprite : Sprite::GetRegisteredSprites()) {
-      if (!sprite || (ui && ui->IsManaged(*sprite))) {
+   for (auto* object : objects) {
+      auto* sprite = dynamic_cast<Sprite*>(object);
+
+      if (!sprite || ui.IsManaged(*sprite)) {
          continue;
       }
 
@@ -840,16 +791,6 @@ void Renderer::DrawAutoRegisteredSprites(const UISystem* ui) {
    }
 }
 
-void Renderer::DrawAutoRegisteredSkyboxes() {
-   for (auto* skybox : Skybox::GetRegisteredSkyboxes()) {
-      if (!skybox) {
-         continue;
-      }
-
-      DrawSkybox(skybox);
-   }
-}
-
 void Renderer::DrawSceneTrails(SceneWorld& world) {
    auto* camera = cameraManager_ ? cameraManager_->GetActiveCamera() : nullptr;
 
@@ -870,13 +811,20 @@ void Renderer::DrawSceneTrails(SceneWorld& world) {
    }
 }
 
-void Renderer::DrawAutoRegisteredTexts(const UISystem* ui) {
+void Renderer::SubmitSceneTexts(std::span<Object* const> objects, const UISystem& ui) {
    FontManager* fontManager = assetManager_ ? assetManager_->GetFontManager() : nullptr;
 
    if (!fontManager || !textRenderer_) return;
 
-   // 同じsortingOrder内では登録順を保ち、文字の重なりがフレームごとに揺れないようstable_sortを使う。
-   std::vector<UIText*> texts = UIText::GetRegisteredTexts();
+   // 同じsortingOrder内ではワールドの並びを保ち、文字の重なりを安定させる。
+   std::vector<UIText*> texts;
+
+   for (auto* object : objects) {
+      if (auto* text = dynamic_cast<UIText*>(object); text && !ui.IsManaged(*text)) {
+         texts.push_back(text);
+      }
+   }
+
    std::stable_sort(texts.begin(), texts.end(), [](const UIText* lhs, const UIText* rhs) {
       const auto* leftText = lhs ? lhs->GetComponent<UITextComponent>() : nullptr;
       const auto* rightText = rhs ? rhs->GetComponent<UITextComponent>() : nullptr;
@@ -886,10 +834,6 @@ void Renderer::DrawAutoRegisteredTexts(const UISystem* ui) {
    });
 
    for (UIText* text : texts) {
-      if (!text || (ui && ui->IsManaged(*text))) {
-         continue;
-      }
-
       const auto* renderComponent = text->GetComponent<RenderComponent>();
       auto* textComponent = text->GetComponent<UITextComponent>();
       const auto* transformComponent = text->GetComponent<TransformComponent>();
@@ -912,7 +856,7 @@ void Renderer::DrawAutoRegisteredTexts(const UISystem* ui) {
 }
 
 void Renderer::Finalize() {
-   // GPU完了後、GraphicsDeviceより先に影資源とSRVスロットを返す。
+   // GPU完了後、GraphicsDeviceより先にパスの資源とSRVスロットを返す。
    ClearPasses();
    sphereMapRenderer_.reset();
 
@@ -986,11 +930,11 @@ void Renderer::InitializeUICamera() {
    uiCameraTransform.SetRotationEuler({});
    uiCameraTransform.translation = Vector3(0.0f, 0.0f, 0.0f);
 
-   uiCamera_->Initialize(uiCameraTransform, Camera::ProjectionType::Orthographic);
+   uiCamera_->Initialize(*device_, uiCameraTransform, Camera::ProjectionType::Orthographic);
    uiCamera_->SetNearClip(0.0f);
    uiCamera_->SetFarClip(kUiCameraFarClip);
 
-   perspectiveUiCamera_->Initialize(uiCameraTransform, Camera::ProjectionType::Perspective);
+   perspectiveUiCamera_->Initialize(*device_, uiCameraTransform, Camera::ProjectionType::Perspective);
    perspectiveUiCamera_->SetFovY(kPerspectiveUiCameraFovY);
    perspectiveUiCamera_->SetNearClip(Camera::kDefaultNearClip);
    perspectiveUiCamera_->SetFarClip(kPerspectiveUiCameraFarClip);
@@ -1017,9 +961,9 @@ void Renderer::SyncUICameraToRenderTarget(uint32_t screenWidth, uint32_t screenH
 
 void Renderer::DrawFullscreenTriangle(D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandle) {
    auto cmdList = device_->GetCommandList();
-   auto* fullscreenPipeline = psoManager_->GetPipeline("FullscreenTriangle");
+   auto* fullscreenPipeline = pipelineManager_->GetPipeline("FullscreenTriangle");
    assert(fullscreenPipeline != nullptr);
-   const auto textureSlot = psoManager_->ResolvePipelineRootParameter("FullscreenTriangle", "texture");
+   const auto textureSlot = pipelineManager_->ResolvePipelineRootParameter("FullscreenTriangle", "texture");
 
    if (!textureSlot.has_value()) {
       Logger::Error("[Renderer] Failed to resolve FullscreenTriangle texture root slot from PSO JSON.");
@@ -1067,9 +1011,9 @@ void Renderer::SetOverlayBackgroundBlur(float strength) {
 void Renderer::ApplyBlurPasses(ID3D12Resource* horizontalConstants, ID3D12Resource* verticalConstants) {
    if (!horizontalConstants || !verticalConstants || !offscreenRenderTarget_) return;
 
-   auto* transitionPipeline = psoManager_->GetPipeline("SceneTransition");
-   const auto constantBufferSlot = psoManager_->ResolvePipelineRootParameter("SceneTransition", "constantbuffer");
-   const auto inputTextureSlot = psoManager_->ResolvePipelineRootParameter("SceneTransition", "inputtexture");
+   auto* transitionPipeline = pipelineManager_->GetPipeline("SceneTransition");
+   const auto constantBufferSlot = pipelineManager_->ResolvePipelineRootParameter("SceneTransition", "constantbuffer");
+   const auto inputTextureSlot = pipelineManager_->ResolvePipelineRootParameter("SceneTransition", "inputtexture");
 
    if (!transitionPipeline || !constantBufferSlot.has_value() || !inputTextureSlot.has_value()) {
       Logger::Error("[Renderer] SceneTransition pipeline bindings could not be resolved.");
@@ -1095,8 +1039,8 @@ void Renderer::ApplyBlurPasses(ID3D12Resource* horizontalConstants, ID3D12Resour
    };
 
    // 隣接画素を横・縦に分けて取得し、間隔を空けた格子状サンプリングを避ける。
-   applyTransitionPass(offscreenRenderTarget_->GetSRVHandleGPU(), horizontalConstants);
-   applyTransitionPass(offscreenRenderTarget_->GetSRVHandleGPU(), verticalConstants);
+   applyTransitionPass(offscreenRenderTarget_->GetSrvHandleGpu(), horizontalConstants);
+   applyTransitionPass(offscreenRenderTarget_->GetSrvHandleGpu(), verticalConstants);
 
    InvalidatePipelineBinding();
 }
@@ -1105,7 +1049,7 @@ void Renderer::SetPipeline(const std::string& pipelineName, BlendMode blendMode)
    // 同一パイプラインなら DX12 コマンドリストへの再セットをスキップ
    if (currentPipelineName_ == pipelineName && currentPipelineBlendMode_ == blendMode) return;
 
-   // PSOManagerの名前検索を描画ごとに繰り返さないよう、名前とブレンドの組で解決結果を保持する。
+   // PipelineManagerの名前検索を描画ごとに繰り返さないよう、名前とブレンドの組で解決結果を保持する。
    // 実コマンドリストが外部から変更された場合はInvalidatePipelineBindingで状態だけ無効化する。
    const std::string cacheKey = MakePipelineCacheKey(pipelineName, blendMode);
    auto it = pipelineCache_.find(cacheKey);
@@ -1116,8 +1060,8 @@ void Renderer::SetPipeline(const std::string& pipelineName, BlendMode blendMode)
       // キャッシュヒット
       pipelineState = it->second.pso;
    } else {
-      // キャッシュミス → PSOManager に問い合わせてキャッシュに登録
-      pipelineState = psoManager_->GetPipeline(pipelineName, blendMode);
+      // キャッシュミス → PipelineManager に問い合わせてキャッシュに登録
+      pipelineState = pipelineManager_->GetPipeline(pipelineName, blendMode);
 
       if (!pipelineState) {
          Logger::Fail("Missing graphics pipeline: " + pipelineName +
@@ -1142,7 +1086,7 @@ void Renderer::InvalidatePipelineBinding() {
 
 void Renderer::SetEnvironmentTexture(Texture* texture) {
    if (texture && texture->GetMetadata().IsCubemap()) {
-      activeEnvironmentTextureSrvHandle_ = texture->GetTextureSrvHandleGPU();
+      activeEnvironmentTextureSrvHandle_ = texture->GetTextureSrvHandleGpu();
    } else {
       activeEnvironmentTextureSrvHandle_ = {};
    }
@@ -1166,7 +1110,7 @@ void Renderer::FlushLineRenderer(LineRenderer* renderer, RenderPass renderPass) 
       std::vector<LineRenderer::LineInstance> capturedLines = lines;
       const size_t lineCount = capturedLines.size();
       auto* lineRendererPtr = renderer;
-      const auto lineTransformSlot = psoManager_->ResolvePipelineRootParameter("Line3D", "transform");
+      const auto lineTransformSlot = pipelineManager_->ResolvePipelineRootParameter("Line3D", "transform");
 
       if (!lineTransformSlot.has_value()) {
          Logger::Error("[Renderer] Failed to resolve Line3D transform root slot from PSO JSON.");

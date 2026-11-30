@@ -10,7 +10,7 @@ class CameraManager;
 class LightManager;
 class Material;
 class ShaderManager;
-class PSOManager;
+class PipelineManager;
 class ModelRenderer;
 class SpriteRenderer;
 class ParticleRenderer;
@@ -31,7 +31,7 @@ struct RenderBootstrapContext {
    /// @brief 各パスの中間画像と入力スナップショットを管理する描画先。
    OffscreenRenderTarget* offscreenRenderTarget = nullptr;
    ShaderManager* shaderManager = nullptr;           ///< 生成済みシェーダーの読み込みと共有を管理するオブジェクト。
-   PSOManager* psoManager = nullptr;                 ///< パイプラインマネージャーを追加。
+   PipelineManager* pipelineManager = nullptr;                 ///< パイプラインマネージャーを追加。
    ModelRenderer* modelRenderer = nullptr;           ///< モデル描画コマンドを実行するレンダラー。
    SpriteRenderer* spriteRenderer = nullptr;         ///< スプライト描画コマンドを実行するレンダラー。
    ParticleRenderer* particleRenderer = nullptr;     ///< 粒子のGPU更新と描画を実行するレンダラー。

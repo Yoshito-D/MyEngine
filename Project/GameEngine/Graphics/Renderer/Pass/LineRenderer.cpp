@@ -40,7 +40,7 @@ void LineRenderer::Initialize(ID3D12Device* device, size_t maxLines) {
    baseVBView_.StrideInBytes = sizeof(BaseVertex);
    baseVBView_.SizeInBytes = static_cast<UINT>(baseVBSize);
 
-   transformationMatrix_.Create();
+   transformationMatrix_.Create(*device);
 }
 
 void LineRenderer::Begin() {

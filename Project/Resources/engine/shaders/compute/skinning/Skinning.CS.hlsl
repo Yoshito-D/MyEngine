@@ -1,4 +1,4 @@
-struct Well {
+struct GpuSkinningPaletteEntry {
    float4x4 skeletonSpaceMatrix;                 ///< ジョイント座標をスケルトン基準へ変換する行列。
    float4x4 skeletonSpaceInverseTransposeMatrix; ///< スキニング後の法線変換に使う逆転置行列。
 };
@@ -14,12 +14,12 @@ struct VertexInfluence {
    int32_t4 index;    ///< 対応する配列またはリソース内の要素番号。
 };
 
-struct SkinningInformation {
+struct GpuSkinningConstants {
    uint32_t numVertices; ///< 処理対象の頂点数。Computeの範囲外アクセスを防ぐ上限。
 };
 
 // SkinningObject3d.VS.hlslでつくったものと同じPalette
-StructuredBuffer<Well> gMatrixPalette : register(t0);
+StructuredBuffer<GpuSkinningPaletteEntry> gMatrixPalette : register(t0);
 
 // VertexBufferViewのstream0として利用していた入力頂点
 StructuredBuffer<Vertex> gInputVertices : register(t1);
@@ -31,10 +31,10 @@ StructuredBuffer<VertexInfluence> gInfluences : register(t2);
 RWStructuredBuffer<Vertex> gOutputVertices : register(u0);
 
 // Skinning関するちょっとした情報
-ConstantBuffer<SkinningInformation> gSkinningInformation : register(b0);
+ConstantBuffer<GpuSkinningConstants> gSkinningInformation : register(b0);
 
-[numthreads(1024, 1, 1)] void main(uint3 DTid : SV_DispatchThreadID) {
-   uint32_t vertexIndex = DTid.x;
+[numthreads(1024, 1, 1)] void main(uint3 dispatchThreadId : SV_DispatchThreadID) {
+   uint32_t vertexIndex = dispatchThreadId.x;
 
    if (vertexIndex < gSkinningInformation.numVertices) {
       // 入力頂点とインフルエンスを取得

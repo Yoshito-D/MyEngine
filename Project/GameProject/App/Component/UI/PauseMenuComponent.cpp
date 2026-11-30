@@ -1,5 +1,5 @@
 #include "GameProject/App/Component/UI/PauseMenuComponent.h"
-#include "GameProject/App/Component/Race/RaceManagerComponent.h"
+#include "GameProject/App/Component/UI/IPauseMenuBlocker.h"
 #include "GameEngine/Audio/Audio.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
@@ -194,9 +194,9 @@ bool PauseMenuComponent::IsPresentationActive() const {
 
    // 導入カメラの移動と明暗転はシーン管理とは別に進むため、ゲーム側の進行状態も確認する。
    for (const auto* object : world_->GetObjectStore().GetObjects()) {
-      const auto* race = object->GetComponent<RaceManagerComponent>();
+      const auto* blocker = object->GetComponentDerived<IPauseMenuBlocker>();
 
-      if (race && race->IsEnabled() && race->GetState() == RaceManagerComponent::State::Intro) {
+      if (blocker && blocker->BlocksPauseMenu()) {
          return true;
       }
    }

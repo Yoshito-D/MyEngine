@@ -13,7 +13,7 @@
 #include "GameEngine/Scene/Light/AreaLight.h"
 #include "GameEngine/Window/Window.h"
 #include "GameEngine/Graphics/Pipeline/ShaderManager.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Scene/Camera/CameraManager.h"
 #include "GameEngine/Graphics/Renderer/Light/LightManager.h"
 #include "GameEngine/Graphics/Renderer/RenderQueue.h"
@@ -33,16 +33,28 @@
 #include <array>
 #include <filesystem>
 #include <string_view>
+#include <span>
+#include <functional>
 #include <cstdint>
 
 #ifdef USE_IMGUI
 #include "GameEngine/Editor/ImGui/ImGuiManager.h"
-#include "GameEngine/Editor/Renderer/RendererEditorController.h"
 #endif
 
 namespace GameEngine {
 
 class SceneWorld;
+
+#ifdef USE_IMGUI
+/// @brief エディターが描画フレームの所定の位置で表示する処理。
+struct EditorFrameCallbacks {
+   std::function<void()> begin; ///< ImGuiフレーム開始直後の操作。
+   std::function<void()> menu; ///< DockSpace確保前に配置するメニュー項目。
+   std::function<void()> panels; ///< シーン描画の準備後に表示する編集パネル。
+   std::function<void(float, float, float, float)> sceneOverlay; ///< ビューポートに重ねる編集表示。
+   std::function<void()> postProcess; ///< DockSpace上で表示する描画設定パネル。
+};
+#endif
 class UISystem;
 class Input;
 class InputActionService;
@@ -58,8 +70,6 @@ class ParticleSystem;
 class Mesh;
 class AssetManager;
 class Skybox;
-class PlayerShadowPass;
-struct PlayerShadowFrameData;
 class SphereMapRenderer;
 struct SphereMapFrame;
 
@@ -95,18 +105,7 @@ public:
 
    /// @brief フレームの終了時の処理
    /// @param world 描画する現在のWorld。シーンがない場合はnullptr。
-   void EndFrame(SceneWorld* world);
-
-   /// @brief 今フレームのプレイヤー影の対象を専用パスへ渡す。
-   /// @param frameData EndFrameの描画完了まで有効なモデル・カメラとワールド座標情報
-   /// @return パスへ渡せた場合true。パス未登録・初期化失敗時はfalse。
-   /// @note BeginFrame後、EndFrame前に毎フレーム呼ぶ。1体分を保持し、再設定時は最後の値を使う。
-   /// 通常描画と同じカメラのモデル行列とボーンを更新しておくこと。描画可否はパス実行時に検証する。
-   bool SetPlayerShadowFrameData(const PlayerShadowFrameData& frameData);
-
-   /// @brief 今フレームの影を取り消し、借用している対象参照を解除する。
-   /// @note フレーム途中で対象モデルやシーンを破棄する場合は、破棄前に呼ぶ。
-   void ClearPlayerShadowFrameData();
+   void EndFrame(SceneWorld* world, bool editing = false, bool playing = false);
 
    /// @brief 今フレームの球体マップをUI合成用に提出する。
    /// @param frame 位置と表示設定が確定済みのマップ。内容を値で保持する。
@@ -183,8 +182,8 @@ public:
 
 #ifdef USE_IMGUI
 
-   /// @brief シーン管理の初期化後に、所有権を移さずエディタUIへ依存を接続する。
-   void SetEditorSceneSession(EditorSceneSession* session);
+   /// @brief フレームの各位置で実行するエディター側の表示処理を接続する。
+   void SetEditorFrameCallbacks(EditorFrameCallbacks callbacks);
 
    bool GetIsSceneHovered() const { return isSceneHovered_; }
 
@@ -314,9 +313,9 @@ public:
    /// @return ShaderManagerのポインタ
    const ShaderManager* GetShaderManager() const { return shaderManager_.get(); }
 
-   /// @brief PSOManagerを取得
-   /// @return PSOManagerのポインタ
-   const PSOManager* GetPSOManager() const { return psoManager_.get(); }
+   /// @brief PipelineManagerを取得
+   /// @return PipelineManagerのポインタ
+   const PipelineManager* GetPipelineManager() const { return pipelineManager_.get(); }
 
    const CameraManager* GetCameraManager() const { return cameraManager_; }
 
@@ -341,6 +340,9 @@ public:
    /// @param pass 追加するパス（所有権を移譲）
    void AddPass(std::unique_ptr<IRenderPass> pass);
 
+   /// @brief 登録済みの描画パスを名前で探す。未登録の場合はnullptr。
+   IRenderPass* FindPass(std::string_view name) const;
+
    /// @brief 登録済みのレンダーパスをすべてクリアする
    /// @note GPUが既存パスの資源を使い終えたフレーム境界で呼ぶ。
    void ClearPasses();
@@ -358,7 +360,7 @@ private:
    // シェーダーとパイプライン管理
    /// @brief シェーダーのコンパイルと共有を管理するオブジェクト。
    std::unique_ptr<ShaderManager> shaderManager_ = std::make_unique<ShaderManager>();
-   std::unique_ptr<PSOManager> psoManager_ = std::make_unique<PSOManager>(); ///< パイプラインマネージャーを追加。
+   std::unique_ptr<PipelineManager> pipelineManager_ = std::make_unique<PipelineManager>(); ///< パイプラインマネージャーを追加。
 
    // 専門レンダラー
    /// @brief モデル描画コマンドを実行するレンダラー。
@@ -393,7 +395,7 @@ private:
    Vector2 previousUIPointer_{};
    bool gameUIActive_ = false;
    bool gameUIWasPlaying_ = false; ///< Play開始時にGameタブへフォーカスを移すための前状態。
-   void DrawManagedUI(SceneWorld& world);
+   void DrawManagedUI(SceneWorld& world, bool editing);
    void DrawCameraLetterbox();
    void QueueSphereMap();
    Vector2 uiViewportSize_ = {
@@ -453,11 +455,9 @@ private:
    /// @brief 描画サブシステムの初期化と接続を行う所有オブジェクト。
    std::unique_ptr<RenderBootstrapper> renderBootstrapper_;
 
-   // レンダーパスリスト（Opaque -> PlayerShadow -> Transparent -> PostEffect の順で実行）
+   // パス種別順で実行し、同じ種別の中では登録順を保つ。
    std::vector<std::unique_ptr<IRenderPass>> renderPasses_; ///< 実行順に並べて所有する描画パス。
 
-   // 所有権はrenderPasses_。対象データの受け渡しにだけ使い、ClearPassesで必ず解除する。
-   PlayerShadowPass* playerShadowPass_ = nullptr; ///< renderPassesが所有するプレイヤー影パスへの非所有参照。
    std::unique_ptr<SphereMapRenderer> sphereMapRenderer_;
 
    // 毎フレーム構築するフレームコンテキスト
@@ -467,16 +467,16 @@ private:
    /// @brief ImGuiのフレームとエディターウィンドウを管理する所有オブジェクト。
    std::unique_ptr<ImGuiManager> imGuiManager_ = std::make_unique<ImGuiManager>();
    /// @brief 描画設定やシーン編集UIを制御する所有オブジェクト。
-   std::unique_ptr<RendererEditorController> editorController_;
+   EditorFrameCallbacks editorCallbacks_;
    bool isSceneHovered_ = false; ///< シーンビューポート上にカーソルがあるかどうか。
 #endif
 
 private:
-   void DrawAutoRegisteredModels();
-   void DrawAutoRegisteredSprites(const UISystem* ui);
-   void DrawAutoRegisteredSkyboxes();
+   void SubmitSceneObjects(std::span<Object* const> objects, const UISystem& ui);
+   void SubmitSceneModels(std::span<Object* const> objects);
+   void SubmitSceneSprites(std::span<Object* const> objects, const UISystem& ui);
    void DrawSceneTrails(SceneWorld& world);
-   void DrawAutoRegisteredTexts(const UISystem* ui);
+   void SubmitSceneTexts(std::span<Object* const> objects, const UISystem& ui);
 
    /// @brief 指定カメラでモデル描画コマンドを登録する
    void DrawModelWithCamera(

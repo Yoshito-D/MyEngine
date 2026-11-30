@@ -140,7 +140,7 @@ bool TutorialProgressComponent::IsOnTargetPlanet() const {
 
 void TutorialProgressComponent::ConfigurePhases() {
    // 説明だけの課題は決定入力で進む共通処理を使い、練習固有の初期化は遷移先に閉じ込める。
-   constexpr std::array explanationSteps = {
+   constexpr std::array kExplanationSteps = {
       ExplanationStep{Phase::DrivingIntro, Phase::DriftIntro},
       ExplanationStep{Phase::DriftIntro, Phase::DriftPractice},
       ExplanationStep{Phase::JumpIntro, Phase::JumpPractice},
@@ -148,7 +148,7 @@ void TutorialProgressComponent::ConfigurePhases() {
       ExplanationStep{Phase::GoalGuidanceIntro, Phase::PlanetTransfer, true},
    };
 
-   for (const auto& step : explanationSteps) {
+   for (const auto& step : kExplanationSteps) {
       RegisterPhase(step.phase, {.goalGuidanceEnabled = step.goalGuidanceEnabled},
          {.onUpdate = [this, nextPhase = step.nextPhase](float) {
             if (frameInput_.confirm) {
@@ -187,7 +187,7 @@ void TutorialProgressComponent::ConfigurePhases() {
          .onUpdate = [this](float deltaTime) { UpdateComplete(deltaTime); }});
 
    // 全状態の登録後に規則を設定し、課題の飛び越しを状態マシン側でも防ぐ。
-   for (const auto& step : explanationSteps) {
+   for (const auto& step : kExplanationSteps) {
       phaseMachine_.SetTransitionRule(step.phase, {step.nextPhase});
    }
 

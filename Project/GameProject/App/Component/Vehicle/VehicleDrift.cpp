@@ -2,7 +2,6 @@
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameProject/App/Component/Vehicle/VehicleGroundMover.h"
-#include "GameProject/App/Component/Vehicle/VehicleEvents.h"
 #include "GameProject/App/Component/Character/CharacterLanding.h"
 #include "GameProject/App/Component/Gravity/GravityBody.h"
 #include "GameEngine/Object/Object.h"
@@ -22,8 +21,13 @@ namespace App {
 // 公開設定
 // ================================================================
 
-void VehicleDrift::Apply(bool driftInput, float steerInput, const Vector3& gravityUp, float deltaTime) {
-   if (!HasOwner() || !IsEnabled()) return;
+VehicleDrift::UpdateResult VehicleDrift::Apply(
+   bool driftInput, float steerInput, const Vector3& gravityUp, float deltaTime) {
+   if (!HasOwner() || !IsEnabled()) {
+      return {};
+   }
+
+   UpdateResult result;
 
    // ----------------------------------------------------------------
    // 1. ドリフト開始 / 継続 / 終了の状態管理
@@ -67,11 +71,8 @@ void VehicleDrift::Apply(bool driftInput, float steerInput, const Vector3& gravi
          // 終了: ミニターボ発動を試みて状態をリセットする。
          // slideLateralSpeed_ はリセットしない。
          // これにより終了後も余韻として横速度が残り「タイヤがグリップを取り戻す」感が出る。
-         TryFireMiniTurbo();
-
-         if (auto* events = GetOwner().GetComponent<VehicleEvents>()) {
-            events->PublishDriftEnd();
-         }
+         result.miniTurboFired = TryFireMiniTurbo();
+         result.ended = true;
          isDrifting_ = false;
          driftTimer_ = 0.0f;
          sustainedTimer_ = 0.0f;
@@ -112,6 +113,8 @@ void VehicleDrift::Apply(bool driftInput, float steerInput, const Vector3& gravi
       // 完全に停止したらゼロにスナップする。
       slideLateralSpeed_ = 0.0f;
    }
+
+   return result;
 }
 
 // ================================================================
@@ -246,6 +249,10 @@ float VehicleDrift::CalculateSteeringInput(float steerInput) const {
 }
 
 bool VehicleDrift::CanFireMiniTurbo() const {
+   return HasOwner() && CanFireMiniTurbo(GetOwner().GetComponent<VehicleGroundMover>());
+}
+
+bool VehicleDrift::CanFireMiniTurbo(const VehicleGroundMover* groundMover) const {
    // miniTurboEnabled = false のときはブーストしない。
    if (!IsEnabled() || !miniTurboEnabled) {
       return false;
@@ -253,7 +260,7 @@ bool VehicleDrift::CanFireMiniTurbo() const {
 
    // 継続時間が miniTurboMinTime に満たない場合もブーストしない。
    // 短時間ドリフトで速度が上がるのを防ぐための閾値。
-   if (driftTimer_ < miniTurboMinTime || !HasOwner()) {
+   if (driftTimer_ < miniTurboMinTime) {
       return false;
    }
 
@@ -263,7 +270,6 @@ bool VehicleDrift::CanFireMiniTurbo() const {
       return false;
    }
 
-   const auto* groundMover = GetOwner().GetComponent<VehicleGroundMover>();
    return groundMover && groundMover->IsEnabled() && !groundMover->IsAccelerationBlocked();
 }
 
@@ -271,21 +277,19 @@ void VehicleDrift::ResetMiniTurboCharge() {
    driftTimer_ = 0.0f;
 }
 
-void VehicleDrift::TryFireMiniTurbo() {
-   // 発動表示と実際の加速で同じ条件を使い、禁止中の空振りエフェクトも防ぐ。
-   if (!CanFireMiniTurbo()) return;
-
+bool VehicleDrift::TryFireMiniTurbo() {
    auto* groundMover = GetOwner().GetComponent<VehicleGroundMover>();
 
-   if (!groundMover || !groundMover->IsEnabled()) return;
+   // 発動表示と実際の加速で同じ条件を使い、禁止中の空振りエフェクトも防ぐ。
+   if (!CanFireMiniTurbo(groundMover)) {
+      return false;
+   }
 
    // 現在の速度に miniTurboBoost を impulse として加算する。
    // 直接上書きではなく加算にすることで、加速後は UpdateSpeed の減衰により
    // 自然に autoSpeed へ戻る物理的な挙動になる。
    groundMover->AddVelocityImpulse(miniTurboBoost);
-   if (auto* events = GetOwner().GetComponent<VehicleEvents>()) {
-      events->PublishMiniTurbo();
-   }
+   return true;
 }
 
 // ================================================================
@@ -294,39 +298,39 @@ void VehicleDrift::TryFireMiniTurbo() {
 
 #ifdef USE_IMGUI
 void VehicleDrift::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    ImGui::Separator();
 
-   const char* modeNames[] = {Tr("ボタン入力", "ButtonMode"), Tr("継続ステア", "SustainedSteer")};
+   const char* modeNames[] = {tr("ボタン入力", "ButtonMode"), tr("継続ステア", "SustainedSteer")};
    std::int32_t modeIdx = static_cast<std::int32_t>(driftMode);
 
-   if (ImGui::Combo(Tr("ドリフトモード", "Drift Mode"), &modeIdx, modeNames, 2)) {
+   if (ImGui::Combo(tr("ドリフトモード", "Drift Mode"), &modeIdx, modeNames, 2)) {
       driftMode = static_cast<DriftMode>(modeIdx);
    }
 
-   ImGui::DragFloat(Tr("スライド比率", "Slide Ratio"), &slideRatio, 0.01f, 0.0f, 1.0f);
-   ImGui::DragFloat(Tr("横滑り蓄積速度 (1/s)", "Lateral Buildup Rate (1/s)"), &lateralBuildupRate, 0.1f, 0.5f, 20.0f);
+   ImGui::DragFloat(tr("スライド比率", "Slide Ratio"), &slideRatio, 0.01f, 0.0f, 1.0f);
+   ImGui::DragFloat(tr("横滑り蓄積速度 (1/s)", "Lateral Buildup Rate (1/s)"), &lateralBuildupRate, 0.1f, 0.5f, 20.0f);
    ImGui::DragFloat(
-      Tr("ドリフト後減衰速度 (1/s)", "Post Drift Bleed Rate (1/s)"), &postDriftBleedRate, 0.1f, 0.5f, 20.0f);
-   ImGui::DragFloat(Tr("ドリフト操舵倍率", "Drift Steer Mult"), &driftSteerMult, 0.05f, 0.5f, 5.0f);
-   ImGui::Checkbox(Tr("ミニターボ有効", "Mini Turbo Enabled"), &miniTurboEnabled);
+      tr("ドリフト後減衰速度 (1/s)", "Post Drift Bleed Rate (1/s)"), &postDriftBleedRate, 0.1f, 0.5f, 20.0f);
+   ImGui::DragFloat(tr("ドリフト操舵倍率", "Drift Steer Mult"), &driftSteerMult, 0.05f, 0.5f, 5.0f);
+   ImGui::Checkbox(tr("ミニターボ有効", "Mini Turbo Enabled"), &miniTurboEnabled);
 
    if (miniTurboEnabled) {
-      ImGui::DragFloat(Tr("ミニターボ加速 (m/s)", "Mini Turbo Boost (m/s)"), &miniTurboBoost, 0.1f, 0.0f, 200.0f);
-      ImGui::DragFloat(Tr("ミニターボ最小時間 (s)", "Mini Turbo Min Time (s)"), &miniTurboMinTime, 0.05f, 0.0f, 5.0f);
+      ImGui::DragFloat(tr("ミニターボ加速 (m/s)", "Mini Turbo Boost (m/s)"), &miniTurboBoost, 0.1f, 0.0f, 200.0f);
+      ImGui::DragFloat(tr("ミニターボ最小時間 (s)", "Mini Turbo Min Time (s)"), &miniTurboMinTime, 0.05f, 0.0f, 5.0f);
    }
 
-   ImGui::DragFloat(Tr("継続ステア時間 (s)", "Sustained Steer Time (s)"), &sustainedSteerTime, 0.05f, 0.1f, 3.0f);
-   ImGui::DragFloat(Tr("ドリフト操舵デッドゾーン", "Drift Steer DeadZone"), &driftSteerDeadZone, 0.01f, 0.0f, 1.0f);
+   ImGui::DragFloat(tr("継続ステア時間 (s)", "Sustained Steer Time (s)"), &sustainedSteerTime, 0.05f, 0.1f, 3.0f);
+   ImGui::DragFloat(tr("ドリフト操舵デッドゾーン", "Drift Steer DeadZone"), &driftSteerDeadZone, 0.01f, 0.0f, 1.0f);
    ImGui::Spacing();
-   ImGui::Text("%s: %s  %s: %.2f", Tr("ドリフト中", "Drifting"), isDrifting_ ? Tr("はい", "yes") : Tr("いいえ", "no"),
-      Tr("ドリフトタイマー", "Drift Timer"), driftTimer_);
-   ImGui::Text("%s: %.2f  %s: %.2f", Tr("継続タイマー", "Sustained Timer"), sustainedTimer_,
-      Tr("横方向速度", "Lateral Speed"), slideLateralSpeed_);
+   ImGui::Text("%s: %s  %s: %.2f", tr("ドリフト中", "Drifting"), isDrifting_ ? tr("はい", "yes") : tr("いいえ", "no"),
+      tr("ドリフトタイマー", "Drift Timer"), driftTimer_);
+   ImGui::Text("%s: %.2f  %s: %.2f", tr("継続タイマー", "Sustained Timer"), sustainedTimer_,
+      tr("横方向速度", "Lateral Speed"), slideLateralSpeed_);
 }
 #endif
 

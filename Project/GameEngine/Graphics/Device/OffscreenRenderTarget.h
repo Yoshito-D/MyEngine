@@ -34,32 +34,32 @@ public:
    void Resize(uint32_t width, uint32_t height);
 
    /// @brief 描画前の処理
-   /// @param useDSV 深度ステンシルビューを使用するかどうか
-   void PreDraw(bool useDSV);
+   /// @param useDsv 深度ステンシルビューを使用するかどうか
+   void PreDraw(bool useDsv);
 
    /// @brief 描画前の処理（クリアなし）
-   /// @param useDSV 深度ステンシルビューを使用するかどうか
-   void PreDrawWithoutClear(bool useDSV);
+   /// @param useDsv 深度ステンシルビューを使用するかどうか
+   void PreDrawWithoutClear(bool useDsv);
 
    /// @brief 色・深度・ステンシルを保持して描画先、Viewport/Scissor、共有SRVヒープを再設定する。
-   /// @param useDSV trueなら既存の深度バッファを保持したまま束縛する
+   /// @param useDsv trueなら既存の深度バッファを保持したまま束縛する
    /// @note 描画途中に別のRTVを使うパスからの復帰用。クリアやバッファ交換は行わない。
-   void BindPreservingContents(bool useDSV);
+   void BindPreservingContents(bool useDsv);
 
    /// @brief 描画後の処理
    void PostDraw();
 
    /// @brief 現在のSRVハンドル（GPU）を取得
-   D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandleGPU() const { return currentRenderTarget_.srvHandleGPU; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGpu() const { return currentRenderTarget_.srvHandleGpu; }
 
    /// @brief 前フレームのSRVハンドル（GPU）を取得
-   D3D12_GPU_DESCRIPTOR_HANDLE GetPreviousSRVHandleGPU() const { return previousRenderTarget_.srvHandleGPU; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetPreviousSrvHandleGpu() const { return previousRenderTarget_.srvHandleGpu; }
 
    /// @brief 透明エフェクトが参照する不透明シーン色のSRVを取得する
-   D3D12_GPU_DESCRIPTOR_HANDLE GetSceneColorSRVHandleGPU() const { return sceneColorSnapshot_.srvHandleGPU; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetSceneColorSrvHandleGpu() const { return sceneColorSnapshot_.srvHandleGpu; }
 
    /// @brief 透明エフェクトが参照するシーン深度のSRVを取得する
-   D3D12_GPU_DESCRIPTOR_HANDLE GetSceneDepthSRVHandleGPU() const { return sceneDepthSnapshot_.srvHandleGPU; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetSceneDepthSrvHandleGpu() const { return sceneDepthSnapshot_.srvHandleGpu; }
 
    /// @brief 現在の色・深度を透明エフェクト用テクスチャへコピーする
    void CaptureSceneTextures();
@@ -92,8 +92,8 @@ private:
    struct RenderTargetInfo {
       Microsoft::WRL::ComPtr<ID3D12Resource> renderTarget; ///< 色または深度の中間画像を保持する所有GPUテクスチャ。
       D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle;               ///< 描画先を指定するRTVのCPU側ハンドル。
-      D3D12_CPU_DESCRIPTOR_HANDLE srvHandleCPU;            ///< シェーダー参照用ビューを書き込むCPU側ハンドル。
-      D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU;            ///< シェーダー参照用ビューを指定するGPU側ハンドル。
+      D3D12_CPU_DESCRIPTOR_HANDLE srvHandleCpu;            ///< シェーダー参照用ビューを書き込むCPU側ハンドル。
+      D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGpu;            ///< シェーダー参照用ビューを指定するGPU側ハンドル。
       UINT srvIndex = static_cast<UINT>(-1);               ///< 共有ヒープに確保したSRV番号。最大値は未割り当て。
       /// @brief 中間テクスチャの現在のリソース遷移状態。
       D3D12_RESOURCE_STATES state = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;

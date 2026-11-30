@@ -11,10 +11,8 @@ namespace GameEngine {
 namespace {
 // 全カメラが同じ GraphicsDevice を利用するため、カメラ生成時に毎回依存を渡さず共有する。
 // 初期化順序は Framework が保証し、最初に登録されたデバイスをプロセス中維持する。
-GraphicsDevice* sDevice_ = nullptr;
-bool sIsInitialized_ = false;
-constexpr float kMinFovY = 0.017453292f; // 1度
-constexpr float kMaxFovY = 3.12413936f;  // 179度
+constexpr float kMinFovY = Camera::kMinFovDegrees * MathConstants::kDegreesToRadians;
+constexpr float kMaxFovY = Camera::kMaxFovDegrees * MathConstants::kDegreesToRadians;
 
 float ClampFovY(float fovY) {
    if (!std::isfinite(fovY)) {
@@ -26,14 +24,7 @@ float ClampFovY(float fovY) {
 }
 }
 
-void Camera::InitializeGraphicsDevice(GraphicsDevice* device) {
-   if (sIsInitialized_) return;
-
-   sDevice_ = device;
-   sIsInitialized_ = true;
-}
-
-void Camera::Initialize(const Transform& transform, ProjectionType projectionType) {
+void Camera::Initialize(GraphicsDevice& device, const Transform& transform, ProjectionType projectionType) {
    // 未指定項目はウィンドウ解像度とエンジン既定値から構成し、どちらの投影方式でも即座に使用可能にする。
    transform_ = transform;
    fovY_ = kDefaultFovY;
@@ -45,8 +36,10 @@ void Camera::Initialize(const Transform& transform, ProjectionType projectionTyp
    projectionType_ = projectionType;
 
    // カメラ位置は毎フレーム更新するため、アップロードバッファを永続マップしたまま保持する。
-   cameraResource_ = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(CameraForGPU));
-   cameraResource_->Map(0, nullptr, reinterpret_cast<void**>(&cameraForGpuData_));
+   cameraResource_ = ResourceHelper::CreateBufferResource(device.GetDevice(), sizeof(GpuCameraData));
+   ResourceHelper::CheckGraphicsResult(
+      cameraResource_->Map(0, nullptr, reinterpret_cast<void**>(&gpuCameraData_)),
+      "Map camera constants", device.GetDevice());
 
    Update();
 }
@@ -110,7 +103,7 @@ void Camera::Update() {
    viewMatrix_ = viewMatrix;
    viewProjectionMatrix_ = viewMatrix * projectionMatrix;
 
-   SetCameraForGpuData();
+   UpdateGpuCameraData();
 }
 
 void Camera::ApplyState(const CameraState& state) {
@@ -143,7 +136,7 @@ void Camera::ApplyState(const CameraState& state) {
    if (state.hasViewMatrixOverride) {
       viewMatrix_ = state.viewMatrixOverride;
       viewProjectionMatrix_ = viewMatrix_ * GetProjectionMatrix();
-      SetCameraForGpuData();
+      UpdateGpuCameraData();
    }
 }
 
@@ -170,11 +163,11 @@ Matrix4x4 Camera::GetProjectionMatrix() const {
    }
 }
 
-void Camera::SetCameraForGpuData() {
-   if (cameraForGpuData_ == nullptr) return;
+void Camera::UpdateGpuCameraData() {
+   if (gpuCameraData_ == nullptr) return;
 
    // 行列は描画コマンド側で別途バインドし、この定数バッファにはライティング等が使う視点位置だけを置く。
-   cameraForGpuData_->worldPosition = transform_.translation;
+   gpuCameraData_->worldPosition = transform_.translation;
 }
 
 Vector3 Camera::GetForward() const {

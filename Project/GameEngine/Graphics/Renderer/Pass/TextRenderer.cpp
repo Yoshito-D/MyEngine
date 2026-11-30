@@ -3,7 +3,7 @@
 #include "GameEngine/Assets/Font/FontManager.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include <cmath>
 #include <limits>
 #include <unordered_map>
@@ -25,14 +25,15 @@ size_t GrowCapacity(size_t required, size_t minimum) {
 }
 }
 
-bool TextRenderer::Initialize(GraphicsDevice* device, const PSOManager* psoManager, FontManager* fontManager) {
-   if (!device || !psoManager || !fontManager) {
+bool TextRenderer::Initialize(
+   GraphicsDevice* device, const PipelineManager* pipelineManager, FontManager* fontManager) {
+   if (!device || !pipelineManager || !fontManager) {
       Logger::Error("[TextRenderer] Invalid initialization arguments.");
       return false;
    }
 
    device_ = device;
-   psoManager_ = psoManager;
+   pipelineManager_ = pipelineManager;
    fontManager_ = fontManager;
    viewportBuffer_ =
       ResourceHelper::CreateBufferResource(device_->GetDevice(), D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
@@ -222,11 +223,13 @@ bool TextRenderer::UploadBuffers() {
 
 void TextRenderer::DrawUIText(
    const TextDrawData& textData, const std::function<void(const std::string&, BlendMode)>& setPipelineFunc) {
-   if (!device_ || !psoManager_ || !setPipelineFunc || textData.indexCount == 0 || textData.atlasSrv.ptr == 0) return;
+   if (!device_ || !pipelineManager_ || !setPipelineFunc || textData.indexCount == 0 || textData.atlasSrv.ptr == 0) {
+      return;
+   }
 
    setPipelineFunc("Text", textData.blendMode);
-   const auto viewportSlot = psoManager_->ResolvePipelineRootParameter("Text", "viewport");
-   const auto atlasSlot = psoManager_->ResolvePipelineRootParameter("Text", "fontatlas");
+   const auto viewportSlot = pipelineManager_->ResolvePipelineRootParameter("Text", "viewport");
+   const auto atlasSlot = pipelineManager_->ResolvePipelineRootParameter("Text", "fontatlas");
 
    if (!viewportSlot || !atlasSlot) {
       Logger::Error("[TextRenderer] Failed to resolve Text root slots.");
@@ -251,7 +254,7 @@ void TextRenderer::Finalize() {
    vertexCapacity_ = 0;
    indexCapacity_ = 0;
    fontManager_ = nullptr;
-   psoManager_ = nullptr;
+   pipelineManager_ = nullptr;
    device_ = nullptr;
 }
 

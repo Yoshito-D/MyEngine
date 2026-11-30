@@ -158,7 +158,7 @@ public:
 #ifdef USE_IMGUI
 
    /// @brief UVスクロール・回転・スケールの設定を編集し、回転角はdegreeで表示する。
-   void DrawInspector() override;
+   void DrawInspector();
 #endif
 
 private:

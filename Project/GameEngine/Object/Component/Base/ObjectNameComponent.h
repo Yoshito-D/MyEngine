@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
@@ -9,7 +13,11 @@
 namespace GameEngine {
 
 /// @brief エディタ表示とシーン保存に使用するオブジェクト名を保持する
-class ObjectNameComponent final : public IObjectComponent {
+class ObjectNameComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シリアライズ時に使用するコンポーネント型名
    static constexpr const char* kTypeName = "ObjectNameComponent";

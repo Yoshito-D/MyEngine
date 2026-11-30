@@ -1,5 +1,6 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Math/Types/Vector2.h"
+#include <cmath>
 
 namespace GameEngine {
 
@@ -12,13 +13,13 @@ Vector2 Vector2::operator/(float scalar) const {
    return {x / scalar, y / scalar};
 }
 
-Vector2 Vector2::operator+=(const Vector2& other) {
+Vector2& Vector2::operator+=(const Vector2& other) {
    x += other.x;
    y += other.y;
    return *this;
 }
 
-Vector2 Vector2::operator*=(float scalar) {
+Vector2& Vector2::operator*=(float scalar) {
    x *= scalar;
    y *= scalar;
    return *this;

@@ -1,4 +1,4 @@
-#include "Line3d.hlsli"
+#include "Line3DTypes.hlsli"
 
 struct TransformationMatrix {
    float4x4 wVP;   ///< ワールド・ビュー・プロジェクション行列。

@@ -7,23 +7,9 @@
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 
 namespace GameEngine {
-namespace {
-GraphicsDevice* sDevice_ = nullptr;
-bool sIsInitialized_ = false;
-}
-
-void AreaLight::Initialize(GraphicsDevice* device) {
-   if (sIsInitialized_) return;
-
-   sDevice_ = device;
-   sIsInitialized_ = true;
-}
-
-void AreaLight::Create(const Vector3& position, const Vector3& normal, const Vector3& tangent, const Vector2& size,
+void AreaLight::Create(ID3D12Device& device, const Vector3& position, const Vector3& normal, const Vector3& tangent, const Vector2& size,
    const Vector3& color, float intensity) {
-   if (!sIsInitialized_) return;
-
-   areaLightResource_ = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(AreaLightData));
+   areaLightResource_ = ResourceHelper::CreateBufferResource(&device, sizeof(AreaLightData));
 
    areaLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&areaLightData_));
 

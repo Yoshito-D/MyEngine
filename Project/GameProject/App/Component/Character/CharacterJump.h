@@ -1,15 +1,24 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
-#include "GameEngine/Math/Types/Vector3.h"
+#include "GameProject/App/Component/Character/CharacterLanding.h"
+#include <optional>
 
 namespace App {
 
 /// @brief 重力Up方向へジャンプ初速を付与するコンポーネント
-class CharacterJump final : public GameEngine::IObjectComponent {
+class CharacterJump final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief コンポーネント種別名
    static constexpr const char* kTypeName = "CharacterJump";
@@ -20,7 +29,8 @@ public:
    const char* GetTypeName() const override { return kTypeName; }
 
    /// @brief 有効な地表に接地している場合、地表法線に沿ってジャンプする。
-   void Jump();
+   /// @return ジャンプが成立した踏み切り地点。成立しない場合は空。
+   std::optional<SurfaceContact> Jump();
 
 #ifdef USE_IMGUI
 

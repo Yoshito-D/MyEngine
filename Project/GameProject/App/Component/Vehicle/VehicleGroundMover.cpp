@@ -165,31 +165,31 @@ void VehicleGroundMover::ApplyVelocityToGravityBody(const Vector3& flatForward, 
 
 #ifdef USE_IMGUI
 void VehicleGroundMover::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    ImGui::Separator();
-   ImGui::DragFloat(Tr("自動速度 (m/s)", "Auto Speed (m/s)"), &autoSpeed, 0.1f, 0.0f, 100.0f);
+   ImGui::DragFloat(tr("自動速度 (m/s)", "Auto Speed (m/s)"), &autoSpeed, 0.1f, 0.0f, 100.0f);
    float steerSpeedDegrees = ImGuiHelper::RadiansToDegrees(steerSpeed);
 
-   if (ImGui::DragFloat(Tr("操舵角速度 (deg/s)", "Steer Speed (deg/s)"), &steerSpeedDegrees, 1.0f, 0.0f, 360.0f)) {
+   if (ImGui::DragFloat(tr("操舵角速度 (deg/s)", "Steer Speed (deg/s)"), &steerSpeedDegrees, 1.0f, 0.0f, 360.0f)) {
       steerSpeed = ImGuiHelper::DegreesToRadians(steerSpeedDegrees);
    }
 
-   ImGui::DragFloat(Tr("速度回復 (1/s)", "Speed Recovery (1/s)"), &speedRecovery, 0.1f, 0.1f, 20.0f);
-   ImGui::DragFloat(Tr("最大速度 (m/s)", "Max Speed (m/s)"), &maxSpeed, 0.1f, 0.0f, 200.0f);
+   ImGui::DragFloat(tr("速度回復 (1/s)", "Speed Recovery (1/s)"), &speedRecovery, 0.1f, 0.1f, 20.0f);
+   ImGui::DragFloat(tr("最大速度 (m/s)", "Max Speed (m/s)"), &maxSpeed, 0.1f, 0.0f, 200.0f);
    ImGui::Spacing();
 
-   if (ImGui::Button(Tr("速度リセット", "Reset Speed"))) {
+   if (ImGui::Button(tr("速度リセット", "Reset Speed"))) {
       currentSpeed_ = 0.0f;
    }
 
    ImGui::Spacing();
-   ImGui::Text("%s: %.2f", Tr("現在速度", "Current Speed"), currentSpeed_);
+   ImGui::Text("%s: %.2f", tr("現在速度", "Current Speed"), currentSpeed_);
    ImGui::Text(
-      "%s: (%.2f, %.2f, %.2f)", Tr("水平前方向", "Flat Forward"), flatForward_.x, flatForward_.y, flatForward_.z);
+      "%s: (%.2f, %.2f, %.2f)", tr("水平前方向", "Flat Forward"), flatForward_.x, flatForward_.y, flatForward_.z);
    Configure(DescribeSettings());
 }
 #endif

@@ -1,11 +1,13 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Assets/AssetManager.h"
+#include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Object/Component/Rendering/MaterialComponent.h"
 #include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Graphics/Resources/Texture.h"
 #include "GameEngine/Object/Object.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Object/Component/Rendering/MeshComponent.h"
 #include <cmath>
 
@@ -45,7 +47,10 @@ constexpr float kEnvironmentCoefficientDragSpeed = 0.01f;
 const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
    GameEngine::MaterialComponent::kTypeName,
    [](GameEngine::Object& o) -> GameEngine::IObjectComponent* {
-      return o.AddComponent<GameEngine::MaterialComponent>();
+      if (auto* world = o.GetWorld()) {
+         return o.AddComponent<GameEngine::MaterialComponent>(world->GetAssets(), world->GetPipelines());
+      }
+      return nullptr;
    },
    GameEngine::MaterialComponent::kDisplayName, GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite);
 
@@ -226,18 +231,9 @@ void DeserializeMaterialProperties(GameEngine::Material* material, const nlohman
 
 namespace GameEngine {
 
-const PSOManager* MaterialComponent::pipelineManager_ = nullptr;
-MaterialComponent::MaterialResolver MaterialComponent::resolver_ = nullptr;
-MaterialComponent::MaterialCreator MaterialComponent::creator_ = nullptr;
-MaterialComponent::MaterialNamesProvider MaterialComponent::namesProvider_ = nullptr;
-MaterialComponent::TextureResolver MaterialComponent::textureResolver_ = nullptr;
-MaterialComponent::EnvironmentTextureResolver MaterialComponent::environmentTextureResolver_ = nullptr;
-
-// Resolver群はAssetManagerへの依存を注入する境界である。ComponentをEditor/Runtimeの
-// どちらでも同じ形式のまま使い、所有権を持たないMaterial/Textureを名前から再解決する。
-
-void MaterialComponent::SetPipelineManager(const PSOManager* manager) {
-   pipelineManager_ = manager;
+MaterialComponent::MaterialComponent(AssetManager& assets, const PipelineManager& pipelines)
+   : pipelineManager_(&pipelines), sharedMaterialAssets_(*assets.GetMaterialManager()),
+     textureAssets_(*assets.GetTextureManager()) {
 }
 
 const Material* MaterialComponent::GetMaterial(size_t slot) const {
@@ -284,7 +280,7 @@ Material* MaterialComponent::EditMaterial(size_t slot) {
    sharedMaterials_.resize(materials.size());
    materialNames_[slot] = sourceName;
    sharedMaterials_[slot] = shared;
-   overrides_[slot] = source ? source->Clone() : std::make_unique<Material>();
+   overrides_[slot] = source ? source->Clone() : sharedMaterialAssets_.CreateInstance();
 
    if (!source) {
       overrides_[slot]->Create();
@@ -351,42 +347,13 @@ bool MaterialComponent::SetParameter(const std::string& name, const std::vector<
    return false;
 }
 
-void MaterialComponent::SetMaterialResolver(MaterialResolver resolver) {
-   resolver_ = std::move(resolver);
-}
-
-void MaterialComponent::SetMaterialCreator(MaterialCreator creator) {
-   creator_ = std::move(creator);
-}
-
-void MaterialComponent::SetMaterialNamesProvider(MaterialNamesProvider provider) {
-   namesProvider_ = std::move(provider);
-}
-
-void MaterialComponent::SetTextureResolver(TextureResolver resolver) {
-   textureResolver_ = std::move(resolver);
-}
-
-void MaterialComponent::SetEnvironmentTextureResolver(EnvironmentTextureResolver resolver) {
-   environmentTextureResolver_ = std::move(resolver);
-}
-
 Material* MaterialComponent::EnsureMaterial(
    const std::string& name, uint32_t color, int32_t lightingMode, const Matrix4x4& uvTransform) {
    if (name.empty()) {
       return nullptr;
    }
 
-   // 共有アセットを先に検索し、存在しないシーン固有名だけを生成して重複Materialを避ける。
-   Material* material = nullptr;
-
-   if (resolver_) {
-      material = resolver_(name);
-   }
-
-   if (!material && creator_) {
-      material = creator_(name, color, lightingMode, uvTransform);
-   }
+   auto* material = sharedMaterialAssets_.CreateMaterial(name, color, lightingMode, uvTransform);
 
    if (material) {
       AssignMaterial(material, name);
@@ -406,11 +373,11 @@ void MaterialComponent::AssignMaterial(Material* material, const std::string& ma
    // 呼び出し元が名前を持たない旧APIの場合だけ、Provider一覧を逆引きして保存可能な名前を補う。
    std::string resolvedName = materialName;
 
-   if (resolvedName.empty() && namesProvider_ && resolver_) {
-      const auto names = namesProvider_();
+   if (resolvedName.empty()) {
+      const auto names = sharedMaterialAssets_.GetMaterialNames();
 
       for (const auto& name : names) {
-         if (auto* candidate = resolver_(name); candidate == material) {
+         if (auto* candidate = sharedMaterialAssets_.GetMaterial(name); candidate == material) {
             resolvedName = name;
             break;
          }
@@ -426,11 +393,11 @@ void MaterialComponent::AppendMaterial(Material* material, const std::string& ma
 
    std::string resolvedName = materialName;
 
-   if (resolvedName.empty() && namesProvider_ && resolver_) {
-      const auto names = namesProvider_();
+   if (resolvedName.empty()) {
+      const auto names = sharedMaterialAssets_.GetMaterialNames();
 
       for (const auto& name : names) {
-         if (auto* candidate = resolver_(name); candidate == material) {
+         if (auto* candidate = sharedMaterialAssets_.GetMaterial(name); candidate == material) {
             resolvedName = name;
             break;
          }
@@ -465,10 +432,6 @@ void MaterialComponent::SyncMaterialNamesSize() {
 }
 
 Texture* MaterialComponent::GetTexture(size_t index) const {
-   if (!textureResolver_) {
-      return nullptr;
-   }
-
    if (index >= textureNames_.size()) {
       return nullptr;
    }
@@ -479,7 +442,7 @@ Texture* MaterialComponent::GetTexture(size_t index) const {
       return nullptr;
    }
 
-   return textureResolver_(name);
+   return textureAssets_.GetTexture(name);
 }
 
 const std::string& MaterialComponent::GetTextureName(size_t index) const {
@@ -496,8 +459,8 @@ void MaterialComponent::SetTextureName(size_t slot, const std::string& name) {
    if (slot >= kMaxMaterialSlots) return;
 
    // 通常Texture2DスロットへCubemapを入れるとShaderのView次元と一致しないため、割り当てを拒否する。
-   if (!name.empty() && textureResolver_) {
-      if (Texture* texture = textureResolver_(name); texture && texture->GetMetadata().IsCubemap()) return;
+   if (!name.empty()) {
+      if (Texture* texture = textureAssets_.GetTexture(name); texture && texture->GetMetadata().IsCubemap()) return;
    }
 
    if (textureNames_.size() <= slot) {
@@ -587,16 +550,13 @@ void MaterialComponent::ReadParameters(const nlohmann::json& data, [[maybe_unuse
 
    overrides_.clear();
    sharedMaterials_.clear();
-   auto resolveMaterial = [&previousMaterials](const std::string& name, size_t slot) -> Material* {
+   auto resolveMaterial = [this, &previousMaterials](const std::string& name, size_t slot) -> Material* {
       Material* material = nullptr;
 
-      if (!name.empty() && resolver_) {
-         material = resolver_(name);
-      }
-
-      if (!material && !name.empty() && creator_) {
+      if (!name.empty()) {
          // シーン固有マテリアルは保存済みの名前から再生成する。
-         material = creator_(name, Material::kDefaultColor, Material::LightingMode::HALFLAMBERT, MakeIdentity4x4());
+         material = sharedMaterialAssets_.CreateMaterial(
+            name, Material::kDefaultColor, Material::LightingMode::HALFLAMBERT, MakeIdentity4x4());
       }
 
       if (!material && slot < previousMaterials.size()) {
@@ -656,7 +616,7 @@ catch (const std::exception& error) {
 
 #ifdef USE_IMGUI
 void MaterialComponent::DrawInspector() {
-   auto Tr = [](const char* japanese, const char* english) { return ImGuiHelper::Localize({japanese, english}); };
+   auto tr = [](const char* japanese, const char* english) { return ImGuiHelper::Localize({japanese, english}); };
 
    // 外部コードからMaterial配列だけ更新された場合も、UIを描く前に平行配列を整える。
    SyncMaterialNamesSize();
@@ -676,7 +636,7 @@ void MaterialComponent::DrawInspector() {
    inspectorSlot_ = std::min(inspectorSlot_, slotCount - 1);
    const std::string slotLabel = std::to_string(inspectorSlot_);
 
-   if (ImGui::BeginCombo(Tr("マテリアルスロット", "Material Slot"), slotLabel.c_str())) {
+   if (ImGui::BeginCombo(tr("マテリアルスロット", "Material Slot"), slotLabel.c_str())) {
       for (size_t slot = 0; slot < slotCount; ++slot) {
          const std::string label = std::to_string(slot);
 
@@ -690,68 +650,20 @@ void MaterialComponent::DrawInspector() {
    }
 
    if (!GetMaterial(inspectorSlot_) || !GetMaterial(inspectorSlot_)->GetMaterialData()) {
-      ImGui::Text("%s", Tr("マテリアルなし", "No material"));
+      ImGui::Text("%s", tr("マテリアルなし", "No material"));
 
-      if (namesProvider_ && resolver_) {
-         const auto names = namesProvider_();
-
-         if (!names.empty()) {
-            static std::int32_t selectedIndex = 0;
-            selectedIndex = std::clamp(selectedIndex, 0, static_cast<std::int32_t>(names.size() - 1));
-
-            if (ImGui::BeginCombo(Tr("マテリアルアセット", "Material Asset"), names[selectedIndex].c_str())) {
-               for (size_t i = 0; i < names.size(); ++i) {
-                  const bool selected = static_cast<std::int32_t>(i) == selectedIndex;
-
-                  if (ImGui::Selectable(names[i].c_str(), selected)) {
-                     selectedIndex = static_cast<std::int32_t>(i);
-                  }
-
-                  if (selected) {
-                     ImGui::SetItemDefaultFocus();
-                  }
-               }
-
-               ImGui::EndCombo();
-            }
-
-            if (ImGui::Button(Tr("マテリアルアセットを割り当て", "Assign Material Asset"))) {
-               if (auto* selectedMaterial = resolver_(names[selectedIndex])) {
-                  SetSharedMaterial(inspectorSlot_, selectedMaterial, names[selectedIndex]);
-               }
-            }
-         }
-      }
-
-      return;
-   }
-
-   if (namesProvider_ && resolver_) {
-      const auto names = namesProvider_();
+      const auto names = sharedMaterialAssets_.GetMaterialNames();
 
       if (!names.empty()) {
-         std::int32_t selectedIndex = 0;
-         const std::string currentName =
-            materialNames_.empty() ? std::string()
-                                   : materialNames_[inspectorSlot_ < materialNames_.size() ? inspectorSlot_ : 0];
+         static std::int32_t selectedIndex = 0;
+         selectedIndex = std::clamp(selectedIndex, 0, static_cast<std::int32_t>(names.size() - 1));
 
-         for (size_t i = 0; i < names.size(); ++i) {
-            if (names[i] == currentName) {
-               selectedIndex = static_cast<std::int32_t>(i);
-               break;
-            }
-         }
-
-         const char* preview = currentName.empty() ? Tr("<デフォルト>", "<default>") : currentName.c_str();
-
-         if (ImGui::BeginCombo(Tr("マテリアルアセット", "Material Asset"), preview)) {
+         if (ImGui::BeginCombo(tr("マテリアルアセット", "Material Asset"), names[selectedIndex].c_str())) {
             for (size_t i = 0; i < names.size(); ++i) {
                const bool selected = static_cast<std::int32_t>(i) == selectedIndex;
 
                if (ImGui::Selectable(names[i].c_str(), selected)) {
-                  if (auto* selectedMaterial = resolver_(names[i])) {
-                     SetSharedMaterial(inspectorSlot_, selectedMaterial, names[i]);
-                  }
+                  selectedIndex = static_cast<std::int32_t>(i);
                }
 
                if (selected) {
@@ -761,23 +673,67 @@ void MaterialComponent::DrawInspector() {
 
             ImGui::EndCombo();
          }
+
+         if (ImGui::Button(tr("マテリアルアセットを割り当て", "Assign Material Asset"))) {
+            if (auto* selectedMaterial = sharedMaterialAssets_.GetMaterial(names[selectedIndex])) {
+               SetSharedMaterial(inspectorSlot_, selectedMaterial, names[selectedIndex]);
+            }
+         }
+      }
+
+      return;
+   }
+
+   const auto names = sharedMaterialAssets_.GetMaterialNames();
+
+   if (!names.empty()) {
+      std::int32_t selectedIndex = 0;
+      const std::string currentName =
+         materialNames_.empty() ? std::string()
+                                : materialNames_[inspectorSlot_ < materialNames_.size() ? inspectorSlot_ : 0];
+
+      for (size_t i = 0; i < names.size(); ++i) {
+         if (names[i] == currentName) {
+            selectedIndex = static_cast<std::int32_t>(i);
+            break;
+         }
+      }
+
+      const char* preview = currentName.empty() ? tr("<デフォルト>", "<default>") : currentName.c_str();
+
+      if (ImGui::BeginCombo(tr("マテリアルアセット", "Material Asset"), preview)) {
+         for (size_t i = 0; i < names.size(); ++i) {
+            const bool selected = static_cast<std::int32_t>(i) == selectedIndex;
+
+            if (ImGui::Selectable(names[i].c_str(), selected)) {
+               if (auto* selectedMaterial = sharedMaterialAssets_.GetMaterial(names[i])) {
+                  SetSharedMaterial(inspectorSlot_, selectedMaterial, names[i]);
+               }
+            }
+
+            if (selected) {
+               ImGui::SetItemDefaultFocus();
+            }
+         }
+
+         ImGui::EndCombo();
       }
    }
 
    ImGui::TextUnformatted(
-      IsOverridden(inspectorSlot_) ? Tr("個別設定", "Local override") : Tr("共有設定を参照", "Shared material"));
+      IsOverridden(inspectorSlot_) ? tr("個別設定", "Local override") : tr("共有設定を参照", "Shared material"));
 
    if (IsOverridden(inspectorSlot_)) {
-      if (ImGui::Button(Tr("共有設定へ戻す", "Reset to shared"))) {
+      if (ImGui::Button(tr("共有設定へ戻す", "Reset to shared"))) {
          ResetOverride(inspectorSlot_);
       }
    } else {
-      if (ImGui::Button(Tr("このオブジェクトだけ編集", "Make local override"))) {
+      if (ImGui::Button(tr("このオブジェクトだけ編集", "Make local override"))) {
          EditMaterial(inspectorSlot_);
       }
 
       ImGui::Checkbox(
-         Tr("共有マテリアルを編集（全参照に反映）", "Edit shared material (all references)"), &editShared_);
+         tr("共有マテリアルを編集（全参照に反映）", "Edit shared material (all references)"), &editShared_);
    }
 
    auto* material =
@@ -790,7 +746,7 @@ void MaterialComponent::DrawInspector() {
    auto* data = material->GetMaterialData();
 
    // 候補情報はProjectと同じレジストリから取得し、選択時だけ用途別のTexture次元を検証する。
-   ImGui::SeparatorText(Tr("テクスチャ", "Textures"));
+   ImGui::SeparatorText(tr("テクスチャ", "Textures"));
    const auto acceptsTexture2D = [](const EditorAssetEntry& entry) {
       const auto* info = EngineContext::FindTextureInfo(entry.displayName);
       return info && !info->isCubemap;
@@ -799,7 +755,7 @@ void MaterialComponent::DrawInspector() {
    for (size_t slot = 0; slot < slotCount; ++slot) {
       ImGui::PushID(static_cast<std::int32_t>(slot));
       std::string nextTextureId = GetTextureName(slot);
-      const std::string label = std::string(Tr("スロット", "Slot")) + " " + std::to_string(slot);
+      const std::string label = std::string(tr("スロット", "Slot")) + " " + std::to_string(slot);
 
       if (EditorUI::AssetReference(label.c_str(), nextTextureId, EditorAssetType::Texture, acceptsTexture2D)) {
          SetTextureName(slot, nextTextureId);
@@ -813,7 +769,7 @@ void MaterialComponent::DrawInspector() {
 
          if (width > 0.0f && height > 0.0f && maxSize > 0.0f) {
             const float scale = maxSize / std::max(width, height);
-            ImGui::Image(ImTextureRef(texture->GetTextureSrvHandleGPU().ptr), ImVec2(width * scale, height * scale));
+            ImGui::Image(ImTextureRef(texture->GetTextureSrvHandleGpu().ptr), ImVec2(width * scale, height * scale));
             ImGui::TextDisabled("%ux%u", texture->GetWidth(), texture->GetHeight());
          }
       }
@@ -821,22 +777,22 @@ void MaterialComponent::DrawInspector() {
       ImGui::PopID();
    }
 
-   ImGui::SeparatorText(Tr("テクスチャ矩形", "Texture Rect"));
-   ImGui::DragFloat2(Tr("左上", "Left Top"), &textureLeftTop_.x, kTextureRectDragSpeed, 0.0f, kMaxTextureCoordinate);
-   ImGui::DragFloat2(Tr("サイズ", "Size"), &textureSize_.x, kTextureRectDragSpeed, 0.0f, kMaxTextureCoordinate);
+   ImGui::SeparatorText(tr("テクスチャ矩形", "Texture Rect"));
+   ImGui::DragFloat2(tr("左上", "Left Top"), &textureLeftTop_.x, kTextureRectDragSpeed, 0.0f, kMaxTextureCoordinate);
+   ImGui::DragFloat2(tr("サイズ", "Size"), &textureSize_.x, kTextureRectDragSpeed, 0.0f, kMaxTextureCoordinate);
 
    ImGui::BeginDisabled(!IsOverridden(inspectorSlot_) && !editShared_);
    Vector4 color = data->color;
 
-   if (ImGui::ColorEdit4(Tr("色", "Color"), &color.x)) {
+   if (ImGui::ColorEdit4(tr("色", "Color"), &color.x)) {
       material->SetColor(color);
    }
 
-   const char* lightingModeLabels[] = {Tr("なし", "None"), "Lambert", "HalfLambert", "Phong", "BlinnPhong"};
+   const char* lightingModeLabels[] = {tr("なし", "None"), "Lambert", "HalfLambert", "Phong", "BlinnPhong"};
    std::int32_t lightingMode = std::clamp(data->lightingMode, static_cast<std::int32_t>(Material::LightingMode::NONE),
       static_cast<std::int32_t>(Material::LightingMode::BLINNPHONG));
 
-   if (ImGui::BeginCombo(Tr("ライティングモード", "Lighting Mode"), lightingModeLabels[lightingMode])) {
+   if (ImGui::BeginCombo(tr("ライティングモード", "Lighting Mode"), lightingModeLabels[lightingMode])) {
       for (std::int32_t i = static_cast<std::int32_t>(Material::LightingMode::NONE);
          i <= static_cast<std::int32_t>(Material::LightingMode::BLINNPHONG); ++i) {
          const bool selected = (i == lightingMode);
@@ -855,58 +811,58 @@ void MaterialComponent::DrawInspector() {
 
    float shininess = data->shininess;
 
-   if (ImGui::DragFloat(Tr("光沢", "Shininess"), &shininess, kShininessDragSpeed, 0.0f, kMaxShininess)) {
+   if (ImGui::DragFloat(tr("光沢", "Shininess"), &shininess, kShininessDragSpeed, 0.0f, kMaxShininess)) {
       material->SetShininess(shininess);
    }
 
-   ImGui::SeparatorText(Tr("補助光", "Supplemental Lighting"));
+   ImGui::SeparatorText(tr("補助光", "Supplemental Lighting"));
 
    Vector4 rimLightColor = data->rimLightColor;
 
-   if (ImGui::ColorEdit3(Tr("リムライト色", "Rim Light Color"), &rimLightColor.x)) {
+   if (ImGui::ColorEdit3(tr("リムライト色", "Rim Light Color"), &rimLightColor.x)) {
       material->SetRimLightColor(rimLightColor);
    }
 
    float rimLightIntensity = data->rimLightIntensity;
 
-   if (ImGui::DragFloat(Tr("リムライト強度", "Rim Light Intensity"), &rimLightIntensity, kLightIntensityDragSpeed, 0.0f,
+   if (ImGui::DragFloat(tr("リムライト強度", "Rim Light Intensity"), &rimLightIntensity, kLightIntensityDragSpeed, 0.0f,
           kMaxLightIntensity)) {
       material->SetRimLightIntensity(rimLightIntensity);
    }
 
    float rimLightPower = data->rimLightPower;
 
-   if (ImGui::DragFloat(Tr("リムライト減衰", "Rim Light Power"), &rimLightPower, kRimLightPowerDragSpeed,
+   if (ImGui::DragFloat(tr("リムライト減衰", "Rim Light Power"), &rimLightPower, kRimLightPowerDragSpeed,
           Material::kMinRimLightPower, kMaxRimLightPower)) {
       material->SetRimLightPower(rimLightPower);
    }
 
    Vector4 fillLightColor = data->fillLightColor;
 
-   if (ImGui::ColorEdit3(Tr("フィルライト色", "Fill Light Color"), &fillLightColor.x)) {
+   if (ImGui::ColorEdit3(tr("フィルライト色", "Fill Light Color"), &fillLightColor.x)) {
       material->SetFillLightColor(fillLightColor);
    }
 
    float fillLightIntensity = data->fillLightIntensity;
 
-   if (ImGui::DragFloat(Tr("フィルライト強度", "Fill Light Intensity"), &fillLightIntensity, kLightIntensityDragSpeed,
+   if (ImGui::DragFloat(tr("フィルライト強度", "Fill Light Intensity"), &fillLightIntensity, kLightIntensityDragSpeed,
           0.0f, kMaxLightIntensity)) {
       material->SetFillLightIntensity(fillLightIntensity);
    }
 
    // ブレンドモード
    {
-      const char* blendModeLabels[] = {Tr("なし", "None"), Tr("通常", "Normal"), Tr("加算", "Add"),
-         Tr("減算", "Subtract"), Tr("乗算", "Multiply"), Tr("スクリーン", "Screen")};
+      const char* blendModeLabels[] = {tr("なし", "None"), tr("通常", "Normal"), tr("加算", "Add"),
+         tr("減算", "Subtract"), tr("乗算", "Multiply"), tr("スクリーン", "Screen")};
       const auto currentBlend = material->GetBlendMode();
       std::int32_t blendIndex =
          currentBlend.has_value() ? static_cast<std::int32_t>(currentBlend.value()) : kInheritedBlendMode;
       const char* blendPreview = (blendIndex >= 0 && blendIndex < static_cast<std::int32_t>(BlendMode::kCount))
                                     ? blendModeLabels[blendIndex]
-                                    : Tr("<デフォルト>", "<default>");
+                                    : tr("<デフォルト>", "<default>");
 
-      if (ImGui::BeginCombo(Tr("ブレンドモード", "Blend Mode"), blendPreview)) {
-         if (ImGui::Selectable(Tr("<デフォルト>", "<default>"), blendIndex < 0)) {
+      if (ImGui::BeginCombo(tr("ブレンドモード", "Blend Mode"), blendPreview)) {
+         if (ImGui::Selectable(tr("<デフォルト>", "<default>"), blendIndex < 0)) {
             material->SetBlendMode(std::nullopt);
          }
 
@@ -930,7 +886,7 @@ void MaterialComponent::DrawInspector() {
    if (pipelineManager_ && HasOwner() && GetOwner().GetComponent<MeshComponent>()) {
       const std::string name = material->GetPipelineName().empty() ? "Object3D" : material->GetPipelineName();
 
-      if (ImGui::BeginCombo(Tr("シェーダー / パイプライン", "Shader / Pipeline"), name.c_str())) {
+      if (ImGui::BeginCombo(tr("シェーダー / パイプライン", "Shader / Pipeline"), name.c_str())) {
          for (const auto& candidate : pipelineManager_->GetModelPipelineNames()) {
             if (ImGui::Selectable(candidate.c_str(), candidate == name)) {
                material->SetPipelineName(candidate);
@@ -943,12 +899,12 @@ void MaterialComponent::DrawInspector() {
       const auto* definition = pipelineManager_->GetModelPipeline(material->GetPipelineName());
 
       if (!definition) {
-         ImGui::TextWrapped("%s", Tr("利用できない設定です。描画時にエラーになります。",
+         ImGui::TextWrapped("%s", tr("利用できない設定です。描画時にエラーになります。",
                                      "Unavailable setting. Drawing will report an error."));
       }
 
       if (definition && !definition->parameters.empty()) {
-         ImGui::SeparatorText(Tr("固有パラメーター", "Shader Parameters"));
+         ImGui::SeparatorText(tr("固有パラメーター", "Shader Parameters"));
 
          for (const auto& field : definition->parameters) {
             auto value = field.defaultValue;
@@ -971,7 +927,7 @@ void MaterialComponent::DrawInspector() {
             }
          }
 
-         if (ImGui::Button(Tr("パラメーターを既定値へ", "Reset parameters"))) {
+         if (ImGui::Button(tr("パラメーターを既定値へ", "Reset parameters"))) {
             material->ClearParameters();
          }
       }
@@ -980,7 +936,7 @@ void MaterialComponent::DrawInspector() {
       char buf[kPipelineNameBufferSize] = {};
       material->GetPipelineName().copy(buf, sizeof(buf) - 1);
 
-      if (ImGui::InputText(Tr("パイプライン名", "Pipeline Name"), buf, sizeof(buf))) {
+      if (ImGui::InputText(tr("パイプライン名", "Pipeline Name"), buf, sizeof(buf))) {
          material->SetPipelineName(buf);
       }
    }
@@ -992,21 +948,21 @@ void MaterialComponent::DrawInspector() {
 
    // Scale/Rotation/Translationを個別に編集し、いずれかが変わったフレームだけ行列を再合成する。
    bool changed = false;
-   changed |= ImGui::DragFloat2(Tr("UVスケール", "UV Scale"), &uvScale.x, kUvScaleDragSpeed);
+   changed |= ImGui::DragFloat2(tr("UVスケール", "UV Scale"), &uvScale.x, kUvScaleDragSpeed);
 
-   if (ImGui::DragFloat(Tr("UV回転 (deg)", "UV Rotation (deg)"), &uvRotationDegrees, kUvRotationDragSpeedDegrees)) {
+   if (ImGui::DragFloat(tr("UV回転 (deg)", "UV Rotation (deg)"), &uvRotationDegrees, kUvRotationDragSpeedDegrees)) {
       uvRotation = ImGuiHelper::DegreesToRadians(uvRotationDegrees);
       changed = true;
    }
 
-   changed |= ImGui::DragFloat2(Tr("UV移動", "UV Translation"), &uvTranslation.x, kUvTranslationDragSpeed);
+   changed |= ImGui::DragFloat2(tr("UV移動", "UV Translation"), &uvTranslation.x, kUvTranslationDragSpeed);
 
    if (changed) {
       material->SetUVTransform(uvScale, uvRotation, uvTranslation);
    }
 
    ImGui::Spacing();
-   ImGui::SeparatorText(Tr("環境テクスチャ", "Environment Texture"));
+   ImGui::SeparatorText(tr("環境テクスチャ", "Environment Texture"));
 
    const auto acceptsCubemap = [](const EditorAssetEntry& entry) {
       const auto* info = EngineContext::FindTextureInfo(entry.displayName);
@@ -1015,12 +971,12 @@ void MaterialComponent::DrawInspector() {
    std::string nextEnvironmentId = environmentTextureName_;
 
    if (EditorUI::AssetReference(
-          Tr("キューブマップ", "Cubemap"), nextEnvironmentId, EditorAssetType::Texture, acceptsCubemap)) {
+          tr("キューブマップ", "Cubemap"), nextEnvironmentId, EditorAssetType::Texture, acceptsCubemap)) {
       environmentTextureName_ = nextEnvironmentId;
    }
 
-   if (!environmentTextureName_.empty() && environmentTextureResolver_) {
-      if (Texture* texture = environmentTextureResolver_(environmentTextureName_)) {
+   if (!environmentTextureName_.empty()) {
+      if (Texture* texture = textureAssets_.GetTexture(environmentTextureName_)) {
          ImGui::TextDisabled(
             "%ux%u  mips:%zu", texture->GetWidth(), texture->GetHeight(), texture->GetMetadata().mipLevels);
       }
@@ -1028,7 +984,7 @@ void MaterialComponent::DrawInspector() {
 
    float environmentCoefficient = data->environmentCoefficient;
 
-   if (ImGui::DragFloat(Tr("環境反射係数", "Environment Coefficient"), &environmentCoefficient,
+   if (ImGui::DragFloat(tr("環境反射係数", "Environment Coefficient"), &environmentCoefficient,
           kEnvironmentCoefficientDragSpeed, 0.0f, 1.0f)) {
       material->SetEnvironmentTextureStrength(environmentCoefficient);
    }

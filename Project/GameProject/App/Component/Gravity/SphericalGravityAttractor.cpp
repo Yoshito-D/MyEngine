@@ -57,7 +57,7 @@ GameEngine::Vector3 SphericalGravityAttractor::GetUpVectorFor(const GameEngine::
 #ifdef USE_IMGUI
 void SphericalGravityAttractor::DrawInspector() {
 
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) return;
@@ -69,16 +69,16 @@ void SphericalGravityAttractor::DrawInspector() {
       GetCenter(), influenceRadius > 0.0f ? influenceRadius : 1.0f, GameEngine::Vector4{0.1f, 0.5f, 1.0f, 1.0f}, false);
 
    // 影響半径を調整（0以下は無限範囲）
-   ImGui::DragFloat(Tr("影響半径", "Influence Radius"), &influenceRadius, 0.5f, 0.0f, 500.0f);
+   ImGui::DragFloat(tr("影響半径", "Influence Radius"), &influenceRadius, 0.5f, 0.0f, 500.0f);
 
    if (influenceRadius <= 0.0f) {
       ImGui::SameLine();
-      ImGui::TextDisabled("%s", Tr("(無限)", "(Infinite)"));
+      ImGui::TextDisabled("%s", tr("(無限)", "(Infinite)"));
    }
 
    // 現在の中心座標を表示
    const auto pos = GetCenter();
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", Tr("中心", "Center"), pos.x, pos.y, pos.z);
+   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("中心", "Center"), pos.x, pos.y, pos.z);
 
    Configure(DescribeSettings());
 }

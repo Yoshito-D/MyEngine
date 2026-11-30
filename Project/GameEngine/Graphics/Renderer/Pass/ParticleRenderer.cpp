@@ -1,7 +1,7 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Graphics/Renderer/Pass/ParticleRenderer.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Effects/Particles/ParticleSystem.h"
 #include "GameEngine/Graphics/Resources/Texture.h"
 #include "GameEngine/Graphics/Resources/Mesh.h"
@@ -9,9 +9,9 @@
 
 namespace GameEngine {
 
-void ParticleRenderer::Initialize(GraphicsDevice* device, const PSOManager* psoManager) {
+void ParticleRenderer::Initialize(GraphicsDevice* device, const PipelineManager* pipelineManager) {
    device_ = device;
-   psoManager_ = psoManager;
+   pipelineManager_ = pipelineManager;
 }
 
 void ParticleRenderer::DrawParticle(const ParticleDrawData& particleData,
@@ -26,7 +26,7 @@ void ParticleRenderer::DrawParticle(const ParticleDrawData& particleData,
    }
 
    // リボンも初回のGPUシミュレーション結果から履歴を作るため、描画数判定より先にComputeを実行する。
-   particleSystem->DispatchGpuSimulation(psoManager_);
+   particleSystem->DispatchGpuSimulation(pipelineManager_);
 
    // Compute PSOを設定するとRendererのグラフィックスPSOキャッシュと実コマンドリストが乖離する。
    // 後続のSetPipelineが必ずグラフィックスPSOを再設定できるよう、外部変更を明示的に通知する。
@@ -54,12 +54,13 @@ void ParticleRenderer::DrawParticle(const ParticleDrawData& particleData,
    auto* cmdList = device_->GetCommandList();
 
    auto resolveSlot = [this](const char* semantic) -> std::optional<UINT> {
-      if (!psoManager_) {
-         Logger::Error("[ParticleRenderer] PSOManager is null while resolving root slot: " + std::string(semantic));
+      if (!pipelineManager_) {
+         Logger::Error(
+            "[ParticleRenderer] PipelineManager is null while resolving root slot: " + std::string(semantic));
          return std::nullopt;
       }
 
-      auto resolved = psoManager_->ResolvePipelineRootParameter("Particle", semantic);
+      auto resolved = pipelineManager_->ResolvePipelineRootParameter("Particle", semantic);
 
       if (!resolved.has_value()) {
          Logger::Error(
@@ -106,11 +107,11 @@ void ParticleRenderer::DrawParticle(const ParticleDrawData& particleData,
       // トレイルは本体を置き換えず、先に独立した履歴メッシュとして描画する。
       if (hasRibbon) {
          if (Texture* ribbonTexture = particleSystem->GetRibbonTexture()) {
-            cmdList->SetGraphicsRootDescriptorTable(textureSlot.value(), ribbonTexture->GetTextureSrvHandleGPU());
+            cmdList->SetGraphicsRootDescriptorTable(textureSlot.value(), ribbonTexture->GetTextureSrvHandleGpu());
          }
 
          cmdList->SetGraphicsRootDescriptorTable(
-            instancingSlot.value(), particleSystem->GetRibbonInstancingSrvHandleGPU());
+            instancingSlot.value(), particleSystem->GetRibbonInstancingSrvHandleGpu());
          const auto& vertexBufferView = particleSystem->GetRibbonVertexBufferView();
          const auto& indexBufferView = particleSystem->GetRibbonIndexBufferView();
          cmdList->IASetVertexBuffers(0, 1, &vertexBufferView);
@@ -123,10 +124,10 @@ void ParticleRenderer::DrawParticle(const ParticleDrawData& particleData,
 
       // 本体は常にGPUシミュレーション出力を使い、トレイルの有無とは独立して描画する。
       if (Texture* texture = particleSystem->GetTexture()) {
-         cmdList->SetGraphicsRootDescriptorTable(textureSlot.value(), texture->GetTextureSrvHandleGPU());
+         cmdList->SetGraphicsRootDescriptorTable(textureSlot.value(), texture->GetTextureSrvHandleGpu());
       }
 
-      cmdList->SetGraphicsRootDescriptorTable(instancingSlot.value(), particleSystem->GetInstancingSrvHandleGPU());
+      cmdList->SetGraphicsRootDescriptorTable(instancingSlot.value(), particleSystem->GetInstancingSrvHandleGpu());
 
       // メッシュ設定（Billboard用Quad または Model）
       const ModelAsset* modelAsset = particleSystem->GetModelAsset();

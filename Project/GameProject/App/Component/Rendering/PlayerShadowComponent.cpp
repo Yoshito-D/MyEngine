@@ -92,6 +92,13 @@ void PlayerShadowComponent::PrepareDraw(const GameEngine::SceneDrawContext& cont
       return;
    }
 
-   GameEngine::EngineContext::SetPlayerShadowFrameData(data);
+   auto* pass = dynamic_cast<GameEngine::PlayerShadowPass*>(
+      context.renderer.FindPass(GameEngine::PlayerShadowPass::kName));
+
+   if (!pass) {
+      Logger::Fail("PlayerShadowComponent requires a registered player shadow pass", Logger::LogChannel::Game);
+   }
+
+   pass->SetFrameData(data);
 }
 } // namespace App

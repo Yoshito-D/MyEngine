@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
@@ -11,7 +15,11 @@ namespace GameEngine {
 class Camera;
 
 /// @brief 3Dモデルを画面アンカー基準のUIとして描画するコンポーネント
-class UIModelComponent final : public IObjectComponent {
+class UIModelComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "UIModelComponent";

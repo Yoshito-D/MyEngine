@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Audio/Audio.h"
 #include <memory>
@@ -9,7 +13,11 @@
 namespace GameEngine {
 
 /// @brief 再生可能なObject上の名前付きサウンドスロット。1コンポーネントで複数の音声を保持する。
-class AudioSourceComponent final : public IObjectComponent {
+class AudioSourceComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シリアライズで使用する安定したコンポーネント型。
    static constexpr const char* kTypeName = "AudioSourceComponent";

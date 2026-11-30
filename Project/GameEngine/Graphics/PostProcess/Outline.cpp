@@ -22,19 +22,19 @@ void Outline::Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTa
 /// @brief シーン深度の不連続を検出し、入力カラーへアウトラインを合成する。
 /// @details 呼び出し元が事前に深度バッファをSRV状態へ遷移していることを前提とする。色入力、深度入力、
 ///          定数バッファをそれぞれ意味名から解決済みのスロットへ束縛し、1回のフルスクリーンパスで処理する。
-/// @param inputSRV 直前のポストプロセス結果、またはシーンカラーのSRV
-void Outline::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+/// @param inputSrv 直前のポストプロセス結果、またはシーンカラーのSRV
+void Outline::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
-   const D3D12_GPU_DESCRIPTOR_HANDLE depthSRV = GetDevice()->GetDepthSRVHandleGPU();
+   const D3D12_GPU_DESCRIPTOR_HANDLE depthSrv = GetDevice()->GetDepthSrvHandleGpu();
 
    // Prewittフィルターには深度近傍値が必須なため、無効ハンドルで色だけを描くフォールバックは行わない。
-   if (depthSRV.ptr == 0) return;
+   if (depthSrv.ptr == 0) return;
 
    // リサイズで1テクセル幅が変化し得るため、描画直前にrenderTarget_の現在サイズから定数を再計算する。
    UpdateConstantBuffer();
 
-   DrawFullscreen(inputSRV, constantBuffer_.Get(), GetDepthTextureRootSlot(), depthSRV);
+   DrawFullscreen(inputSrv, constantBuffer_.Get(), GetDepthTextureRootSlot(), depthSrv);
 }
 
 /// @brief 輪郭の合成色を設定してGPU定数へ即時反映する。

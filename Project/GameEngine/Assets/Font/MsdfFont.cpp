@@ -182,10 +182,10 @@ bool MsdfFont::Load(GraphicsDevice* device, const std::filesystem::path& jsonPat
 
    // SRV番号は全検証とアップロード準備後に確保し、失敗経路でヒープ枠を消費しない。
    const UINT descriptorIndex = device->GetNextSrvIndex();
-   const CD3DX12_CPU_DESCRIPTOR_HANDLE srvCpu(device->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart(),
-      descriptorIndex, device->GetDescriptorSizeCBVSRVUAV());
-   const CD3DX12_GPU_DESCRIPTOR_HANDLE srvGpu(device->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart(),
-      descriptorIndex, device->GetDescriptorSizeCBVSRVUAV());
+   const CD3DX12_CPU_DESCRIPTOR_HANDLE srvCpu(device->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart(),
+      descriptorIndex, device->GetCbvSrvUavDescriptorSize());
+   const CD3DX12_GPU_DESCRIPTOR_HANDLE srvGpu(device->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart(),
+      descriptorIndex, device->GetCbvSrvUavDescriptorSize());
    D3D12_SHADER_RESOURCE_VIEW_DESC srvDescription{};
    srvDescription.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
    srvDescription.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;

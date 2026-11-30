@@ -150,14 +150,14 @@ void BgmComponent::SetClipForTesting(const std::string& assetId, std::shared_ptr
 #endif
 #ifdef USE_IMGUI
 void BgmComponent::DrawInspector() {
-   auto Tr = [](const char* ja, const char* en) { return ImGuiHelper::Localize({ja, en}); };
+   auto tr = [](const char* ja, const char* en) { return ImGuiHelper::Localize({ja, en}); };
 
    if (!GameEngine::DrawParameterInspectorHeader(MakeObjectComponentHeaderLabel(GetTypeName()).c_str())) return;
 
    auto settings = DescribeSettings();
    std::string nextId = settings.clipAssetId;
 
-   if (EditorUI::AssetReference(Tr("音声", "Clip"), nextId, EditorAssetType::Audio)) {
+   if (EditorUI::AssetReference(tr("音声", "Clip"), nextId, EditorAssetType::Audio)) {
       auto nextClip = nextId.empty() ? std::shared_ptr<const SoundClip>() : EngineContext::GetSoundClip(nextId);
 
       if (nextId.empty() || nextClip) {
@@ -170,16 +170,16 @@ void BgmComponent::DrawInspector() {
    }
 
    if (!settings.clipAssetId.empty() && !clip_) {
-      ImGui::TextUnformatted(Tr("音声が見つかりません", "Unresolved audio asset"));
+      ImGui::TextUnformatted(tr("音声が見つかりません", "Unresolved audio asset"));
    }
 
-   const bool volumeChanged = ImGui::SliderFloat(Tr("音量", "Volume"), &settings.volume, 0.0f, 1.0f);
+   const bool volumeChanged = ImGui::SliderFloat(tr("音量", "Volume"), &settings.volume, 0.0f, 1.0f);
 
-   ImGui::Checkbox(Tr("ループ", "Loop"), &settings.loop);
-   ImGui::Checkbox(Tr("開始時に再生", "Play On Start"), &settings.playOnStart);
-   ImGui::DragFloat(Tr("フェードイン秒", "Fade In Seconds"), &settings.fadeInSeconds, 0.05f, 0.0f, 60.0f);
-   ImGui::DragFloat(Tr("フェードアウト秒", "Fade Out Seconds"), &settings.fadeOutSeconds, 0.05f, 0.0f, 60.0f);
-   ImGui::Checkbox(Tr("シーン間で継続", "Continue Across Scenes"), &settings.continueAcrossScenes);
+   ImGui::Checkbox(tr("ループ", "Loop"), &settings.loop);
+   ImGui::Checkbox(tr("開始時に再生", "Play On Start"), &settings.playOnStart);
+   ImGui::DragFloat(tr("フェードイン秒", "Fade In Seconds"), &settings.fadeInSeconds, 0.05f, 0.0f, 60.0f);
+   ImGui::DragFloat(tr("フェードアウト秒", "Fade Out Seconds"), &settings.fadeOutSeconds, 0.05f, 0.0f, 60.0f);
+   ImGui::Checkbox(tr("シーン間で継続", "Continue Across Scenes"), &settings.continueAcrossScenes);
 
    Configure(settings);
 
@@ -187,7 +187,7 @@ void BgmComponent::DrawInspector() {
       Play();
    }
 
-   if (ImGui::Button(Tr("試聴", "Preview")) && clip_) {
+   if (ImGui::Button(tr("試聴", "Preview")) && clip_) {
       if (auto* audio = EngineContext::GetAudio()) {
          audio->PlayOneShot(clip_, AudioBus::Bgm, settings_.volume, 1.0f, true);
       }
@@ -195,7 +195,7 @@ void BgmComponent::DrawInspector() {
 
    ImGui::SameLine();
 
-   if (ImGui::Button(Tr("試聴停止", "Stop Preview"))) {
+   if (ImGui::Button(tr("試聴停止", "Stop Preview"))) {
       if (auto* audio = EngineContext::GetAudio()) {
          audio->StopPreviews();
       }

@@ -110,7 +110,7 @@ void VehicleAirController::ApplyRollRotation(
 
 #ifdef USE_IMGUI
 void VehicleAirController::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
@@ -119,18 +119,18 @@ void VehicleAirController::DrawInspector() {
    float rollSpeedDegrees = ImGuiHelper::RadiansToDegrees(rollSpeed);
    float pitchSpeedDegrees = ImGuiHelper::RadiansToDegrees(pitchSpeed);
 
-   if (ImGui::DragFloat(Tr("ロール速度 (deg/s)", "Roll Speed (deg/s)"), &rollSpeedDegrees, 1.0f, 0.0f, 360.0f)) {
+   if (ImGui::DragFloat(tr("ロール速度 (deg/s)", "Roll Speed (deg/s)"), &rollSpeedDegrees, 1.0f, 0.0f, 360.0f)) {
       rollSpeed = ImGuiHelper::DegreesToRadians(rollSpeedDegrees);
    }
 
-   if (ImGui::DragFloat(Tr("ピッチ速度 (deg/s)", "Pitch Speed (deg/s)"), &pitchSpeedDegrees, 1.0f, 0.0f, 360.0f)) {
+   if (ImGui::DragFloat(tr("ピッチ速度 (deg/s)", "Pitch Speed (deg/s)"), &pitchSpeedDegrees, 1.0f, 0.0f, 360.0f)) {
       pitchSpeed = ImGuiHelper::DegreesToRadians(pitchSpeedDegrees);
    }
 
-   ImGui::DragFloat(Tr("角速度減衰 (1/s)", "Angular Damping (1/s)"), &angularDamping, 0.1f, 0.1f, 20.0f);
-   ImGui::DragFloat(Tr("空気抵抗 (1/s)", "Air Drag (1/s)"), &airDrag, 0.05f, 0.0f, 5.0f);
+   ImGui::DragFloat(tr("角速度減衰 (1/s)", "Angular Damping (1/s)"), &angularDamping, 0.1f, 0.1f, 20.0f);
+   ImGui::DragFloat(tr("空気抵抗 (1/s)", "Air Drag (1/s)"), &airDrag, 0.05f, 0.0f, 5.0f);
    ImGui::Spacing();
-   ImGui::Text("%s (deg/s): %.2f / %.2f", Tr("角速度 Roll/Pitch", "AngVel Roll/Pitch"),
+   ImGui::Text("%s (deg/s): %.2f / %.2f", tr("角速度 Roll/Pitch", "AngVel Roll/Pitch"),
       angularVelRoll_ * MathConstants::kRadiansToDegrees, angularVelPitch_ * MathConstants::kRadiansToDegrees);
 }
 #endif

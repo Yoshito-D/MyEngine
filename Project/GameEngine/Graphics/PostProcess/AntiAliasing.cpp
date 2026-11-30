@@ -22,13 +22,13 @@ void AntiAliasing::Initialize(GraphicsDevice* device, OffscreenRenderTarget* ren
 /// @brief 入力画像の輝度差からエッジ方向を推定し、方向性フィルターを適用する。
 /// @details 汎用PostProcessルートシグネチャのCBVと入力SRVを解決済みスロットへ束縛し、
 ///          頂点入力を持たない1回のフルスクリーンパスでFXAA系の平滑化を行う。
-/// @param inputSRV 直前のポストプロセス結果、またはシーンカラーのSRV
-void AntiAliasing::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+/// @param inputSrv 直前のポストプロセス結果、またはシーンカラーのSRV
+void AntiAliasing::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
    UpdateConstantBuffer();
 
-   DrawFullscreen(inputSRV, constantBuffer_.Get());
+   DrawFullscreen(inputSrv, constantBuffer_.Get());
 }
 
 /// @brief CPUから直接更新するアンチエイリアシング定数バッファを作成し、永続Mapする。

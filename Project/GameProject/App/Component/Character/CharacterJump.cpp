@@ -1,9 +1,6 @@
 #include "GameProject/App/Component/Character/CharacterJump.h"
-#include "GameProject/App/Component/Character/CharacterLanding.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameProject/App/Component/Gravity/GravityBody.h"
-#include "GameProject/App/Component/Vehicle/VehicleDrift.h"
-#include "GameProject/App/Component/Vehicle/VehicleEvents.h"
 #include "GameEngine/Object/Object.h"
 
 #ifdef USE_IMGUI
@@ -12,35 +9,36 @@
 
 namespace App {
 
-void CharacterJump::Jump() {
-   if (!HasOwner()) return;
+std::optional<SurfaceContact> CharacterJump::Jump() {
+   if (!HasOwner()) {
+      return std::nullopt;
+   }
 
    auto* landing = GetOwner().GetComponent<CharacterLanding>();
    auto* body = GetOwner().GetComponent<GravityBody>();
-   if (!landing || !landing->IsEnabled() || !body || !body->IsEnabled() || jumpStrength <= 0.0f) return;
+
+   if (!landing || !landing->IsEnabled() || !body || !body->IsEnabled() || jumpStrength <= 0.0f) {
+      return std::nullopt;
+   }
 
    const auto contact = landing->Takeoff();
-   if (!contact) return;
 
-   body->AddVelocityImpulse(contact->normal * jumpStrength);
+   if (contact) {
+      body->AddVelocityImpulse(contact->normal * jumpStrength);
+   }
 
-   if (auto* drift = GetOwner().GetComponent<VehicleDrift>()) {
-      drift->ResetMiniTurboCharge();
-   }
-   if (auto* events = GetOwner().GetComponent<VehicleEvents>(); events && events->IsEnabled()) {
-      events->PublishTakeoff(*contact);
-   }
+   return contact;
 }
 
 #ifdef USE_IMGUI
 void CharacterJump::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    ImGui::Separator();
-   ImGui::DragFloat(Tr("ジャンプ力 (m/s)", "Jump Strength (m/s)"), &jumpStrength, 0.1f, 0.0f, 30.0f);
+   ImGui::DragFloat(tr("ジャンプ力 (m/s)", "Jump Strength (m/s)"), &jumpStrength, 0.1f, 0.0f, 30.0f);
    Configure(DescribeSettings());
 }
 #endif

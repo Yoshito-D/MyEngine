@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameProject/App/Component/Gravity/GravityAttractor.h"
 #include "GameEngine/Assets/Model/ModelAsset.h"
 #include <memory>
@@ -8,7 +12,11 @@
 namespace App {
 
 /// @brief メッシュ法線を重力Upとして利用する重力発生源
-class MeshNormalGravityAttractor : public GravityAttractor {
+class MeshNormalGravityAttractor : public GravityAttractor
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief コンポーネント種別名
    static constexpr const char* kTypeName = "MeshNormalGravityAttractor";

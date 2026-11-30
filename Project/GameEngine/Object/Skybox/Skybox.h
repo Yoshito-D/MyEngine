@@ -10,36 +10,19 @@
 #include <string>
 #include <vector>
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
+class TextureManager;
 class GraphicsDevice;
 
 /// @brief スカイボックスクラス
 class Skybox : public Object {
 public:
    /// @brief 空のスカイボックスを生成して描画レジストリへ登録する
-   Skybox();
-
-   /// @brief 描画レジストリから解除してGPUリソースを破棄する
-   ~Skybox() override;
+   Skybox(GraphicsDevice& device, TextureManager& textures);
 
    /// @brief スカイボックスのオブジェクト種別を取得する
    /// @return ObjectType::Skybox
    ObjectType GetObjectType() const override { return ObjectType::Skybox; }
-
-   /// @brief 削除予約時にスカイボックスを描画レジストリから解除する。実体とGPUリソースは維持する。
-   void OnRemovedFromScene() override;
-
-   /// @brief 登録済みスカイボックスの一覧を取得する
-   static const std::vector<Skybox*>& GetRegisteredSkyboxes();
-
-   /// @brief 指定したスカイボックスを描画レジストリから解除する
-   /// @param skybox 解除対象
-   static void UnregisterSkybox(Skybox* skybox);
-
-   /// @brief シーン終了時に描画レジストリを空にする
-   static void ClearRegisteredSkyboxes() { sRegisteredSkyboxes_.clear(); }
 
    /// @brief スカイボックスを作成する
    /// @param device グラフィックスデバイス
@@ -80,13 +63,11 @@ private:
       Vector4 color; ///< 表示色のRGBA成分。
    };
 
-   static std::vector<Skybox*> sRegisteredSkyboxes_; ///< 自動描画の候補として登録されたSkyboxの非所有一覧。
-
    Mesh mesh_;                                          ///< メッシュ。
-   ComPtr<ID3D12Resource> transformResource_ = nullptr; ///< スカイボックスの変換行列を保持する所有定数バッファ。
+   Microsoft::WRL::ComPtr<ID3D12Resource> transformResource_ = nullptr; ///< スカイボックスの変換行列を保持する所有定数バッファ。
    SkyboxTransformData* transformData_ = nullptr;       ///< スカイボックス変換バッファの永続Map先。
 
-   ComPtr<ID3D12Resource> materialResource_ = nullptr; ///< 描画用のマテリアル設定を保持する所有GPUリソース。
+   Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_ = nullptr; ///< 描画用のマテリアル設定を保持する所有GPUリソース。
    /// @brief 描画用のマテリアル設定を参照するCPU側の永続Map先。対応リソースがメモリを所有する。
    SkyboxMaterialData* materialData_ = nullptr;
 };

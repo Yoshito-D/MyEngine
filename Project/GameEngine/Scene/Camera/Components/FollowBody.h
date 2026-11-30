@@ -1,11 +1,19 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Scene/Camera/Core/ICinemachineComponent.h"
 
 namespace GameEngine {
 
 /// @brief ターゲットを追従するBodyコンポーネント
-class FollowBody : public ICinemachineComponent {
+class FollowBody : public ICinemachineComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 既定の追従オフセットと減衰で生成する
    FollowBody() = default;

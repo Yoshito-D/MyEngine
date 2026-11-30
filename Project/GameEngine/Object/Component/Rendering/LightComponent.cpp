@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Utility/JsonValue.h"
@@ -111,7 +112,7 @@ void LightComponent::ReadParameters(const nlohmann::json& data, [[maybe_unused]]
 }
 
 void LightComponent::SynchronizeRuntimeLight() {
-   if (!HasOwner() || !GetOwner().GetWorld() || !IsEnabled()) return;
+   if (!HasOwner() || !GetOwner().GetWorld() || !GetOwner().GetWorld()->IsActive() || !IsEnabled()) return;
 
    // 描画用ライトは共有Managerが保持するため、同じEntity IDを持つ部品同士も別の実体として扱う。
    if (runtimeLightKey_.empty()) {

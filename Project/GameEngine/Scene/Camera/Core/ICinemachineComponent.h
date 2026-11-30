@@ -70,12 +70,6 @@ public:
    /// @brief コンポーネント固有パラメータを読み込む
    virtual void Deserialize(const nlohmann::json& data) { (void)data; }
 
-#ifdef USE_IMGUI
-
-   /// @brief ImGuiによるインスペクタ表示（各コンポーネントが自身を描画）
-   virtual void DrawInspector() = 0;
-#endif
-
 protected:
    /// @brief 所有登録後に呼び出される初期化フック。所有者の差し替えは行わない。
    virtual void OnAttach() {}

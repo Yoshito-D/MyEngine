@@ -5,7 +5,7 @@
 #include <span>
 
 namespace GameEngine {
-class PSOManager;
+class PipelineManager;
 class RenderQueue;
 
 /// @brief 描画要求の生成に必要な登録先と、Facadeが保持する現在の描画設定。
@@ -60,7 +60,7 @@ public:
    /// @param context コマンドの所有先と既定の描画設定。
    /// @param pipelines スロットのパイプライン契約とブレンド方式の解決先。
    static void Submit(
-      const ModelDrawRequest& request, const DrawSubmissionContext& context, const PSOManager& pipelines);
+      const ModelDrawRequest& request, const DrawSubmissionContext& context, const PipelineManager& pipelines);
 };
 
 /// @brief スプライトの行列とマテリアル優先のブレンドを確定する。

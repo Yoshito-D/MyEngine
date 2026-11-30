@@ -5,7 +5,7 @@
 #include "GameEngine/Graphics/Resources/Material.h"
 #include "GameEngine/Graphics/Resources/Mesh.h"
 #include "GameEngine/Graphics/Resources/TransformationMatrix.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Graphics/Renderer/Light/LightManager.h"
 #include "GameEngine/Graphics/Renderer/Light/LightDataBuffer.h"
 #include "GameEngine/Scene/Camera/Camera.h"
@@ -14,9 +14,9 @@
 
 namespace GameEngine {
 
-void SpriteRenderer::Initialize(GraphicsDevice* device, const PSOManager* psoManager) {
+void SpriteRenderer::Initialize(GraphicsDevice* device, const PipelineManager* pipelineManager) {
    device_ = device;
-   psoManager_ = psoManager;
+   pipelineManager_ = pipelineManager;
 }
 
 void SpriteRenderer::DrawSprite(const SpriteDrawData& spriteData, Material* defaultMaterial, LightManager* lightManager,
@@ -90,12 +90,12 @@ void SpriteRenderer::DrawSprite(const SpriteDrawData& spriteData, Material* defa
    LightDataBuffer* lightBuffer = lightManager->GetLightDataBuffer();
 
    auto resolveSlot = [this](const char* semantic) -> std::optional<UINT> {
-      if (!psoManager_) {
-         Logger::Error("[SpriteRenderer] PSOManager is null while resolving root slot: " + std::string(semantic));
+      if (!pipelineManager_) {
+         Logger::Error("[SpriteRenderer] PipelineManager is null while resolving root slot: " + std::string(semantic));
          return std::nullopt;
       }
 
-      auto resolved = psoManager_->ResolvePipelineRootParameter("Sprite", semantic);
+      auto resolved = pipelineManager_->ResolvePipelineRootParameter("Sprite", semantic);
 
       if (!resolved.has_value()) {
          Logger::Error(

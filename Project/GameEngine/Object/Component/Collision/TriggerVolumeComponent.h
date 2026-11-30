@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector3.h"
 #include <string>
@@ -12,7 +16,11 @@ class SceneWorld;
 
 /// @brief 指定オブジェクトの侵入・滞在・退出を検出する非物理トリガー
 /// @details 対象ObjectのTransform原点を点として判定する。両Objectのローカルtranslationを直接比較し、親行列・回転・スケールは合成しない。
-class TriggerVolumeComponent final : public IObjectComponent {
+class TriggerVolumeComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 対応するトリガー形状
    enum class Shape {

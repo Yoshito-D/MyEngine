@@ -199,7 +199,7 @@ public:
 #ifdef USE_IMGUI
 
    /// @brief メッシュ専用インスペクターを描画する
-   void DrawInspector() override;
+   void DrawInspector();
 #endif
 
 private:

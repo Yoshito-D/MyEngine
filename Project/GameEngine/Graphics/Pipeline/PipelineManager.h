@@ -58,7 +58,7 @@ struct ValidationSummary {
 };
 
 /// @brief パイプライン管理クラス
-class PSOManager {
+class PipelineManager {
 public:
    /// @brief パイプラインマネージャーの初期化
    /// @param device グラフィックスデバイス

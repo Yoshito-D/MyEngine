@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector3.h"
 #include "GameEngine/Math/Types/Quaternion.h"
@@ -20,7 +24,11 @@ enum class LandingResult;
 ///     - VehicleLandingAligner … 着地直後の Slerp 姿勢補正
 ///     - VehicleLandingBoost   … 着地時の速度ブースト
 ///     - VehicleDrift          … ドリフト処理
-class VehicleMover final : public GameEngine::IObjectComponent {
+class VehicleMover final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "VehicleMover";
@@ -36,10 +44,11 @@ public:
    /// @param pitchInput  前後入力（-1〜+1）: 空中のみ有効
    /// @param driftInput  ドリフトボタン入力（VehicleDrift コンポーネントへ転送）
    /// @param isGrounded  接地中なら true
+   /// @param landedThisFrame このフレームの接触判定で着地したか。
    /// @param gravityUp   現在の重力Up方向
    /// @param deltaTime   フレーム時間
    void ApplyMovement(float steerInput, float rollInput, float pitchInput, bool driftInput, bool isGrounded,
-      const GameEngine::Vector3& gravityUp, float deltaTime);
+      bool landedThisFrame, const GameEngine::Vector3& gravityUp, float deltaTime);
 
    /// @brief 接触に伴う速度・姿勢補正を開始し、通知へ含める着地品質を返す。
    /// @param gravityUp ワールド空間の地表の単位法線。

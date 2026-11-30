@@ -12,8 +12,6 @@
 
 namespace GameEngine {
 
-std::vector<Sprite*> Sprite::sRegisteredSprites_;
-
 namespace {
 const char* ToSpriteAnchorPointName(Sprite::AnchorPoint anchorPoint) {
    switch (anchorPoint) {
@@ -92,31 +90,9 @@ std::string BuildAutoSpriteMaterialName() {
    return "SpriteMaterial_" + std::to_string(++sAutoSpriteMaterialCounter);
 }
 
-std::string BuildDefaultSpriteName(const std::vector<Sprite*>& registeredSprites) {
-   // 生存中の表示名と衝突しない最小番号を選び、削除済み番号は再利用して名前の無制限な増加を避ける。
-   auto exists = [&registeredSprites](const std::string& name) {
-      for (const auto* sprite : registeredSprites) {
-         if (sprite && sprite->GetObjectName() == name) {
-            return true;
-         }
-      }
-
-      return false;
-   };
-
-   uint32_t index = 1;
-
-   while (true) {
-      const std::string candidate = "Sprite_" + std::to_string(index++);
-
-      if (!exists(candidate)) {
-         return candidate;
-      }
-   }
-}
 }
 
-Sprite::Sprite() {
+Sprite::Sprite(AssetManager& assets, const PipelineManager& pipelines) {
    // AddComponentは同型があれば既存実体を返すため、コンストラクターとCreateの両経路から安全に必須構成を保証できる。
    // MeshはCreateまで形状を持たないが、MaterialとRender設定は生成直後から編集・シリアライズ可能にしておく。
    auto* transformComponent = AddComponent<TransformComponent>();
@@ -126,7 +102,7 @@ Sprite::Sprite() {
       transformComponent->ApplyLocalPose(pose);
    }
 
-   if (auto* materialComponent = AddComponent<MaterialComponent>()) {
+   if (auto* materialComponent = AddComponent<MaterialComponent>(assets, pipelines)) {
       materialComponent->EnsureMaterial(BuildAutoSpriteMaterialName(), 0xffffffff, Material::LightingMode::NONE);
    }
 
@@ -140,15 +116,6 @@ Sprite::Sprite() {
       }
    }
 
-   SetObjectName(BuildDefaultSpriteName(sRegisteredSprites_));
-
-   // Rendererが所有権を持たずに自動描画対象を列挙するため、構築完了後のthisを静的一覧へ登録する。
-   sRegisteredSprites_.push_back(this);
-}
-
-Sprite::~Sprite() {
-   // Object基底がComponentを破棄する前に、Rendererから参照される非所有ポインターを外す。
-   UnregisterSprite(this);
 }
 
 nlohmann::json Sprite::SerializeObjectData() const {
@@ -171,26 +138,6 @@ void Sprite::DeserializeObjectData(const nlohmann::json& objectData) {
    if (data.contains("screenAnchorPoint")) {
       SetScreenAnchorPoint(ParseSpriteAnchorPoint(data.at("screenAnchorPoint")));
    }
-}
-
-void Sprite::OnRemovedFromScene() {
-   UnregisterSprite(this);
-}
-
-void Sprite::UnregisterSprite(Sprite* sprite) {
-   if (!sprite) return;
-
-   // Editorは描画一覧から先に外して実体を遅延破棄するため、デストラクターから再度呼ばれても何もしない冪等操作とする。
-   auto it = std::find(sRegisteredSprites_.begin(), sRegisteredSprites_.end(), sprite);
-
-   if (it != sRegisteredSprites_.end()) {
-      sRegisteredSprites_.erase(it);
-   }
-}
-
-const std::vector<Sprite*>& Sprite::GetRegisteredSprites() {
-   // 一覧は所有権を持たず、Spriteのデストラクターまたは明示的なUnregisterが寿命を同期する。
-   return sRegisteredSprites_;
 }
 
 void Sprite::Create(const Vector2& size, Material* material, const Vector2& anchorPoint) {

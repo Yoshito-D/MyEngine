@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Math/Functions/CollisionGeometry.h"
 #include "GameEngine/Math/Functions/QuaternionOperations.h"
 #include <cmath>

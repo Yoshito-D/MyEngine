@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Editor/EditorAssetRegistry.h"
 
 #ifdef USE_IMGUI

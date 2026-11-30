@@ -42,7 +42,7 @@ public:
    void Build(Camera* camera, std::span<Particle> particles, const TrailModule& module, const Vector3& emitterPosition);
 
    /// @brief リボンComputeの書込みと描画への遷移を記録する。
-   void Dispatch(const PSOManager* psoManager);
+   void Dispatch(const PipelineManager* pipelineManager);
 
    /// @brief 切り離し済み履歴と描画数を消去する。
    void Clear();
@@ -66,10 +66,10 @@ public:
    uint32_t GetIndexCount() const { return gpuRibbonIndexCount_; }
 
    /// @brief ワールド空間の生成済み頂点へ使う単位行列SRVを取得する。
-   D3D12_GPU_DESCRIPTOR_HANDLE GetInstancingHandle() const { return instancingSrvHandleGPU_; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetInstancingHandle() const { return instancingSrvHandleGpu_; }
 
 private:
-   using ParticleForGPU = ParticleSystem::ParticleForGPU;
+   using GpuParticleRenderData = ParticleSystem::GpuParticleRenderData;
    using GpuSimulationSettings = ParticleSystem::GpuSimulationSettings;
    using GpuRibbonSegment = ParticleSystem::GpuRibbonSegment;
    static constexpr uint32_t kMaxParticles = ParticleSystem::kMaxParticles;
@@ -92,9 +92,9 @@ private:
    /// @brief リボン用の単位行列と表示色を保持する所有GPUリソース。
    Microsoft::WRL::ComPtr<ID3D12Resource> instancingResource_ = nullptr;
    /// @brief リボン描画設定の永続Map先。対応リソースがメモリを所有する。
-   ParticleForGPU* instancingData_ = nullptr;
+   GpuParticleRenderData* instancingData_ = nullptr;
    /// @brief ワールド空間で生成済みのリボン頂点を描画するための単位行列SRV。
-   D3D12_GPU_DESCRIPTOR_HANDLE instancingSrvHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE instancingSrvHandleGpu_{};
    UINT instancingSrvIndex_ = UINT_MAX; // 解放用に記録
 
    /// @brief リボンを構築する線分と端点の入力を保持する所有GPUリソース。
@@ -110,11 +110,11 @@ private:
    /// @brief GPUリボン生成の共通設定を参照するCPU側の永続Map先。対応リソースがメモリを所有する。
    GpuSimulationSettings* gpuRibbonSettingsData_ = nullptr;
    /// @brief リボンを構築する線分と端点の入力を読み出すSRVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuRibbonInputSrvHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuRibbonInputSrvHandleGpu_{};
    /// @brief GPUで生成したリボン頂点を書き込むUAVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuRibbonVertexUavHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuRibbonVertexUavHandleGpu_{};
    /// @brief GPUで生成したリボン頂点の参照番号を書き込むUAVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuRibbonIndexUavHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuRibbonIndexUavHandleGpu_{};
    /// @brief リボン入力SRVと出力UAVに借りたディスクリプタ番号。
    std::array<UINT, 3> gpuRibbonDescriptorIndices_{UINT_MAX, UINT_MAX, UINT_MAX};
    D3D12_VERTEX_BUFFER_VIEW gpuRibbonVertexBufferView_{}; ///< リボン描画用GPU頂点バッファビュー。

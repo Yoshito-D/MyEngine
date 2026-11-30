@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Utility/Logger.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
@@ -343,34 +344,34 @@ void MeshComponent::ReadParameters(const nlohmann::json& data, [[maybe_unused]] 
 
 #ifdef USE_IMGUI
 void MeshComponent::DrawInspector() {
-   auto Tr = [](const char* japanese, const char* english) { return ImGuiHelper::Localize({japanese, english}); };
+   auto tr = [](const char* japanese, const char* english) { return ImGuiHelper::Localize({japanese, english}); };
 
    const std::string header = MakeObjectComponentHeaderLabel(GetTypeName());
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
-   const char* sourceTypeItems[] = {Tr("モデルファイル", "Model File"), Tr("プリミティブ", "Primitive")};
+   const char* sourceTypeItems[] = {tr("モデルファイル", "Model File"), tr("プリミティブ", "Primitive")};
    std::int32_t sourceTypeIndex = static_cast<std::int32_t>(sourceType_);
 
-   if (ImGui::Combo(Tr("メッシュ種別", "Mesh Source"), &sourceTypeIndex, sourceTypeItems, 2)) {
+   if (ImGui::Combo(tr("メッシュ種別", "Mesh Source"), &sourceTypeIndex, sourceTypeItems, 2)) {
       SetSourceType(static_cast<SourceType>(sourceTypeIndex));
    }
 
-   ImGui::Checkbox(Tr("表裏を反転", "Reverse Faces"), &reverseFaces_);
+   ImGui::Checkbox(tr("表裏を反転", "Reverse Faces"), &reverseFaces_);
 
    if (sourceType_ == SourceType::ModelFile) {
-      ImGui::Text("%s: %s", Tr("アセットID", "Asset ID"), assetId_.empty() ? Tr("なし", "None") : assetId_.c_str());
+      ImGui::Text("%s: %s", tr("アセットID", "Asset ID"), assetId_.empty() ? tr("なし", "None") : assetId_.c_str());
       ImGui::Text(
-         "%s: %s", Tr("状態", "Status"), modelAsset_ ? Tr("読み込み済み", "Loaded") : Tr("未読み込み", "Not loaded"));
+         "%s: %s", tr("状態", "Status"), modelAsset_ ? tr("読み込み済み", "Loaded") : tr("未読み込み", "Not loaded"));
 
       if (modelAsset_) {
-         ImGui::Text("%s: %s", Tr("スキニング", "Skinning"),
-            modelAsset_->HasSkinningData() ? Tr("あり", "Available") : Tr("なし", "None"));
+         ImGui::Text("%s: %s", tr("スキニング", "Skinning"),
+            modelAsset_->HasSkinningData() ? tr("あり", "Available") : tr("なし", "None"));
       }
 
       std::string nextAssetId = assetId_;
 
-      if (EditorUI::AssetReference(Tr("モデル", "Model"), nextAssetId, EditorAssetType::Model)) {
+      if (EditorUI::AssetReference(tr("モデル", "Model"), nextAssetId, EditorAssetType::Model)) {
          // 編集全体のUndoはInspectorのスナップショット経路へ集約する。
          if (!SetModelAssetByAssetId(nextAssetId)) {
             Logger::Warning("[MeshComponent] Model asset could not be loaded: " + nextAssetId);
@@ -385,7 +386,7 @@ void MeshComponent::DrawInspector() {
    bool meshChanged = false;
    const auto* definition = PrimitiveMeshFactory::Find(primitiveType_);
 
-   if (ImGui::BeginCombo(Tr("プリミティブ", "Primitive"), definition ? definition->name : "Unknown")) {
+   if (ImGui::BeginCombo(tr("プリミティブ", "Primitive"), definition ? definition->name : "Unknown")) {
       for (const auto& candidate : PrimitiveMeshFactory::GetDefinitions()) {
          const bool selected = candidate.type == primitiveType_;
 
@@ -408,7 +409,7 @@ void MeshComponent::DrawInspector() {
       const char* orientationItems[] = {"XY", "XZ", "YZ"};
       std::int32_t orientationIndex = static_cast<std::int32_t>(planeOrientation_);
 
-      if (ImGui::Combo(Tr("生成平面", "Plane Orientation"), &orientationIndex, orientationItems, 3)) {
+      if (ImGui::Combo(tr("生成平面", "Plane Orientation"), &orientationIndex, orientationItems, 3)) {
          planeOrientation_ = static_cast<PlaneOrientation>(orientationIndex);
          meshChanged = true;
       }
@@ -416,7 +417,7 @@ void MeshComponent::DrawInspector() {
 
    // 立体形状のY方向原点だけを0～1で移動し、地面置き/中心基準をTransform変更なしで選べる。
    if (definition && definition->supportsOriginY) {
-      meshChanged |= ImGui::SliderFloat(Tr("原点Y", "Origin Y"), &originY_, 0.0f, 1.0f, "%.2f");
+      meshChanged |= ImGui::SliderFloat(tr("原点Y", "Origin Y"), &originY_, 0.0f, 1.0f, "%.2f");
    }
 
    if (definition && definition->drawInspector) {
@@ -443,7 +444,9 @@ void MeshComponent::CreateMesh() {
       return;
    }
 
-   mesh_ = PrimitiveMeshFactory::Create(*this);
+   auto* world = GetOwner().GetWorld();
+   auto* device = world ? &world->GetGraphicsDevice() : EngineContext::GetGraphicsDevice();
+   mesh_ = PrimitiveMeshFactory::Create(*this, *device->GetDevice());
 }
 
 Mesh* MeshComponent::EnsureMesh() {

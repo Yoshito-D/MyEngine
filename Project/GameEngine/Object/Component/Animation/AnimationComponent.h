@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
@@ -12,7 +16,11 @@
 namespace GameEngine {
 
 /// @brief モデルのノードまたはスケルトンへアニメーションクリップを適用する
-class AnimationComponent final : public IObjectComponent {
+class AnimationComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "AnimationComponent";

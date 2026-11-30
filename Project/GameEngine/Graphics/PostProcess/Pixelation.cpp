@@ -21,10 +21,10 @@ void Pixelation::Initialize(GraphicsDevice* device, OffscreenRenderTarget* rende
    UpdateConstantBuffer();
 }
 
-void Pixelation::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+void Pixelation::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
-   DrawFullscreen(inputSRV, constantBuffer_.Get());
+   DrawFullscreen(inputSrv, constantBuffer_.Get());
 }
 
 void Pixelation::CreateConstantBuffer() {

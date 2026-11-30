@@ -8,8 +8,8 @@ namespace GameEngine {
 class LinearToSRGB : public PostProcess {
 public:
    /// @brief エフェクトを適用
-   /// @param inputSRV 入力SRV
-   void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) override;
+   /// @param inputSrv 入力SRV
+   void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
 #ifdef USE_IMGUI
 

@@ -25,12 +25,6 @@ public:
    /// @brief JSON形式からパラメータを設定
    virtual void FromJson(const nlohmann::json& json) = 0;
 
-#ifdef USE_IMGUI
-
-   /// @brief エディタービルド用のImGui Inspector。
-   virtual void DrawInspector() = 0;
-#endif
-
 private:
    bool enabled_ = true; ///< モジュールが有効か。
 };

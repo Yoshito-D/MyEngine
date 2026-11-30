@@ -32,6 +32,6 @@ public:
    static const PrimitiveMeshDefinition* Find(std::string_view name);
 
    /// @brief 現在の形状設定から新しいメッシュを構築する。未登録形状なら生成せずnullptr。
-   static std::unique_ptr<Mesh> Create(const MeshComponent& component);
+   static std::unique_ptr<Mesh> Create(const MeshComponent& component, ID3D12Device& device);
 };
 } // namespace GameEngine

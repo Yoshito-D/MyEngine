@@ -5,7 +5,7 @@
 
 namespace GameEngine {
 class GraphicsDevice;
-class PSOManager;
+class PipelineManager;
 class Camera;
 class Material;
 class LightManager;
@@ -20,11 +20,11 @@ class UIRenderer {
 public:
    /// @brief 初期化
    /// @param device グラフィックスデバイス
-   /// @param psoManager パイプライン状態管理
+   /// @param pipelineManager パイプライン状態管理
    /// @param uiCamera UI描画専用カメラ
    /// @param spriteRenderer スプライトレンダラー（内部で使用）
    /// @param lightManager ライトマネージャー
-   void Initialize(GraphicsDevice* device, const PSOManager* psoManager, Camera* uiCamera,
+   void Initialize(GraphicsDevice* device, const PipelineManager* pipelineManager, Camera* uiCamera,
       SpriteRenderer* spriteRenderer, LightManager* lightManager);
 
    /// @brief UIスプライトを描画
@@ -40,7 +40,7 @@ public:
 
 private:
    GraphicsDevice* device_ = nullptr;         ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
-   const PSOManager* psoManager_ = nullptr;   ///< パイプラインマネージャーを追加。
+   const PipelineManager* pipelineManager_ = nullptr;   ///< パイプラインマネージャーを追加。
    Camera* uiCamera_ = nullptr;               ///< UI描画の基準とする平行投影カメラ。
    SpriteRenderer* spriteRenderer_ = nullptr; ///< スプライト描画コマンドを実行するレンダラー。
    LightManager* lightManager_ = nullptr;     ///< シーン内ライトとGPU転送データを管理するオブジェクト。

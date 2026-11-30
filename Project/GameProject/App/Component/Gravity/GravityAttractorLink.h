@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameProject/App/Component/Gravity/GravityAttractor.h"
 #include <string>
@@ -7,7 +11,11 @@
 namespace App {
 
 /// @brief 選択済みの重力源を読み、同オーナーのGravityBodyへ一度だけ適用するコンポーネント
-class GravityAttractorLink final : public GameEngine::IObjectComponent {
+class GravityAttractorLink final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 依存する状態の更新後に処理するためのフェーズを返す。
    GameEngine::ObjectUpdatePhase GetUpdatePhase() const override { return GameEngine::ObjectUpdatePhase::Forces; }

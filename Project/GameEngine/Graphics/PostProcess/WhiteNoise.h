@@ -57,8 +57,8 @@ public:
    void Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarget) override;
 
    /// @brief 指定された入力テクスチャへエフェクトを適用する。
-   /// @param inputSRV 入力テクスチャのSRV。
-   void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) override;
+   /// @param inputSrv 入力テクスチャのSRV。
+   void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
 #ifdef USE_IMGUI
 

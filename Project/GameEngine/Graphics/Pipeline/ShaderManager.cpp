@@ -101,7 +101,7 @@ bool ShaderManager::ReadShaderBinary(const std::wstring& filePath, CompiledShade
       type = ShaderType::Domain;
    }
 
-   ComPtr<IDxcBlobEncoding> blob;
+   Microsoft::WRL::ComPtr<IDxcBlobEncoding> blob;
 
    if (FAILED(dxcUtils_->LoadFile(filePath.c_str(), nullptr, &blob)) || !blob || blob->GetBufferSize() == 0) {
       Logger::Error(L"[ShaderManager] Cannot read compiled shader: " + filePath);
@@ -217,7 +217,7 @@ ShaderReflectionInfo ShaderManager::ExtractReflectionInfo(IDxcBlob* shaderBlob, 
    DxcBuffer reflectionArg{};
    reflectionArg = reflectionBuffer;
 
-   ComPtr<ID3D12ShaderReflection> reflection;
+   Microsoft::WRL::ComPtr<ID3D12ShaderReflection> reflection;
    HRESULT hr = dxcUtils_->CreateReflection(&reflectionArg, IID_PPV_ARGS(&reflection));
 
    if (FAILED(hr) || !reflection) {

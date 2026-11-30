@@ -1,4 +1,4 @@
-#include "GameProject/App/Component/Character/CharacterLanding.h"
+﻿#include "GameProject/App/Component/Character/CharacterLanding.h"
 #include "GameEngine/Math/Functions/CollisionGeometry.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameEngine/Utility/Logger.h"
@@ -8,10 +8,7 @@
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Math/Functions/QuaternionOperations.h"
 #include <cmath>
-#include "GameProject/App/Component/Gravity/PlanetSwitcher.h"
-#include "GameProject/App/Component/Vehicle/VehicleEvents.h"
-#include "GameProject/App/Component/Vehicle/VehicleMover.h"
-#include "GameProject/App/Component/Vehicle/VehicleController.h"
+#include "GameProject/App/Component/Gravity/MotionStop.h"
 
 #ifdef USE_IMGUI
 #include "GameEngine/Editor/ImGui/ImGuiManager.h"
@@ -35,12 +32,11 @@ void CharacterLanding::Update(float) {
 
    if (!transform || !body || !body->HasSurfaceGravity() || !switcher ||
        !switcher->TryGetLandingPlanet(center, radius)) {
-      contact_.reset();
+      isGrounded_ = false;
       return;
    }
 
-   const auto* controller = GetOwner().GetComponent<VehicleController>();
-   if (controller && controller->IsMotionStopped() && !initialPlacement) return;
+   if (!initialPlacement && IsMotionStopped(GetOwner())) return;
 
    const auto position = GameEngine::TransformCoordinate({}, GetOwner().GetWorldMatrix());
    const auto radial = position - center;
@@ -48,7 +44,7 @@ void CharacterLanding::Update(float) {
    constexpr float kMinNormalDistance = 1.0e-4f; ///< 法線を求める距離の下限（m）。
 
    if (distance < kMinNormalDistance) {
-      contact_.reset();
+      isGrounded_ = false;
       return;
    }
 
@@ -61,7 +57,7 @@ void CharacterLanding::Update(float) {
 
    // 支持を失った後は、候補を再取得しただけでは地表に移動させない。
    if (!initialPlacement && !keepContact && (distance > snapRadius || body->GetVelocity().Dot(normal) > 0.0f)) {
-      contact_.reset();
+      isGrounded_ = false;
       return;
    }
 
@@ -75,52 +71,59 @@ void CharacterLanding::Update(float) {
    transform->ApplyLocalPose(pose);
    switcher->CommitPendingSwitch();
    contact_ = SurfaceContact{center + normal * contactRadius, normal};
+   isGrounded_ = true;
    body->SetTargetUpVector(normal);
 
-   if (initialPlacement || keepContact) {
+   if (initialPlacement) {
       body->StopMotion();
       return;
    }
 
-   landedThisFrame_ = true;
+   // 地表の支持で法線方向の速度だけを打ち消し、離陸に引き継ぐ接線速度を残す。
    body->CancelNormalVelocity(normal);
+
+   if (keepContact) return;
+
+   landedThisFrame_ = true;
    if (auto* walker = GetOwner().GetComponent<CharacterWalker>()) {
       walker->ResetHorizontalVelocity();
    }
+}
 
-   // 速度補正・姿勢と着地品質を確定してから、一つの通知として公開する。
-   auto result = LandingResult::Normal;
-   if (auto* mover = GetOwner().GetComponent<VehicleMover>();
-       mover && mover->IsEnabled() && controller && controller->IsEnabled()) {
-      result = mover->ResolveLanding(normal);
+std::optional<GameEngine::Vector3> CharacterLanding::GetLandingHalfExtents() const {
+   if (!IsEnabled()) {
+      return std::nullopt;
    }
-   if (auto* events = GetOwner().GetComponent<VehicleEvents>(); events && events->IsEnabled()) {
-      events->PublishLanding(*contact_, result);
-   }
+
+   return settings_.obbHalfExtents;
 }
 
 std::optional<SurfaceContact> CharacterLanding::Takeoff() {
-   auto previous = contact_;
-   contact_.reset();
-   return previous;
+   if (!IsGrounded()) {
+      return std::nullopt;
+   }
+
+   isGrounded_ = false;
+   return contact_;
 }
 
 void CharacterLanding::OnDisable() {
-   contact_.reset();
+   isGrounded_ = false;
+   landedThisFrame_ = false;
 }
 
 #ifdef USE_IMGUI
 void CharacterLanding::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    ImGui::Separator();
    auto settings = DescribeSettings();
-   ImGui::DragFloat(Tr("着地オフセット (m)", "Landing Offset (m)"), &settings.landingOffset, 0.01f, -100.0f, 100.0f);
-   ImGui::DragFloat3(Tr("OBB半サイズ (m)", "OBB Half Extents (m)"), &settings.obbHalfExtents.x, 0.01f, 0.0f, 100.0f);
-   ImGui::Text("%s: %s", Tr("接地中", "Is Grounded"), IsGrounded() ? Tr("はい", "true") : Tr("いいえ", "false"));
+   ImGui::DragFloat(tr("着地オフセット (m)", "Landing Offset (m)"), &settings.landingOffset, 0.01f, -100.0f, 100.0f);
+   ImGui::DragFloat3(tr("OBB半サイズ (m)", "OBB Half Extents (m)"), &settings.obbHalfExtents.x, 0.01f, 0.0f, 100.0f);
+   ImGui::Text("%s: %s", tr("接地中", "Is Grounded"), IsGrounded() ? tr("はい", "true") : tr("いいえ", "false"));
    Configure(settings);
 }
 #endif

@@ -4,6 +4,8 @@
 #ifdef USE_IMGUI
 
 #include "GameEngine/Editor/Camera/CameraEditor.h"
+#include "GameEngine/Editor/ParameterAssetEditor.h"
+#include "GameEngine/Editor/IEditorInspectable.h"
 #include "GameEngine/Editor/EditorReferenceWidgets.h"
 #include "GameEngine/Editor/EditorSceneContext.h"
 #include "GameEngine/Framework/EngineContext.h"
@@ -515,7 +517,15 @@ void CameraEditor::ShowVirtualCameraInspector(VirtualCamera* vcam) {
             ImGui::EndDisabled();
 
             if (open) {
-               vcam->DrawComponentInspector(comp);
+               auto* component = vcam->FindComponentByName(comp->GetComponentName());
+
+               if (auto* inspector = dynamic_cast<IEditorInspectable*>(component)) {
+                  DrawParameterAssetControls(*component);
+                  const auto parametersBefore = component->GetSharedParameters();
+                  inspector->DrawInspector();
+                  component->CommitParameterEdit(parametersBefore, ImGui::IsAnyItemActive());
+               }
+
                ImGui::TreePop();
             }
 
@@ -742,11 +752,10 @@ bool CameraEditor::EditProjectionSettings(Camera* camera) {
 
    // 視野角
    float fov = camera->GetFovY();
-   float fovDeg = fov * MathConstants::kRadiansToDegrees;
    const std::string fovLabel = std::string(Tr("視野角 (deg)", "FOV (deg)")) + "##CameraProjectionFov";
 
-   if (ImGui::SliderFloat(fovLabel.c_str(), &fovDeg, 1.0f, 179.0f)) {
-      camera->SetFovY(fovDeg * MathConstants::kDegreesToRadians);
+   if (ImGui::SliderAngle(fovLabel.c_str(), &fov, Camera::kMinFovDegrees, Camera::kMaxFovDegrees)) {
+      camera->SetFovY(fov);
       changed = true;
    }
 
@@ -778,13 +787,9 @@ bool CameraEditor::EditCameraState(CameraState& state) {
 
    changed |= EditTransform(state.transform);
 
-   float fovDeg = state.fov * MathConstants::kRadiansToDegrees;
    const std::string fovLabel = std::string(Tr("視野角 (deg)", "FOV (deg)")) + "##CameraStateFov";
 
-   if (ImGui::SliderFloat(fovLabel.c_str(), &fovDeg, 1.0f, 179.0f)) {
-      state.fov = fovDeg * MathConstants::kDegreesToRadians;
-      changed = true;
-   }
+   changed |= ImGui::SliderAngle(fovLabel.c_str(), &state.fov, Camera::kMinFovDegrees, Camera::kMaxFovDegrees);
 
    const std::string nearClipLabel = std::string(Tr("Near クリップ", "Near Clip")) + "##CameraStateNear";
 

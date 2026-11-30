@@ -1,4 +1,8 @@
 #pragma once
+
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
 #include "GameProject/App/Component/UI/MenuNavigation.h"
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
@@ -11,7 +15,11 @@ class RaceManagerComponent;
 
 /// @brief ゴールタイムとベスト3を表示し、タイトル・リスタートの選択を処理する。
 /// @details 同じObjectのMenuSelectionAnimationComponentで、項目0をタイトル、項目1をリスタートに対応させる。
-class RaceResultUIComponent final : public GameEngine::IObjectComponent {
+class RaceResultUIComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    static constexpr const char* kTypeName = "RaceResultUIComponent"; ///< コンポーネント型名。
    /// @brief エディターに表示する日本語名と英語名。

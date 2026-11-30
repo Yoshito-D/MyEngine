@@ -167,59 +167,59 @@ public:
    /// @brief ゲームパッドが接続されているか
    /// @param index ゲームパッド番号（通常0）
    /// @return 接続されていればtrue
-   static bool IsGamePadConnected(uint32_t index = 0);
+   static bool IsGamepadConnected(uint32_t index = 0);
 
    /// @brief 接続されているゲームパッドの数を取得
    /// @return 現在接続されているゲームパッドの数（最大4）
-   static uint32_t GetConnectedGamePadCount();
+   static uint32_t GetConnectedGamepadCount();
 
    /// @brief ゲームパッドのボタンが押されていないか
    /// @param button ゲームパッドのボタンコード（XINPUT_GAMEPAD_で始まる値）
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンが押されていない場合はtrue
-   static bool IsGamePadButtonNotPressed(WORD button, uint32_t index = 0);
+   static bool IsGamepadButtonNotPressed(WORD button, uint32_t index = 0);
 
    /// @brief ゲームパッドのボタンが押されていないか（enum版）
    /// @param button ゲームパッドのボタン
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンが押されていない場合はtrue
-   static bool IsGamePadButtonNotPressed(GamePadButton button, uint32_t index = 0);
+   static bool IsGamepadButtonNotPressed(GamepadButton button, uint32_t index = 0);
 
    /// @brief ゲームパッドのボタンが押されているか
    /// @param button ゲームパッドのボタンコード（XINPUT_GAMEPAD_で始まる値）
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンが押されている場合はtrue
-   static bool IsGamePadButtonPressed(WORD button, uint32_t index = 0);
+   static bool IsGamepadButtonPressed(WORD button, uint32_t index = 0);
 
    /// @brief ゲームパッドのボタンが押されているか（enum版）
    /// @param button ゲームパッドのボタン
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンが押されている場合はtrue
-   static bool IsGamePadButtonPressed(GamePadButton button, uint32_t index = 0);
+   static bool IsGamepadButtonPressed(GamepadButton button, uint32_t index = 0);
 
    /// @brief ゲームパッドのボタンがトリガーされたか
    /// @param button ゲームパッドのボタンコード（XINPUT_GAMEPAD_で始まる値）
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンがトリガーされた場合はtrue
-   static bool IsGamePadButtonTriggered(WORD button, uint32_t index = 0);
+   static bool IsGamepadButtonTriggered(WORD button, uint32_t index = 0);
 
    /// @brief ゲームパッドのボタンがトリガーされたか（enum版）
    /// @param button ゲームパッドのボタン
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンがトリガーされた場合はtrue
-   static bool IsGamePadButtonTriggered(GamePadButton button, uint32_t index = 0);
+   static bool IsGamepadButtonTriggered(GamepadButton button, uint32_t index = 0);
 
    /// @brief ゲームパッドのボタンがリリースされたか
    /// @param button ゲームパッドのボタンコード（XINPUT_GAMEPAD_で始まる値）
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンがリリースされた場合はtrue
-   static bool IsGamePadButtonReleased(WORD button, uint32_t index = 0);
+   static bool IsGamepadButtonReleased(WORD button, uint32_t index = 0);
 
    /// @brief ゲームパッドのボタンがリリースされたか（enum版）
    /// @param button ゲームパッドのボタン
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンがリリースされた場合はtrue
-   static bool IsGamePadButtonReleased(GamePadButton button, uint32_t index = 0);
+   static bool IsGamepadButtonReleased(GamepadButton button, uint32_t index = 0);
 
    /// @brief ゲームパッドのスティックの状態を取得
    /// @param index ゲームパッド番号（通常0）
@@ -620,17 +620,6 @@ public:
    //================================================================
    // レンダラー
    //================================================================
-
-   /// @brief Rendererへ今フレームの影対象を渡す中継関数（宣言のみ）。
-   /// @param frameData 描画完了まで有効なモデル・カメラとワールド座標情報
-   /// @return Rendererと影パスが利用可能で、データを渡せた場合true。
-   /// @note 実装時はsRenderer_を確認し、Renderer::SetPlayerShadowFrameDataへ委譲する。
-   /// BeginFrame後、EndFrame前に呼ぶ。PlayerShadowFrameDataの定義はPass/PlayerShadowPass.hにある。
-   static bool SetPlayerShadowFrameData(const PlayerShadowFrameData& frameData);
-
-   /// @brief Rendererの影対象を解除する中継関数（宣言のみ）。
-   /// @note 実装時はsRenderer_の存在を確認して委譲する。シーンや対象モデルの破棄前にも呼ぶ。
-   static void ClearPlayerShadowFrameData();
 
    /// @brief 所有権を移さず、今フレームの球体マップをHUDへ提出する。
    /// @param frame 配置済みの球体マップデータ。レンダラーへコピーする。

@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Graphics/PostProcess/EffectFactoryRegistry.h"
 #include "GameEngine/Graphics/PostProcess/PostProcess.h"
 

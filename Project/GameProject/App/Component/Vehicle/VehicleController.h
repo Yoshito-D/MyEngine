@@ -1,12 +1,21 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
+#include "GameProject/App/Component/Gravity/MotionStop.h"
 #include <unordered_set>
 
 namespace App {
 
 /// @brief 入力を収集して車の移動・ジャンプへ振り分けるコンポーネント
-class VehicleController final : public GameEngine::IObjectComponent {
+class VehicleController final : public GameEngine::IObjectComponent, public IMotionStopSource
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 依存する状態の更新後に処理するためのフェーズを返す。
    GameEngine::ObjectUpdatePhase GetUpdatePhase() const override { return GameEngine::ObjectUpdatePhase::Control; }
@@ -28,7 +37,10 @@ public:
    void SetMotionStopped(const void* requester, bool stopped);
 
    /// @brief 操作と物理の一時停止を要求する所有者がいるかを返す。
-   bool IsMotionStopped() const { return !stopRequests_.empty(); }
+   bool IsMotionStopped() const override { return !stopRequests_.empty(); }
+
+   /// @brief 車両制御が有効で、走行停止の要求が残っていないかを返す。
+   bool CanControl() const { return IsEnabled() && !IsMotionStopped(); }
 
 #ifdef USE_IMGUI
 

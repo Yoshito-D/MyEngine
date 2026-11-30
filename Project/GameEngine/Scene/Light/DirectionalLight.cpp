@@ -8,23 +8,9 @@
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 
 namespace GameEngine {
-namespace {
-GraphicsDevice* sDevice_ = nullptr;
-bool sIsInitialized_ = false;
-}
-
-void DirectionalLight::Initialize(GraphicsDevice* device) {
-   if (sIsInitialized_) return;
-
-   sDevice_ = device;
-   sIsInitialized_ = true;
-}
-
-void DirectionalLight::Create(std::uint32_t color, const Vector3& direction, float intensity) {
-   if (!sIsInitialized_) return;
-
+void DirectionalLight::Create(ID3D12Device& device, std::uint32_t color, const Vector3& direction, float intensity) {
    directionalLightResource_ =
-      ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(DirectionalLightData));
+      ResourceHelper::CreateBufferResource(&device, sizeof(DirectionalLightData));
 
    // 書き込むためのアドレスを取得
    directionalLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_));

@@ -109,7 +109,7 @@ public:
 #ifdef USE_IMGUI
 
    /// @brief テクスチャシートの分割数・行選択・フレーム再生の設定とモジュールの有効状態を表示・編集する。
-   void DrawInspector() override;
+   void DrawInspector();
 #endif
 
 private:

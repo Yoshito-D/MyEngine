@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector3.h"
 
@@ -20,7 +24,11 @@ enum class LandingResult {
 ///   - alignment >= normalThreshold → 普通: 速度変化なし
 ///   - alignment <  normalThreshold → 失敗: penaltySpeed に減速し、一定時間加速を禁止
 /// - このコンポーネントを Object から外すだけでブーストを無効化できる
-class VehicleLandingBoost final : public GameEngine::IObjectComponent {
+class VehicleLandingBoost final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "VehicleLandingBoost";

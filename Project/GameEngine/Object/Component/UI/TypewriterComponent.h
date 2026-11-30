@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
@@ -10,7 +14,11 @@
 namespace GameEngine {
 
 /// @brief UITextComponentを先頭から1文字ずつ表示するコンポーネント
-class TypewriterComponent final : public IObjectComponent {
+class TypewriterComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief ポーズ中もUI実時間で演出を進める。
    GameEngine::ObjectUpdateDomain GetUpdateDomain() const override { return GameEngine::ObjectUpdateDomain::UI; }

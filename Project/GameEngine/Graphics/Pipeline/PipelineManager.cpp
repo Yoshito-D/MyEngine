@@ -1,6 +1,6 @@
 #include "GameEngine/pch.h"
 #include <cstdint>
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Graphics/Pipeline/ShaderManager.h"
 #include "GameEngine/Assets/ResourceAssetPath.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
@@ -366,18 +366,18 @@ std::string WStringToString(const std::wstring& wstr) {
 }
 
 namespace GameEngine {
-void PSOManager::Initialize(GraphicsDevice* device, ShaderManager* shaderManager) {
+void PipelineManager::Initialize(GraphicsDevice* device, ShaderManager* shaderManager) {
    device_ = device;
    shaderManager_ = shaderManager;
    emittedValidationWarnings_.clear();
 }
 
-bool PSOManager::LoadPipelineDefinitions(DXGI_FORMAT rtvFormat, const std::filesystem::path& definitionDirectory) {
+bool PipelineManager::LoadPipelineDefinitions(DXGI_FORMAT rtvFormat, const std::filesystem::path& definitionDirectory) {
    std::vector<std::filesystem::path> rootSignaturePaths;
    std::vector<std::filesystem::path> pipelinePaths;
 
    if (!definitionLoader_.DiscoverDefinitions(definitionDirectory, rootSignaturePaths, pipelinePaths)) {
-      Logger::Error("[PSOManager] Failed to discover pipeline definitions.");
+      Logger::Error("[PipelineManager] Failed to discover pipeline definitions.");
       return false;
    }
 
@@ -387,14 +387,14 @@ bool PSOManager::LoadPipelineDefinitions(DXGI_FORMAT rtvFormat, const std::files
 
    for (const auto& rootSignaturePath : rootSignaturePaths) {
       if (!LoadRootSignatureFromFile(rootSignaturePath)) {
-         Logger::Error(L"[PSOManager] Failed to load root signature definition: " + rootSignaturePath.wstring());
+         Logger::Error(L"[PipelineManager] Failed to load root signature definition: " + rootSignaturePath.wstring());
          allSucceeded = false;
       }
    }
 
    for (const auto& pipelinePath : pipelinePaths) {
       if (!LoadPipelineFromFile(pipelinePath, rtvFormat)) {
-         Logger::Error(L"[PSOManager] Failed to load pipeline definition: " + pipelinePath.wstring());
+         Logger::Error(L"[PipelineManager] Failed to load pipeline definition: " + pipelinePath.wstring());
          allSucceeded = false;
       }
    }
@@ -402,7 +402,7 @@ bool PSOManager::LoadPipelineDefinitions(DXGI_FORMAT rtvFormat, const std::files
    return allSucceeded;
 }
 
-void PSOManager::LogValidationMessage(
+void PipelineManager::LogValidationMessage(
    const std::string& dedupeKey, const std::string& message, Logger::LogLevel level) {
    if (level == Logger::LogLevel::Warning) {
       // ブレンド派生PSOなどから同じ警告が大量発生して本質的な問題を埋めないよう、
@@ -433,7 +433,7 @@ void PSOManager::LogValidationMessage(
    }
 }
 
-bool PSOManager::LoadRootSignatureFromFile(const std::filesystem::path& definitionPath) {
+bool PipelineManager::LoadRootSignatureFromFile(const std::filesystem::path& definitionPath) {
    const std::string filePath = ResourcePathToUtf8(definitionPath);
    std::ifstream file(definitionPath);
 
@@ -534,7 +534,7 @@ bool PSOManager::LoadRootSignatureFromFile(const std::filesystem::path& definiti
    }
 }
 
-bool PSOManager::LoadPipelineFromFile(const std::filesystem::path& definitionPath, DXGI_FORMAT rtvFormat) {
+bool PipelineManager::LoadPipelineFromFile(const std::filesystem::path& definitionPath, DXGI_FORMAT rtvFormat) {
    const std::string filePath = ResourcePathToUtf8(definitionPath);
    std::ifstream file(definitionPath);
 
@@ -620,7 +620,7 @@ bool PSOManager::LoadPipelineFromFile(const std::filesystem::path& definitionPat
    }
 }
 
-bool PSOManager::CreateRootSignatureFromDefinition(const RootSignatureDefinition& definition) {
+bool PipelineManager::CreateRootSignatureFromDefinition(const RootSignatureDefinition& definition) {
    auto rootSignature = std::make_unique<RootSignature>();
    std::unordered_map<std::string, UINT> semanticSlots;
 
@@ -665,7 +665,7 @@ bool PSOManager::CreateRootSignatureFromDefinition(const RootSignatureDefinition
    return true;
 }
 
-bool PSOManager::CreatePipelineFromDefinition(const PipelineDefinition& definition, DXGI_FORMAT rtvFormat) {
+bool PipelineManager::CreatePipelineFromDefinition(const PipelineDefinition& definition, DXGI_FORMAT rtvFormat) {
    // ルートシグネチャが存在しない場合は失敗
    if (rootSignatures_.find(definition.rootSignature) == rootSignatures_.end()) {
       Logger::Error(
@@ -795,7 +795,7 @@ bool PSOManager::CreatePipelineFromDefinition(const PipelineDefinition& definiti
    return true;
 }
 
-bool PSOManager::CreateCustomPipeline(const std::string& name, const PipelineConfig& config) {
+bool PipelineManager::CreateCustomPipeline(const std::string& name, const PipelineConfig& config) {
    auto* vertexShader = shaderManager_->GetVertexShader(config.vertexShaderName);
    auto* pixelShader = shaderManager_->GetPixelShader(config.pixelShaderName);
 
@@ -834,7 +834,7 @@ bool PSOManager::CreateCustomPipeline(const std::string& name, const PipelineCon
    const auto semanticSlotsIt = rootSignatureSemanticSlots_.find(config.rootSignatureName);
 
    if (semanticSlotsIt == rootSignatureSemanticSlots_.end()) {
-      Logger::Error("[PSOManager] Root signature semantic slots are not registered: " + config.rootSignatureName);
+      Logger::Error("[PipelineManager] Root signature semantic slots are not registered: " + config.rootSignatureName);
       return false;
    }
 
@@ -861,7 +861,7 @@ bool PSOManager::CreateCustomPipeline(const std::string& name, const PipelineCon
       if (reflectionMetadata.hasPotentialBindingMismatch) {
          ++validationWarnings;
          LogValidationMessage("binding_mismatch:" + name,
-            "[PSOManager] Potential binding mismatch in pipeline: " + name +
+            "[PipelineManager] Potential binding mismatch in pipeline: " + name +
                " (required=" + std::to_string(reflectionMetadata.estimatedRequiredBindingCount) +
                ", rootParameters=" + std::to_string(reflectionMetadata.rootParameterCount) + ")",
             Logger::LogLevel::Warning);
@@ -872,10 +872,10 @@ bool PSOManager::CreateCustomPipeline(const std::string& name, const PipelineCon
 
    if (validationWarnings == 0) {
       LogValidationMessage(
-         "binding_pass:" + name, "[PSOManager] Binding validation passed: " + name, Logger::LogLevel::Info);
+         "binding_pass:" + name, "[PipelineManager] Binding validation passed: " + name, Logger::LogLevel::Info);
    } else {
       LogValidationMessage("binding_report:" + name,
-         "[PSOManager] Binding validation report: pipeline=" + name + ", warnings=" +
+         "[PipelineManager] Binding validation report: pipeline=" + name + ", warnings=" +
             std::to_string(validationWarnings) + ", expectedSemantics=" + std::to_string(expectedSemantics.size()) +
             ", reflectedResources=" + std::to_string(reflectionMetadata.estimatedRequiredBindingCount) +
             ", rootParameters=" + std::to_string(reflectionMetadata.rootParameterCount),
@@ -912,7 +912,7 @@ bool PSOManager::CreateCustomPipeline(const std::string& name, const PipelineCon
    return true;
 }
 
-bool PSOManager::CreateComputePipeline(
+bool PipelineManager::CreateComputePipeline(
    const std::string& name, const std::string& computeShaderName, const std::string& rootSignatureName) {
    auto* computeShader = shaderManager_ ? shaderManager_->GetComputeShader(computeShaderName) : nullptr;
 
@@ -953,21 +953,21 @@ bool PSOManager::CreateComputePipeline(
    return true;
 }
 
-const PipelineState* PSOManager::GetPipeline(const std::string& name, BlendMode blendMode) const {
+const PipelineState* PipelineManager::GetPipeline(const std::string& name, BlendMode blendMode) const {
    const std::string key = blendVariantNames_.contains(name) ? CreatePipelineKey(name, blendMode) : name;
    const auto shared = unculledReversedNames_.find(key);
    return pipelineLibrary_.GetGraphicsPipeline(shared != unculledReversedNames_.end() ? shared->second : key);
 }
 
-std::string PSOManager::MakeReversedFacePipelineName(const std::string& name) {
+std::string PipelineManager::MakeReversedFacePipelineName(const std::string& name) {
    return name + kReversedFacePipelineSuffix;
 }
 
-const ComputePipelineDefinition* PSOManager::GetComputePipeline(const std::string& name) const {
+const ComputePipelineDefinition* PipelineManager::GetComputePipeline(const std::string& name) const {
    return pipelineLibrary_.GetComputePipeline(name);
 }
 
-std::optional<UINT> PSOManager::ResolvePipelineRootParameter(
+std::optional<UINT> PipelineManager::ResolvePipelineRootParameter(
    const std::string& pipelineName, const std::string& semantic) const {
    const std::string normalizedSemantic = ToLowerString(semantic);
 
@@ -1006,12 +1006,12 @@ std::optional<UINT> PSOManager::ResolvePipelineRootParameter(
    return std::nullopt;
 }
 
-const RootSignature* PSOManager::GetRootSignature(const std::string& name) const {
+const RootSignature* PipelineManager::GetRootSignature(const std::string& name) const {
    auto it = rootSignatures_.find(name);
    return (it != rootSignatures_.end()) ? it->second.get() : nullptr;
 }
 
-const PipelineReflectionMetadata* PSOManager::GetPipelineReflectionMetadata(const std::string& name) const {
+const PipelineReflectionMetadata* PipelineManager::GetPipelineReflectionMetadata(const std::string& name) const {
    auto it = pipelineReflectionMetadata_.find(name);
 
    if (it != pipelineReflectionMetadata_.end()) {
@@ -1022,7 +1022,7 @@ const PipelineReflectionMetadata* PSOManager::GetPipelineReflectionMetadata(cons
    return (itNoBlend != pipelineReflectionMetadata_.end()) ? &itNoBlend->second : nullptr;
 }
 
-ValidationSummary PSOManager::GetValidationSummary() const {
+ValidationSummary PipelineManager::GetValidationSummary() const {
    ValidationSummary summary{};
    summary.pipelineCount = static_cast<uint32_t>(pipelineReflectionMetadata_.size());
 
@@ -1037,7 +1037,7 @@ ValidationSummary PSOManager::GetValidationSummary() const {
    return summary;
 }
 
-nlohmann::json PSOManager::BuildValidationReportJson() const {
+nlohmann::json PipelineManager::BuildValidationReportJson() const {
    nlohmann::json report = nlohmann::json::object();
    const ValidationSummary summary = GetValidationSummary();
 
@@ -1060,7 +1060,7 @@ nlohmann::json PSOManager::BuildValidationReportJson() const {
    return report;
 }
 
-bool PSOManager::SaveValidationReportJson(const std::string& filePath) const {
+bool PipelineManager::SaveValidationReportJson(const std::string& filePath) const {
    try {
       std::filesystem::path path(filePath);
 
@@ -1081,7 +1081,7 @@ bool PSOManager::SaveValidationReportJson(const std::string& filePath) const {
    }
 }
 
-void PSOManager::Clear() {
+void PipelineManager::Clear() {
    modelPipelines_.clear();
    fixedModelBlendModes_.clear();
    rootDefinitions_.clear();
@@ -1095,11 +1095,11 @@ void PSOManager::Clear() {
    pipelineSemanticSlots_.clear();
 }
 
-std::string PSOManager::CreatePipelineKey(const std::string& name, BlendMode blendMode) const {
+std::string PipelineManager::CreatePipelineKey(const std::string& name, BlendMode blendMode) const {
    return name + "_" + std::to_string(static_cast<std::int32_t>(blendMode));
 }
 
-std::vector<InputElementDefinition> PSOManager::BuildInputLayoutFromVertexShaderReflection(
+std::vector<InputElementDefinition> PipelineManager::BuildInputLayoutFromVertexShaderReflection(
    const std::string& vertexShaderName) const {
    std::vector<InputElementDefinition> layout;
 
@@ -1140,7 +1140,8 @@ std::vector<InputElementDefinition> PSOManager::BuildInputLayoutFromVertexShader
    return layout;
 }
 
-DXGI_FORMAT PSOManager::ConvertReflectionInputToFormat(BYTE mask, D3D_REGISTER_COMPONENT_TYPE componentType) const {
+DXGI_FORMAT PipelineManager::ConvertReflectionInputToFormat(
+   BYTE mask, D3D_REGISTER_COMPONENT_TYPE componentType) const {
    // 反射maskは使用中のxyzwビット列なので、最上位ビット位置から1～4成分へ変換する。
    // 成分型と組み合わせてIAがシェーダー入力と同じ幅で読むDXGI_FORMATを選ぶ。
    const UINT componentCount = (mask == 1) ? 1 : (mask <= 3) ? 2 : (mask <= 7) ? 3 : 4;
@@ -1185,7 +1186,7 @@ DXGI_FORMAT PSOManager::ConvertReflectionInputToFormat(BYTE mask, D3D_REGISTER_C
    }
 }
 
-std::optional<UINT> PSOManager::ResolveShaderRegisterBySemantic(const std::string& semantic,
+std::optional<UINT> PipelineManager::ResolveShaderRegisterBySemantic(const std::string& semantic,
    D3D12_ROOT_PARAMETER_TYPE parameterType, D3D12_SHADER_VISIBILITY visibility, D3D12_DESCRIPTOR_RANGE_TYPE rangeType,
    const std::string& vertexShader, const std::string& pixelShader, const std::string& computeShader) const {
    if (!shaderManager_ || semantic.empty()) {
@@ -1286,7 +1287,8 @@ std::optional<UINT> PSOManager::ResolveShaderRegisterBySemantic(const std::strin
    return std::nullopt;
 }
 
-void PSOManager::RegisterPipelineSemanticSlots(const std::string& pipelineName, const std::string& rootSignatureName) {
+void PipelineManager::RegisterPipelineSemanticSlots(
+   const std::string& pipelineName, const std::string& rootSignatureName) {
    auto it = rootSignatureSemanticSlots_.find(rootSignatureName);
 
    if (it == rootSignatureSemanticSlots_.end()) return;
@@ -1299,7 +1301,7 @@ void PSOManager::RegisterPipelineSemanticSlots(const std::string& pipelineName, 
 
 namespace GameEngine {
 
-std::unordered_map<std::string, PipelineReflectionMetadata> PSOManager::GetAllPipelineReflectionMetadata() const {
+std::unordered_map<std::string, PipelineReflectionMetadata> PipelineManager::GetAllPipelineReflectionMetadata() const {
    return pipelineReflectionMetadata_;
 }
 

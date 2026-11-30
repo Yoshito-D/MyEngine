@@ -2,6 +2,7 @@
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Editor/Renderer/RendererEditorController.h"
+#include "GameEngine/Editor/EditorComponentInspector.h"
 
 #ifdef USE_IMGUI
 
@@ -146,11 +147,11 @@ void DrawHierarchyInsertionDropTarget(
       "##HierarchyInsertionDropTarget", ImVec2(std::max(ImGui::GetContentRegionAvail().x, 1.0f), dropTargetHeight));
 
    if (ImGui::BeginDragDropTarget()) {
-      constexpr ImGuiDragDropFlags acceptFlags =
+      constexpr ImGuiDragDropFlags kAcceptFlags =
          ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
 
       if (auto* draggedObject = EditorUI::ResolveObjectDragPayload(editorContext.GetObjectStore())) {
-         const auto* payload = ImGui::AcceptDragDropPayload(EditorUI::kObjectDragPayloadType, acceptFlags);
+         const auto* payload = ImGui::AcceptDragDropPayload(EditorUI::kObjectDragPayloadType, kAcceptFlags);
 
          if (payload && payload->IsPreview()) {
             const ImVec2 targetMin = ImGui::GetItemRectMin();
@@ -180,6 +181,8 @@ void RendererEditorController::Initialize(AssetManager* assetManager) {
 }
 
 void RendererEditorController::SetSession(EditorSceneSession* session) {
+   if (session_ == session) return;
+
    session_ = session;
    RefreshSceneCatalog();
 }
@@ -1220,7 +1223,7 @@ void RendererEditorController::ShowInspectorWindow() {
 
                if (!texture->GetMetadata().IsCubemap()) {
                   const float width = std::max(1.0f, ImGui::GetContentRegionAvail().x);
-                  ImGui::Image(ImTextureRef(texture->GetTextureSrvHandleGPU().ptr),
+                  ImGui::Image(ImTextureRef(texture->GetTextureSrvHandleGpu().ptr),
                      ImVec2(width, width * texture->GetHeight() / std::max<size_t>(1, texture->GetWidth())));
                } else {
                   ImGui::TextUnformatted("Cubemap");
@@ -1393,7 +1396,7 @@ void RendererEditorController::ShowInspectorWindow() {
 
    // Inspector描画中にComponentコンテナを変更せず、描画完了後に要求を処理してiteratorを安定させる。
    const ComponentInspectorAction componentAction =
-      selectedObject->DrawComponentInspector(EngineContext::IsInPlayMode());
+      DrawObjectComponentInspector(*selectedObject, EngineContext::IsInPlayMode());
 
    if (!componentAction.savedTypeName.empty()) {
       const std::string componentDisplayName = LocalizeObjectComponentTypeName(componentAction.savedTypeName.c_str());
@@ -1585,7 +1588,7 @@ void RendererEditorController::DrawAssetEntry(EditorSceneContext& context, const
       const ImVec2 iconMax(iconMin.x + editorThumbnailSize_, iconMin.y + editorThumbnailSize_);
 
       if (texture && !texture->GetMetadata().IsCubemap()) {
-         draw->AddImage(ImTextureRef(texture->GetTextureSrvHandleGPU().ptr), iconMin, iconMax);
+         draw->AddImage(ImTextureRef(texture->GetTextureSrvHandleGpu().ptr), iconMin, iconMax);
       } else {
          draw->AddRectFilled(iconMin, iconMax, ImGui::GetColorU32(ImGuiCol_FrameBg), 4.0f);
          draw->AddText(ImVec2(iconMin.x + 4, iconMin.y + 4), ImGui::GetColorU32(ImGuiCol_TextDisabled), type);
@@ -1601,7 +1604,7 @@ void RendererEditorController::DrawAssetEntry(EditorSceneContext& context, const
       const float textX = icon ? start.x + iconSize + ImGui::GetStyle().ItemInnerSpacing.x : start.x;
 
       if (icon) {
-         draw->AddImage(ImTextureRef(icon->GetTextureSrvHandleGPU().ptr), ImVec2(start.x, y),
+         draw->AddImage(ImTextureRef(icon->GetTextureSrvHandleGpu().ptr), ImVec2(start.x, y),
             ImVec2(start.x + iconSize, y + iconSize));
       }
 
@@ -1655,7 +1658,7 @@ void RendererEditorController::DrawAssetTree(EditorSceneContext& context) {
    std::string revealFolder;
    revealFolder.swap(editorTreeRevealFolder_);
    Texture* folderIcon = EngineContext::GetTexture(kFolderIconAssetId);
-   const ImTextureRef icon(folderIcon ? folderIcon->GetTextureSrvHandleGPU().ptr : 0);
+   const ImTextureRef icon(folderIcon ? folderIcon->GetTextureSrvHandleGpu().ptr : 0);
    std::function<void(const std::string&)> draw = [&](const std::string& parent) {
       for (const auto index : registry.GetChildren(parent)) {
          const auto& entry = assets[index];

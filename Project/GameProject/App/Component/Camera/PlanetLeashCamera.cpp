@@ -1,4 +1,3 @@
-#include "GameEngine/pch.h"
 #include "GameEngine/Utility/JsonValue.h"
 #include "GameProject/App/Component/Camera/PlanetLeashCamera.h"
 #include "GameEngine/Scene/Camera/Core/CameraState.h"
@@ -111,7 +110,7 @@ void PlanetLeashCamera::MutateCameraState(CameraState& state, float deltaTime) {
    }
 
    // 惑星内部へ侵入しないよう最小半径でクランプ
-   const auto ClampToPlanetRadius = [this](const Vector3& eye) {
+   const auto clampToPlanetRadius = [this](const Vector3& eye) {
       if (planetSurfaceRadius_ <= 0.0f) {
          return eye;
       }
@@ -123,10 +122,10 @@ void PlanetLeashCamera::MutateCameraState(CameraState& state, float deltaTime) {
                 ? sphereCenter_ + fromCenter * (minimumRadius / fromCenterDist)
                 : eye;
    };
-   eyePos_ = ClampToPlanetRadius(eyePos_);
+   eyePos_ = clampToPlanetRadius(eyePos_);
 
    // 内部の追従位置を保ったまま距離と高さを変え、停止中のドリフト終了でも元へ戻せるようにする。
-   const Vector3 eye = ClampToPlanetRadius(
+   const Vector3 eye = clampToPlanetRadius(
       pivotTarget_ + (eyePos_ - pivotTarget_) * driftDistanceScale_ + gravityUp_ * driftCameraHeightOffset_);
    const Vector3 lookTarget = pivotTarget_ + gravityUp_ * driftLookTargetHeightOffset_;
 
@@ -204,25 +203,25 @@ void PlanetLeashCamera::ReadParameters(const nlohmann::json& data, [[maybe_unuse
 
 #ifdef USE_IMGUI
 void PlanetLeashCamera::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    bool enabled = IsEnabled();
 
-   if (ImGui::Checkbox(Tr("有効", "Enabled"), &enabled)) {
+   if (ImGui::Checkbox(tr("有効", "Enabled"), &enabled)) {
       SetEnabled(enabled);
    }
 
-   ImGui::DragFloat(Tr("最大追従距離 (m)", "Max Follow Distance (m)"), &maxFollowDistance, 0.1f, 0.1f, 100.0f);
-   ImGui::DragFloat(Tr("追従速度 (m/s)", "Follow Speed (m/s)"), &followSpeed, 0.1f, 0.0f, 50.0f);
-   ImGui::DragFloat(Tr("惑星最小距離 (m)", "Min Planet Distance (m)"), &minPlanetDistance, 0.1f, 0.0f, 100.0f);
+   ImGui::DragFloat(tr("最大追従距離 (m)", "Max Follow Distance (m)"), &maxFollowDistance, 0.1f, 0.1f, 100.0f);
+   ImGui::DragFloat(tr("追従速度 (m/s)", "Follow Speed (m/s)"), &followSpeed, 0.1f, 0.0f, 50.0f);
+   ImGui::DragFloat(tr("惑星最小距離 (m)", "Min Planet Distance (m)"), &minPlanetDistance, 0.1f, 0.0f, 100.0f);
 
    ImGui::Separator();
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", Tr("視点位置", "Eye Pos"), eyePos_.x, eyePos_.y, eyePos_.z);
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", Tr("Gravity Up", "Gravity Up"), gravityUp_.x, gravityUp_.y, gravityUp_.z);
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", Tr("ピボット", "Pivot"), pivotTarget_.x, pivotTarget_.y, pivotTarget_.z);
+   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("視点位置", "Eye Pos"), eyePos_.x, eyePos_.y, eyePos_.z);
+   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("Gravity Up", "Gravity Up"), gravityUp_.x, gravityUp_.y, gravityUp_.z);
+   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("ピボット", "Pivot"), pivotTarget_.x, pivotTarget_.y, pivotTarget_.z);
    ImGui::Text(
-      "%s: (%.2f, %.2f, %.2f)", Tr("球中心", "Sphere Center"), sphereCenter_.x, sphereCenter_.y, sphereCenter_.z);
+      "%s: (%.2f, %.2f, %.2f)", tr("球中心", "Sphere Center"), sphereCenter_.x, sphereCenter_.y, sphereCenter_.z);
 
-   if (ImGui::Button(Tr("初期化をリセット", "Reset Initialization"))) {
+   if (ImGui::Button(tr("初期化をリセット", "Reset Initialization"))) {
       isInitialized_ = false;
    }
 

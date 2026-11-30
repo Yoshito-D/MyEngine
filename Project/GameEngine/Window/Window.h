@@ -68,17 +68,17 @@ public:
    bool IsFullscreen() const { return isFullscreen_; }
 
 private:
-   HWND hwnd_ = nullptr;   // ウィンドウハンドル
-   WNDCLASSEX wndClass_{}; // ウィンドウクラス
-   bool comInitialized_ = false;      ///< このスレッドでCoUninitializeが必要か。
+   HWND hwnd_ = nullptr;                // ウィンドウハンドル
+   WNDCLASSEX wndClass_{};              // ウィンドウクラス
+   bool comInitialized_ = false;        ///< このスレッドでCoUninitializeが必要か。
    bool windowClassRegistered_ = false; ///< このインスタンスがウィンドウクラスを登録したか。
    bool timerPeriodRequested_ = false;  ///< タイマー分解能の要求を解除する必要があるか。
-   UINT windowStyle_;      ///< ウィンドウ生成・切り替えに使うWin32スタイル。
-   float aspectRatio_;     ///< 横幅を高さで割った投影アスペクト比。
-   bool isFullscreen_ = false; ///< フルスクリーン状態。
-   RECT windowedRect_{};       ///< フルスクリーン解除時に復元するウィンドウ矩形。
-   LONG windowedStyle_ = 0;    ///< フルスクリーン解除時に復元する通常スタイル。
-   LONG windowedExStyle_ = 0;  ///< フルスクリーン解除時に復元する拡張スタイル。
+   UINT windowStyle_;                   ///< ウィンドウ生成・切り替えに使うWin32スタイル。
+   float aspectRatio_;                  ///< 横幅を高さで割った投影アスペクト比。
+   bool isFullscreen_ = false;          ///< フルスクリーン状態。
+   RECT windowedRect_{};                ///< フルスクリーン解除時に復元するウィンドウ矩形。
+   LONG windowedStyle_ = 0;             ///< フルスクリーン解除時に復元する通常スタイル。
+   LONG windowedExStyle_ = 0;           ///< フルスクリーン解除時に復元する拡張スタイル。
 
 private:
    /// @brief ウィンドウプロシージャ
