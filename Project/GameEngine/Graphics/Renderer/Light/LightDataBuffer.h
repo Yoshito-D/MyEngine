@@ -5,8 +5,6 @@
 #include <vector>
 #include "GameEngine/Math/VectorMath.h"
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 class GraphicsDevice;
 
@@ -64,16 +62,12 @@ public:
       uint32_t areaLightCount;        ///< GPUへ渡す有効な矩形光源の数。
    };
 
-   /// @brief デバイスを取得して初期化
-   /// @param device デバイス
-   static void Initialize(GraphicsDevice* device);
-
    /// @brief 構造化バッファを作成
    /// @param maxDirectionalLights ディレクショナルライトの最大数
    /// @param maxPointLights ポイントライトの最大数
    /// @param maxSpotLights スポットライトの最大数
    /// @param maxAreaLights エリアライトの最大数
-   void Create(uint32_t maxDirectionalLights = 1, uint32_t maxPointLights = 32, uint32_t maxSpotLights = 32,
+   void Create(GraphicsDevice& device, uint32_t maxDirectionalLights = 1, uint32_t maxPointLights = 32, uint32_t maxSpotLights = 32,
       uint32_t maxAreaLights = 16);
 
    /// @brief ディレクショナルライトデータを更新
@@ -97,31 +91,32 @@ public:
 
    /// @brief ディレクショナルライトSRVハンドルを取得
    /// @return SRVのGPUハンドル
-   D3D12_GPU_DESCRIPTOR_HANDLE GetDirectionalLightSRV() const { return directionalLightSRVHandle_; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetDirectionalLightSRV() const { return directionalLightSrvHandle_; }
 
    /// @brief ポイントライトSRVハンドルを取得
    /// @return SRVのGPUハンドル
-   D3D12_GPU_DESCRIPTOR_HANDLE GetPointLightSRV() const { return pointLightSRVHandle_; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetPointLightSRV() const { return pointLightSrvHandle_; }
 
    /// @brief スポットライトSRVハンドルを取得
    /// @return SRVのGPUハンドル
-   D3D12_GPU_DESCRIPTOR_HANDLE GetSpotLightSRV() const { return spotLightSRVHandle_; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetSpotLightSRV() const { return spotLightSrvHandle_; }
 
    /// @brief エリアライトSRVハンドルを取得
    /// @return SRVのGPUハンドル
-   D3D12_GPU_DESCRIPTOR_HANDLE GetAreaLightSRV() const { return areaLightSRVHandle_; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetAreaLightSRV() const { return areaLightSrvHandle_; }
 
    /// @brief ライトカウントリソースを取得
    /// @return ライトカウントリソース
    ID3D12Resource* GetLightCountResource() const { return lightCountResource_.Get(); }
 
 private:
+   GraphicsDevice* device_ = nullptr; ///< 構造化バッファを生成できる非所有デバイス。
    // 構造化バッファリソース
-   ComPtr<ID3D12Resource> directionalLightBuffer_ = nullptr; ///< 平行光源のパラメーターを保持するバッファ。
-   ComPtr<ID3D12Resource> pointLightBuffer_ = nullptr;       ///< 点光源のパラメーターを保持するバッファ。
-   ComPtr<ID3D12Resource> spotLightBuffer_ = nullptr;        ///< スポット光源のパラメーターを保持するバッファ。
-   ComPtr<ID3D12Resource> areaLightBuffer_ = nullptr;        ///< 矩形光源のパラメーターを保持するバッファ。
-   ComPtr<ID3D12Resource> lightCountResource_ = nullptr;     ///< 種類別の有効ライト数を保持する所有GPUリソース。
+   Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightBuffer_ = nullptr; ///< 平行光源のパラメーターを保持するバッファ。
+   Microsoft::WRL::ComPtr<ID3D12Resource> pointLightBuffer_ = nullptr;       ///< 点光源のパラメーターを保持するバッファ。
+   Microsoft::WRL::ComPtr<ID3D12Resource> spotLightBuffer_ = nullptr;        ///< スポット光源のパラメーターを保持するバッファ。
+   Microsoft::WRL::ComPtr<ID3D12Resource> areaLightBuffer_ = nullptr;        ///< 矩形光源のパラメーターを保持するバッファ。
+   Microsoft::WRL::ComPtr<ID3D12Resource> lightCountResource_ = nullptr;     ///< 種類別の有効ライト数を保持する所有GPUリソース。
 
    // マップ済みポインタ
    /// @brief 平行光源のパラメーターを参照するCPU側の永続Map先。対応リソースがメモリを所有する。
@@ -136,10 +131,10 @@ private:
    LightCountData* lightCountData_ = nullptr;
 
    // SRVハンドル
-   D3D12_GPU_DESCRIPTOR_HANDLE directionalLightSRVHandle_{}; ///< ディレクショナルライトSRVハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE pointLightSRVHandle_{};       ///< ポイントライトSRVハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE spotLightSRVHandle_{};        ///< スポットライトSRVハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE areaLightSRVHandle_{};        ///< エリアライトSRVハンドル。
+   D3D12_GPU_DESCRIPTOR_HANDLE directionalLightSrvHandle_{}; ///< ディレクショナルライトSRVハンドル。
+   D3D12_GPU_DESCRIPTOR_HANDLE pointLightSrvHandle_{};       ///< ポイントライトSRVハンドル。
+   D3D12_GPU_DESCRIPTOR_HANDLE spotLightSrvHandle_{};        ///< スポットライトSRVハンドル。
+   D3D12_GPU_DESCRIPTOR_HANDLE areaLightSrvHandle_{};        ///< エリアライトSRVハンドル。
 
    // 最大ライト数
    uint32_t maxDirectionalLights_ = 0; ///< 確保した平行光源バッファの要素数上限。
@@ -158,7 +153,7 @@ private:
    /// @param srvHandle SRVハンドルの参照
    /// @param elementSize 要素のサイズ
    /// @param elementCount 要素数
-   void CreateStructuredBuffer(ComPtr<ID3D12Resource>& buffer, D3D12_GPU_DESCRIPTOR_HANDLE& srvHandle,
+   void CreateStructuredBuffer(Microsoft::WRL::ComPtr<ID3D12Resource>& buffer, D3D12_GPU_DESCRIPTOR_HANDLE& srvHandle,
       uint32_t elementSize, uint32_t elementCount);
 };
 }

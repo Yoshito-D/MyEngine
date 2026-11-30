@@ -154,11 +154,11 @@ void CameraGizmo::DrawCameraIcon(const Vector3& position, const Quaternion& rota
    float lensRadius = bodySize * 0.6f;
 
    // レンズの円周を描画
-   constexpr std::int32_t segments = 8;
+   constexpr std::int32_t kSegmentCount = 8;
 
-   for (std::int32_t i = 0; i < segments; ++i) {
-      float angle1 = (float)i / segments * MathConstants::kTwoPi;
-      float angle2 = (float)(i + 1) / segments * MathConstants::kTwoPi;
+   for (std::int32_t i = 0; i < kSegmentCount; ++i) {
+      float angle1 = (float)i / kSegmentCount * MathConstants::kTwoPi;
+      float angle2 = (float)(i + 1) / kSegmentCount * MathConstants::kTwoPi;
 
       Vector3 p1 = lensCenter + right * std::cos(angle1) * lensRadius + up * std::sin(angle1) * lensRadius;
       Vector3 p2 = lensCenter + right * std::cos(angle2) * lensRadius + up * std::sin(angle2) * lensRadius;

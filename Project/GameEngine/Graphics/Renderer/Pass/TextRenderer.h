@@ -14,16 +14,16 @@
 namespace GameEngine {
 class FontManager;
 class GraphicsDevice;
-class PSOManager;
+class PipelineManager;
 
 /// @brief グリフ列を共有動的バッファへまとめて描画するUIテキストレンダラー
 class TextRenderer {
 public:
    /// @brief テキストレンダラーを初期化する
    /// @param device グラフィックスデバイス
-   /// @param psoManager パイプライン管理
+   /// @param pipelineManager パイプライン管理
    /// @param fontManager フォントとアトラスの管理
-   bool Initialize(GraphicsDevice* device, const PSOManager* psoManager, FontManager* fontManager);
+   bool Initialize(GraphicsDevice* device, const PipelineManager* pipelineManager, FontManager* fontManager);
 
    /// @brief フレーム単位のCPU描画データをクリアする
    void BeginFrame();
@@ -92,7 +92,7 @@ private:
    static Vector2 TransformPoint(const Vector2& point, const Transform& transform, const Vector2& origin);
 
    GraphicsDevice* device_ = nullptr;                      ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
-   const PSOManager* psoManager_ = nullptr;                ///< テキスト用パイプラインの設定を参照する非所有ポインター。
+   const PipelineManager* pipelineManager_ = nullptr;                ///< テキスト用パイプラインの設定を参照する非所有ポインター。
    FontManager* fontManager_ = nullptr;                    ///< フォントアセットとグリフ情報を供給する非所有ポインター。
    Microsoft::WRL::ComPtr<ID3D12Resource> vertexBuffer_;   ///< 頂点データを保持するバッファ。
    Microsoft::WRL::ComPtr<ID3D12Resource> indexBuffer_;    ///< 三角形の頂点参照番号を保持するバッファ。

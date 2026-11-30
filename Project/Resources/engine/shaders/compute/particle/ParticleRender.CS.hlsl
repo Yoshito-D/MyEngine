@@ -19,7 +19,7 @@ struct GpuParticleAttributes {
    uint3 padding;             ///< GPU転送データの配置境界を揃える未使用領域。
 };
 
-struct ParticleForGPU {
+struct GpuParticleRenderData {
    float4x4 wVP;         ///< ワールド・ビュー・プロジェクション行列。
    float4x4 world;       ///< ローカル頂点をワールド座標系へ移す変換行列。
    float4x4 uvTransform; ///< UV変換行列。
@@ -48,7 +48,7 @@ cbuffer SimulationSettings : register(b0) {
 StructuredBuffer<GpuParticleAttributes> gAttributes : register(t0);
 StructuredBuffer<GpuParticleState> gStates : register(t1);
 StructuredBuffer<uint> gOwnerMappings : register(t2);
-RWStructuredBuffer<ParticleForGPU> gOutputParticles : register(u0);
+RWStructuredBuffer<GpuParticleRenderData> gOutputParticles : register(u0);
 
 float3 SafeNormalize(float3 value, float3 fallbackValue) {
    float lengthSquared = dot(value, value);
@@ -69,8 +69,8 @@ void RotateBillboardPlane(inout float3 right, inout float3 up, float angle) {
    up = -originalRight * sine + up * cosine;
 }
 
-ParticleForGPU MakeInactiveParticle() {
-   ParticleForGPU particle;
+GpuParticleRenderData MakeInactiveParticle() {
+   GpuParticleRenderData particle;
    particle.wVP = (float4x4)0;
    particle.world = (float4x4)0;
    particle.uvTransform = (float4x4)0;
@@ -141,7 +141,7 @@ ParticleForGPU MakeInactiveParticle() {
    forward *= scale.z;
    float4x4 world = float4x4(float4(right, 0.0f), float4(up, 0.0f), float4(forward, 0.0f), float4(position, 1.0f));
 
-   ParticleForGPU outputParticle;
+   GpuParticleRenderData outputParticle;
    outputParticle.world = world;
    outputParticle.wVP = mul(world, gViewProjection);
    outputParticle.uvTransform = attributes.uvTransform;

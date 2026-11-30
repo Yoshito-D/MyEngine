@@ -1,4 +1,8 @@
 #pragma once
+
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
 #include "GameProject/App/Component/UI/MenuNavigation.h"
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
@@ -16,7 +20,11 @@ namespace App {
 class MenuSelectionAnimationComponent;
 
 /// @brief タイトル画面のメインメニュー、開始経路選択、音量設定、終了を制御する。
-class TitleStartComponent final : public GameEngine::IObjectComponent {
+class TitleStartComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief メニュー操作・決定演出待ち・遷移要求の状態と遷移規則を登録する。
    TitleStartComponent();

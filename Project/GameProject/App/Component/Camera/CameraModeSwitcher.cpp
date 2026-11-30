@@ -6,7 +6,7 @@
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Scene/Camera/Core/VirtualCamera.h"
 #include "GameEngine/Scene/SceneWorld.h"
-#include "GameProject/App/Component/Race/UI/RaceMinimapHUDComponent.h"
+#include "GameProject/App/Component/Camera/ICameraViewInputCapture.h"
 #include "GameProject/App/Component/Vehicle/VehicleController.h"
 #include "GameProject/App/Component/Vehicle/VehicleInputComponent.h"
 #include <algorithm>
@@ -19,8 +19,14 @@
 namespace App {
 
 void CameraModeSwitcher::OnReferencesChanged(GameEngine::SceneWorld& sceneWorld) {
-   const auto* map = sceneWorld.FindObjectById(RaceMinimapHUDComponent::kObjectId);
-   minimap_ = map ? map->GetComponent<RaceMinimapHUDComponent>() : nullptr;
+   viewInputCaptureIds_.clear();
+
+   for (const auto* object : sceneWorld.GetObjectStore().GetObjects()) {
+      if (object->GetComponentDerived<ICameraViewInputCapture>()) {
+         viewInputCaptureIds_.push_back(object->GetEntityId());
+      }
+   }
+
    cameras_.clear();
    cameras_.reserve(cameraIds_.size());
 
@@ -46,13 +52,13 @@ void CameraModeSwitcher::Update(float deltaTime) {
    // 走行停止中は視点操作も止める。手動切替は従来どおり非Releaseだけで受け付ける。
    const auto* controller = GetOwner().GetComponent<VehicleController>();
 
-   if (controller && controller->IsEnabled() && !controller->IsMotionStopped()) {
+   if (controller && controller->CanControl()) {
       auto* selected = GetSelectedCamera();
       auto* vehicleCamera = selected ? selected->GetComponent<IVehicleCamera>() : nullptr;
 
       if (vehicleCamera && vehicleCamera->GetVehicleCameraComponent().IsEnabled()) {
          // 地図が開いている間だけ同じ視点入力をミニマップが使う。
-         const bool controlsCamera = input->IsEnabled() && !(minimap_ && minimap_->HandlesViewInputFor(GetOwner()));
+         const bool controlsCamera = input->IsEnabled() && !IsViewInputCaptured();
          const auto look = controlsCamera ? input->GetViewInput() : GameEngine::Vector2{};
          vehicleCamera->ApplyVehicleLookInput(look, deltaTime);
       }
@@ -64,6 +70,21 @@ void CameraModeSwitcher::Update(float deltaTime) {
       ApplyMode();
    }
 #endif
+}
+
+bool CameraModeSwitcher::IsViewInputCaptured() const {
+   const auto* world = GetOwner().GetWorld();
+
+   if (!world) {
+      return false;
+   }
+
+   // IDから毎回引き直し、プレイ中に外されたHUDを参照しない。
+   return std::ranges::any_of(viewInputCaptureIds_, [&](const std::string& id) {
+      const auto* object = world->FindObjectById(id);
+      const auto* capture = object ? object->GetComponentDerived<ICameraViewInputCapture>() : nullptr;
+      return capture && capture->HandlesViewInputFor(GetOwner());
+   });
 }
 
 bool CameraModeSwitcher::SwitchToCamera(const std::string& cameraId) {

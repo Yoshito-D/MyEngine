@@ -155,7 +155,7 @@ void CameraGravityBridge::Update(float deltaTime) {
          const auto* controller = GetOwner().GetComponent<VehicleController>();
          const auto* mover = GetOwner().GetComponent<VehicleMover>();
          const bool appliesAirDrag =
-            air && air->IsEnabled() && controller && controller->IsEnabled() && !controller->IsMotionStopped() && mover && mover->IsEnabled();
+            air && air->IsEnabled() && controller && controller->CanControl() && mover && mover->IsEnabled();
          const float airDrag = appliesAirDrag ? air->GetAirDrag() : 0.0f;
          float predictionHorizon = std::max(0.0f, playerRearFollowCamera_->GetPreLandingPredictionHorizon());
          LandingPrediction prediction{};
@@ -178,7 +178,7 @@ void CameraGravityBridge::Update(float deltaTime) {
 
 #ifdef USE_IMGUI
 void CameraGravityBridge::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
@@ -203,33 +203,33 @@ void CameraGravityBridge::DrawInspector() {
    ImGui::Separator();
    ImGui::Text("Resolved vehicle cameras: %zu", cameras_.size());
    ImGui::Separator();
-   ImGui::Checkbox(Tr("着地シェイク", "Landing Shake"), &settings_.enableLandingShake);
-   ImGui::DragFloat(Tr("シェイク振幅 (m)", "Shake Amplitude (m)"), &settings_.landingShakeAmplitude, 0.01f, 0.0f, 5.0f);
+   ImGui::Checkbox(tr("着地シェイク", "Landing Shake"), &settings_.enableLandingShake);
+   ImGui::DragFloat(tr("シェイク振幅 (m)", "Shake Amplitude (m)"), &settings_.landingShakeAmplitude, 0.01f, 0.0f, 5.0f);
    ImGui::DragFloat(
-      Tr("シェイク周波数 (Hz)", "Shake Frequency (Hz)"), &settings_.landingShakeFrequency, 0.1f, 0.1f, 60.0f);
-   ImGui::DragFloat(Tr("シェイク時間 (s)", "Shake Duration (s)"), &settings_.landingShakeDuration, 0.01f, 0.0f, 3.0f);
+      tr("シェイク周波数 (Hz)", "Shake Frequency (Hz)"), &settings_.landingShakeFrequency, 0.1f, 0.1f, 60.0f);
+   ImGui::DragFloat(tr("シェイク時間 (s)", "Shake Duration (s)"), &settings_.landingShakeDuration, 0.01f, 0.0f, 3.0f);
    ImGui::Separator();
-   ImGui::Checkbox(Tr("ミニターボシェイク", "Mini Turbo Shake"), &settings_.enableMiniTurboShake);
-   ImGui::DragFloat(Tr("ミニターボ横揺れ振幅 (m)", "Mini Turbo Horizontal Amplitude (m)"),
+   ImGui::Checkbox(tr("ミニターボシェイク", "Mini Turbo Shake"), &settings_.enableMiniTurboShake);
+   ImGui::DragFloat(tr("ミニターボ横揺れ振幅 (m)", "Mini Turbo Horizontal Amplitude (m)"),
       &settings_.miniTurboShakeHorizontalAmplitude, 0.01f, 0.0f, 5.0f);
-   ImGui::DragFloat(Tr("ミニターボ縦揺れ振幅 (m)", "Mini Turbo Vertical Amplitude (m)"),
+   ImGui::DragFloat(tr("ミニターボ縦揺れ振幅 (m)", "Mini Turbo Vertical Amplitude (m)"),
       &settings_.miniTurboShakeVerticalAmplitude, 0.01f, 0.0f, 5.0f);
-   ImGui::DragFloat(Tr("ミニターボシェイク周波数 (Hz)", "Mini Turbo Shake Frequency (Hz)"),
+   ImGui::DragFloat(tr("ミニターボシェイク周波数 (Hz)", "Mini Turbo Shake Frequency (Hz)"),
       &settings_.miniTurboShakeFrequency, 0.1f, 0.1f, 60.0f);
-   ImGui::DragFloat(Tr("ミニターボシェイク時間 (s)", "Mini Turbo Shake Duration (s)"),
+   ImGui::DragFloat(tr("ミニターボシェイク時間 (s)", "Mini Turbo Shake Duration (s)"),
       &settings_.miniTurboShakeDuration, 0.01f, 0.0f, 3.0f);
    ImGui::Separator();
    ImGui::Checkbox(
-      Tr("横入力時にカメラを近づける", "Camera Approach on Steering"), &settings_.enableDriftCameraApproach);
-   ImGui::DragFloat(Tr("ドリフト時の距離短縮率", "Drift Distance Reduction"), &settings_.driftCameraDistanceReduction,
+      tr("横入力時にカメラを近づける", "Camera Approach on Steering"), &settings_.enableDriftCameraApproach);
+   ImGui::DragFloat(tr("ドリフト時の距離短縮率", "Drift Distance Reduction"), &settings_.driftCameraDistanceReduction,
       0.01f, 0.0f, 0.5f);
-   ImGui::DragFloat(Tr("ドリフト時のカメラ高さ追加量 (m)", "Drift Camera Height Offset (m)"),
+   ImGui::DragFloat(tr("ドリフト時のカメラ高さ追加量 (m)", "Drift Camera Height Offset (m)"),
       &settings_.driftCameraHeightOffset, 0.05f, -20.0f, 20.0f);
-   ImGui::DragFloat(Tr("ドリフト時の注視点高さ追加量 (m)", "Drift Look Target Height Offset (m)"),
+   ImGui::DragFloat(tr("ドリフト時の注視点高さ追加量 (m)", "Drift Look Target Height Offset (m)"),
       &settings_.driftLookTargetHeightOffset, 0.05f, -10.0f, 10.0f);
-   ImGui::TextDisabled("%s", Tr("高さは通常時への加算量です（正: 上、負: 下）。",
+   ImGui::TextDisabled("%s", tr("高さは通常時への加算量です（正: 上、負: 下）。",
                                 "Height offsets are added to normal height (positive: up, negative: down)."));
-   ImGui::DragFloat(Tr("ドリフトカメラの補間速度 (1/s)", "Drift Camera Lerp Speed (1/s)"),
+   ImGui::DragFloat(tr("ドリフトカメラの補間速度 (1/s)", "Drift Camera Lerp Speed (1/s)"),
       &settings_.driftCameraLerpSpeed, 0.1f, 0.1f, 30.0f);
    Configure(DescribeSettings());
 }

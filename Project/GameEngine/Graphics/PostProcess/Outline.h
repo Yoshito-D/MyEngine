@@ -25,8 +25,8 @@ public:
    void Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarget) override;
 
    /// @brief 入力カラーとシーン深度から輪郭を抽出して合成する。
-   /// @param inputSRV 入力カラーのSRV
-   void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) override;
+   /// @param inputSrv 入力カラーのSRV
+   void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
 #ifdef USE_IMGUI
 

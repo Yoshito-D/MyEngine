@@ -5,14 +5,14 @@
 #include <wrl.h>
 #include <string>
 #include <filesystem>
+#include <memory>
 #include "GameEngine/Assets/Texture/TextureCatalog.h"
 #include "Externals/DirectXTex/DirectXTex.h"
 #include "Externals/DirectXTex/d3dx12.h"
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 class GraphicsDevice;
+class SrvDescriptorAllocation;
 
 /// @brief テクスチャクラス
 class Texture {
@@ -22,16 +22,16 @@ public:
    /// @param filePath ビルド済みDDSの物理パス
    /// @param info 画像名と生成時のメタデータ
    /// @return GPUコピー完了まで保持するUPLOADリソース。画像が不正・非対応の場合はnullptr。
-   [[nodiscard]] ComPtr<ID3D12Resource> LoadTexture(
+   [[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Resource> LoadTexture(
       GraphicsDevice* device, const std::filesystem::path& filePath, const TextureInfo& info);
 
    /// @brief テクスチャのリソースを取得する
    /// @return テクスチャリソース
-   const CD3DX12_GPU_DESCRIPTOR_HANDLE& GetTextureSrvHandleGPU() const { return textureSrvHandleGPU_; }
+   const CD3DX12_GPU_DESCRIPTOR_HANDLE& GetTextureSrvHandleGpu() const { return textureSrvHandleGpu_; }
 
    /// @brief テクスチャのSRVハンドルをCPU側で取得する
    /// @return テクスチャのSRVハンドル（CPU側）
-   const CD3DX12_CPU_DESCRIPTOR_HANDLE& GetTextureSrvHandleCPU() const { return textureSrvHandleCPU_; }
+   const CD3DX12_CPU_DESCRIPTOR_HANDLE& GetTextureSrvHandleCpu() const { return textureSrvHandleCpu_; }
 
    /// @brief テクスチャのリソースを取得する
    /// @return 拡張子なしの画像名
@@ -54,11 +54,12 @@ public:
    const DirectX::TexMetadata& GetMetadata() const { return metadata_; }
 
 private:
-   ComPtr<ID3D12Resource> textureResource_ = nullptr; ///< 画像テクスチャを保持する所有GPUリソース。
+   Microsoft::WRL::ComPtr<ID3D12Resource> textureResource_ = nullptr; ///< 画像テクスチャを保持する所有GPUリソース。
    /// @brief テクスチャSRVの作成・登録に使うCPU側ディスクリプタハンドル。
-   CD3DX12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU_;
+   CD3DX12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCpu_{};
+   std::shared_ptr<SrvDescriptorAllocation> srvAllocation_; ///< テクスチャと同じ寿命を持つSRVスロット。
    /// @brief 描画時にテクスチャSRVを指定するGPU側ディスクリプタハンドル。
-   CD3DX12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU_;
+   CD3DX12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGpu_{};
    std::string name_;    ///< 生成DDSのパスから独立した論理アセットID。
    uint32_t width_ = 0;  // テクスチャの幅
    uint32_t height_ = 0; // テクスチャの高さ

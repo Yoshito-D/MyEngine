@@ -41,7 +41,7 @@ public:
 #ifdef USE_IMGUI
 
    /// @brief 各軸の角速度範囲をdeg/sで表示し、ランダム化とともに編集する。
-   void DrawInspector() override;
+   void DrawInspector();
 #endif
 
    /// @brief 検証済みの角速度範囲を粒子の初期値生成へ一括適用する

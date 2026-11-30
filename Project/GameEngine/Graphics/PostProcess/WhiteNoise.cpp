@@ -47,15 +47,15 @@ void WhiteNoise::Initialize(GraphicsDevice* device, OffscreenRenderTarget* rende
 /// @brief 入力カラーへ時間変化するセル状ノイズを1パスで適用する。
 /// @details 無効時またはPSO未設定時は時間も進めない。描画する場合だけ経過時間と定数を同期し、
 ///          ポストプロセススタックが選択した反対側のターゲットへフルスクリーン描画する。
-/// @param inputSRV 直前のポストプロセス結果、またはシーンカラーのSRV
-void WhiteNoise::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+/// @param inputSrv 直前のポストプロセス結果、またはシーンカラーのSRV
+void WhiteNoise::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
    // シェーダーはfloor(time * seedChangeRate)を乱数シードに使うため、定数転送前に時刻を更新する。
    AdvanceTime();
    UpdateConstantBuffer();
 
-   DrawFullscreen(inputSRV, constantBuffer_.Get());
+   DrawFullscreen(inputSrv, constantBuffer_.Get());
 }
 
 #ifdef USE_IMGUI

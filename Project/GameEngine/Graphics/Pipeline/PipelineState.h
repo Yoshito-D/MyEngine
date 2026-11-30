@@ -10,8 +10,6 @@
 #include <memory>
 #include "GameEngine/Graphics/Pipeline/RootSignature.h"
 
-using namespace Microsoft::WRL;
-
 /// @brief ブレンドモードを定義する列挙型
 enum class BlendMode {
    kBlendModeNone,     // ブレンドなし
@@ -105,10 +103,10 @@ public:
    void SetName(const std::wstring& name) { name_ = name; }
 
 private:
-   ComPtr<ID3D12PipelineState> graphicsPipelineState_ = nullptr; ///< 生成済みの所有グラフィックスPSO。
+   Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_ = nullptr; ///< 生成済みの所有グラフィックスPSO。
    std::wstring name_{};                                         ///< 識別とエディター表示に使う名前。
-   ComPtr<IDxcBlob> vertexShaderBlob_ = nullptr;                 ///< コンパイル済み頂点シェーダーのバイトコード。
-   ComPtr<IDxcBlob> pixelShaderBlob_ = nullptr;                  ///< コンパイル済みピクセルシェーダーのバイトコード。
+   Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob_ = nullptr;                 ///< コンパイル済み頂点シェーダーのバイトコード。
+   Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob_ = nullptr;                  ///< コンパイル済みピクセルシェーダーのバイトコード。
    const RootSignature* rootSignature_ = nullptr;                ///< リソースのバインド配置を定めるルートシグネチャ。
    std::vector<D3D12_INPUT_ELEMENT_DESC> inputElementDescs_{};   ///< D3D12へ渡す頂点入力要素の配列。
    D3D12_BLEND_DESC blendDesc_{};                                ///< 色と透明度の合成方法を指定するD3D12設定。

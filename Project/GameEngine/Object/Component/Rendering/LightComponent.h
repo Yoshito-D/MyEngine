@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
@@ -10,7 +14,11 @@
 namespace GameEngine {
 
 /// @brief シーンEntityへライト設定を付与し、Renderer側のGPUライトへ同期する
-class LightComponent final : public IObjectComponent {
+class LightComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief サポートするライト形状
    enum class Type {

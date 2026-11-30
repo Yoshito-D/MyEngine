@@ -196,13 +196,13 @@ void Edit(GameEngine::ParticleSystem* particleSystem) {
       ImGui::Separator();
 
       // 保存
-      std::string saveInputID = "##SavePath_" + particleSystemName;
-      ImGui::InputText((std::string(Tr("保存パス", "Save Path")) + saveInputID).c_str(), savePathBuffer.data(),
+      std::string saveInputId = "##SavePath_" + particleSystemName;
+      ImGui::InputText((std::string(Tr("保存パス", "Save Path")) + saveInputId).c_str(), savePathBuffer.data(),
          savePathBuffer.size());
-      std::string saveButtonID =
+      std::string saveButtonId =
          ScopedLabel(Tr("設定を保存", "Save Configuration"), "SaveConfiguration_" + particleSystemName);
 
-      if (ImGui::Button(saveButtonID.c_str())) {
+      if (ImGui::Button(saveButtonId.c_str())) {
          if (particleSystem->SaveToJson(savePathBuffer.data())) {
             ImGui::OpenPopup(
                StableLabel(Tr("保存成功", "Save Success"), ("ParticleSaveSuccess_" + particleSystemName).c_str())
@@ -215,13 +215,13 @@ void Edit(GameEngine::ParticleSystem* particleSystem) {
       }
 
       // 読み込み
-      std::string loadInputID = "##LoadPath_" + particleSystemName;
-      ImGui::InputText((std::string(Tr("読み込みパス", "Load Path")) + loadInputID).c_str(), loadPathBuffer.data(),
+      std::string loadInputId = "##LoadPath_" + particleSystemName;
+      ImGui::InputText((std::string(Tr("読み込みパス", "Load Path")) + loadInputId).c_str(), loadPathBuffer.data(),
          loadPathBuffer.size());
-      std::string loadButtonID =
+      std::string loadButtonId =
          ScopedLabel(Tr("設定を読み込み", "Load Configuration"), "LoadConfiguration_" + particleSystemName);
 
-      if (ImGui::Button(loadButtonID.c_str())) {
+      if (ImGui::Button(loadButtonId.c_str())) {
          if (particleSystem->LoadFromJson(loadPathBuffer.data())) {
             ImGui::OpenPopup(
                StableLabel(Tr("読み込み成功", "Load Success"), ("ParticleLoadSuccess_" + particleSystemName).c_str())
@@ -295,23 +295,23 @@ void Edit(GameEngine::ParticleSystem* particleSystem) {
       bool isPlaying = particleSystem->IsPlaying();
       ImGui::Text("%s: %s", Tr("状態", "Status"), isPlaying ? Tr("再生中", "Playing") : Tr("停止中", "Stopped"));
 
-      std::string playButtonID = ScopedLabel(Tr("再生", "Play"), "Play_" + particleSystemName);
+      std::string playButtonId = ScopedLabel(Tr("再生", "Play"), "Play_" + particleSystemName);
 
-      if (ImGui::Button(playButtonID.c_str())) {
+      if (ImGui::Button(playButtonId.c_str())) {
          particleSystem->Play();
       }
 
       ImGui::SameLine();
-      std::string stopButtonID = ScopedLabel(Tr("停止", "Stop"), "Stop_" + particleSystemName);
+      std::string stopButtonId = ScopedLabel(Tr("停止", "Stop"), "Stop_" + particleSystemName);
 
-      if (ImGui::Button(stopButtonID.c_str())) {
+      if (ImGui::Button(stopButtonId.c_str())) {
          particleSystem->Stop();
       }
 
       ImGui::SameLine();
-      std::string pauseButtonID = ScopedLabel(Tr("一時停止", "Pause"), "Pause_" + particleSystemName);
+      std::string pauseButtonId = ScopedLabel(Tr("一時停止", "Pause"), "Pause_" + particleSystemName);
 
-      if (ImGui::Button(pauseButtonID.c_str())) {
+      if (ImGui::Button(pauseButtonId.c_str())) {
          particleSystem->Pause();
       }
 
@@ -554,9 +554,9 @@ void Edit(GameEngine::ParticleSystem* particleSystem) {
 
          // -1 = 既定値（nullopt）、0～5 = BlendMode列挙値
          std::int32_t blendIndex = currentBlend.has_value() ? (static_cast<std::int32_t>(currentBlend.value()) + 1) : 0;
-         std::string blendComboID = "##BlendMode_" + particleSystemName;
+         std::string blendComboId = "##BlendMode_" + particleSystemName;
 
-         if (ImGui::Combo(blendComboID.c_str(), &blendIndex, blendModeNames, IM_ARRAYSIZE(blendModeNames))) {
+         if (ImGui::Combo(blendComboId.c_str(), &blendIndex, blendModeNames, IM_ARRAYSIZE(blendModeNames))) {
             if (blendIndex == 0) {
                particleSystem->SetBlendMode(std::nullopt);
             } else {
@@ -664,10 +664,10 @@ void Edit(GameEngine::ParticleSystem* particleSystem) {
       // ポストプロセス
       {
          bool usePostProcess = particleSystem->GetUsePostProcess();
-         std::string ppCheckboxID =
+         std::string ppCheckboxId =
             ScopedLabel(Tr("ポストプロセスを適用", "Apply Post Process"), "ApplyPostProcess_" + particleSystemName);
 
-         if (ImGui::Checkbox(ppCheckboxID.c_str(), &usePostProcess)) {
+         if (ImGui::Checkbox(ppCheckboxId.c_str(), &usePostProcess)) {
             particleSystem->SetUsePostProcess(usePostProcess);
          }
       }
@@ -695,7 +695,7 @@ void Edit(GameEngine::ParticleSystem* particleSystem) {
 
          if (width > 0.0f && height > 0.0f && maxSize > 0.0f) {
             const float scale = maxSize / std::max(width, height);
-            ImGui::Image(ImTextureRef(texture->GetTextureSrvHandleGPU().ptr), ImVec2(width * scale, height * scale));
+            ImGui::Image(ImTextureRef(texture->GetTextureSrvHandleGpu().ptr), ImVec2(width * scale, height * scale));
             ImGui::TextDisabled("%ux%u", texture->GetWidth(), texture->GetHeight());
          }
       }

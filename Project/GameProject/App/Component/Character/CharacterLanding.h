@@ -1,10 +1,15 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector3.h"
+#include "GameProject/App/Component/Gravity/PlanetSwitcher.h"
 
 #include <optional>
 
@@ -18,7 +23,11 @@ struct SurfaceContact {
 
 /// @brief 車体が惑星表面に支持される状態を管理する。
 /// @details 接地中は地表に沿って位置を補正し、空中では降下して車体が地表に達した場合に接地する。
-class CharacterLanding final : public GameEngine::IObjectComponent {
+class CharacterLanding final : public GameEngine::IObjectComponent, public IPlanetLandingShape
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 依存する状態の更新後に処理するためのフェーズを返す。
    GameEngine::ObjectUpdatePhase GetUpdatePhase() const override { return GameEngine::ObjectUpdatePhase::Contacts; }
@@ -35,10 +44,14 @@ public:
    void Update(float) override;
 
    /// @brief 有効な地表に接地しているかを返す。
-   bool IsGrounded() const { return contact_.has_value(); }
+   bool IsGrounded() const { return isGrounded_; }
 
-   /// @brief このフレームの接触判定で空中から着地したかを返す。
-   bool DidLandThisFrame() const { return landedThisFrame_; }
+   /// @brief 有効な着地判定に使うOBBの各軸の半サイズ（m）を返す。
+   std::optional<GameEngine::Vector3> GetLandingHalfExtents() const override;
+
+   /// @brief このフレームに着地した接地点を返す。その直後に離陸した場合も参照できる。
+   /// @return 次の接触判定まで有効な借用ポインター。着地していない場合はnullptr。
+   const SurfaceContact* GetLandingThisFrame() const { return landedThisFrame_ ? &contact_ : nullptr; }
 
    /// @brief 接地点を返し、支持状態を解除する。空中では値を返さない。
    std::optional<SurfaceContact> Takeoff();
@@ -87,7 +100,8 @@ private:
    void ReadParameters(const nlohmann::json& data);
 
    Settings settings_;
-   std::optional<SurfaceContact> contact_;
+   SurfaceContact contact_{};
+   bool isGrounded_ = false;
    bool evaluatedContact_ = false; ///< 初回配置時だけ、空中からの着地と区別して地表に接地させる。
    bool landedThisFrame_ = false;
 };

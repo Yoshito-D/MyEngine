@@ -7,27 +7,14 @@
 #include <cstring>
 
 namespace GameEngine {
-namespace {
-GraphicsDevice* sDevice_ = nullptr;
-bool sIsInitialized_ = false;
-}
-
-void Material::Initialize(GraphicsDevice* device) {
-   if (sIsInitialized_) return;
-
-   sDevice_ = device;
-   sIsInitialized_ = true;
-}
-
 void Material::Create(std::uint32_t color, int32_t lightingMode, const Matrix4x4& uvTransform, float shininess) {
-   if (!sIsInitialized_) return;
-
    // シェーダーからCBVとして直接読むUPLOADバッファを永続Mapし、
    // セッターの変更を次回描画へ即時反映できるようにする。
-   materialResource_ = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(MaterialData));
+   materialResource_ = ResourceHelper::CreateBufferResource(&device_, sizeof(MaterialData));
 
    // 書き込むためのアドレスを取得
-   materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
+   ResourceHelper::CheckGraphicsResult(materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_)),
+      "Map material constants", &device_);
    std::memset(materialData_, 0, sizeof(MaterialData));
 
    // 色
@@ -90,7 +77,7 @@ bool Material::HasValidData() const {
 }
 
 std::unique_ptr<Material> Material::Clone() const {
-   auto copy = std::make_unique<Material>();
+   auto copy = std::make_unique<Material>(device_);
    copy->Create();
 
    if (materialData_ && copy->materialData_) {
@@ -116,7 +103,7 @@ bool Material::SetParameter(const std::string& name, const std::vector<float>& v
 
 ID3D12Resource* Material::PrepareParameters(const ModelPipelineDefinition& definition) const {
    if (definition.parameterBufferSize == 0 ||
-       definition.parameterBufferSize > ModelPipelineDefinition::kMaxParameterBufferSize || !sDevice_) {
+       definition.parameterBufferSize > ModelPipelineDefinition::kMaxParameterBufferSize) {
       return nullptr;
    }
 
@@ -132,7 +119,7 @@ ID3D12Resource* Material::PrepareParameters(const ModelPipelineDefinition& defin
    if (!parameterResource_) {
       // マテリアルごとに一度だけ確保し、ここではシェーダーやPSOを作成しない。
       parameterResource_ =
-         ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), ModelPipelineDefinition::kMaxParameterBufferSize);
+         ResourceHelper::CreateBufferResource(&device_, ModelPipelineDefinition::kMaxParameterBufferSize);
 
       if (!parameterResource_ || FAILED(parameterResource_->Map(0, nullptr, &parameterData_))) {
          return nullptr;

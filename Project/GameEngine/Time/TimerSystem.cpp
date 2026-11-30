@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Time/TimerSystem.h"
 #include <cstdint>
 
@@ -133,14 +134,14 @@ void TimerSystem::Tick() {
 
 TimerSystem::TimerId TimerSystem::NextId() {
    // Clear後もIDを再利用せず、古いハンドルが新タイマーを誤って操作しにくくする。
-   static TimerId s_id = 1;
-   return s_id++;
+   static TimerId nextId = 1;
+   return nextId++;
 }
 
 std::unordered_map<TimerSystem::TimerId, TimerSystem::Timer>& TimerSystem::Timers() {
    // インスタンスを持たないAPI全体で同じタイマー集合を共有する。
-   static std::unordered_map<TimerId, Timer> s_timers;
-   return s_timers;
+   static std::unordered_map<TimerId, Timer> timers;
+   return timers;
 }
 
 } // namespace GameEngine

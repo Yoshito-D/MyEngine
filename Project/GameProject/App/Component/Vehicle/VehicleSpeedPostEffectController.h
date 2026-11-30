@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cstdint>
 #include <cmath>
 #include <algorithm>
@@ -10,7 +14,11 @@
 namespace App {
 
 /// @brief 車両速度とミニターボ発動をスピードライン・放射ブラーへ反映するコンポーネント。
-class VehicleSpeedPostEffectController final : public GameEngine::IObjectComponent {
+class VehicleSpeedPostEffectController final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 依存する状態の更新後に処理するためのフェーズを返す。
    GameEngine::ObjectUpdatePhase GetUpdatePhase() const override { return GameEngine::ObjectUpdatePhase::Presentation; }
@@ -144,6 +152,7 @@ private:
    void ApplyNeutralEffect();
    void ResetEvents();
 
+   GameEngine::SceneWorld* effectWorld_ = nullptr; ///< 画面効果を変更できる現在の所属ワールド。
    VehicleEventCursor eventCursor_; ///< 他の演出と独立したミニターボ通知の既読位置。
    float miniTurboRadialBlurTimeRemaining_ = 0.0f; ///< 追加ブラーが通常値へ戻るまでの残り時間（s）。
    float effectAmount_ = 0.0f; ///< 速度に応じて補間した画面演出の現在の適用量。

@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Scene/Camera/Core/ICinemachineComponent.h"
 #include "GameProject/App/Component/Camera/IVehicleCamera.h"
 #include "GameEngine/Scene/Camera/Core/CameraState.h"
@@ -23,7 +27,11 @@ namespace App {
 ///          設定値は一括検証して適用し、実行中の設定への直接アクセスを許可しない。
 class PlayerRearFollowCamera : public GameEngine::ICinemachineComponent,
                                public IVehicleCamera,
-                               private RearCameraSettings {
+                               private RearCameraSettings
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 後方追従カメラを既定の補間設定で生成する
    PlayerRearFollowCamera() = default;

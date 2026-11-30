@@ -59,16 +59,16 @@ Quaternion VehicleLandingAligner::CalcBlendedRotation() const {
 
 #ifdef USE_IMGUI
 void VehicleLandingAligner::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    ImGui::Separator();
-   ImGui::DragFloat(Tr("姿勢合わせ時間 (s)", "Align Time (s)"), &alignTime, 0.01f, 0.05f, 2.0f);
+   ImGui::DragFloat(tr("姿勢合わせ時間 (s)", "Align Time (s)"), &alignTime, 0.01f, 0.05f, 2.0f);
    ImGui::Spacing();
-   ImGui::Text("%s: %.2f  %s: %s", Tr("姿勢合わせタイマー", "Align Timer"), alignTimer_, Tr("姿勢合わせ中", "Aligning"),
-      IsAligning() ? Tr("はい", "yes") : Tr("いいえ", "no"));
+   ImGui::Text("%s: %.2f  %s: %s", tr("姿勢合わせタイマー", "Align Timer"), alignTimer_, tr("姿勢合わせ中", "Aligning"),
+      IsAligning() ? tr("はい", "yes") : tr("いいえ", "no"));
 }
 #endif
 

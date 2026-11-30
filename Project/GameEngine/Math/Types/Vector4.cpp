@@ -1,5 +1,6 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Math/Types/Vector4.h"
+#include "GameEngine/Math/Types/Matrix4x4.h"
 
 namespace GameEngine {
 

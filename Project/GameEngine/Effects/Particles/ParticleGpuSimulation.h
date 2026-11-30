@@ -38,10 +38,10 @@ public:
 
    /// @brief 初期化・生成・運動更新・必要時の状態コピーを順に記録する。
    /// @return 全段の記録が完了した場合はtrue。
-   bool DispatchSimulation(const PSOManager* psoManager, bool needsCpuState);
+   bool DispatchSimulation(const PipelineManager* pipelineManager, bool needsCpuState);
 
    /// @brief 更新済み状態をソート順の描画インスタンスへ変換する。
-   void DispatchRender(const PSOManager* psoManager);
+   void DispatchRender(const PipelineManager* pipelineManager);
 
    /// @brief 必須資源をすべて生成済みか取得する。
    bool IsReady() const;
@@ -65,10 +65,10 @@ public:
    uint32_t GetDrawCount() const { return gpuRenderParticleCount_; }
 
    /// @brief 描画出力SRVを取得する。
-   D3D12_GPU_DESCRIPTOR_HANDLE GetOutputHandle() const { return gpuOutputSrvHandleGPU_; }
+   D3D12_GPU_DESCRIPTOR_HANDLE GetOutputHandle() const { return gpuOutputSrvHandleGpu_; }
 
 private:
-   using ParticleForGPU = ParticleSystem::ParticleForGPU;
+   using GpuParticleRenderData = ParticleSystem::GpuParticleRenderData;
    using GpuParticleState = ParticleSystem::GpuParticleState;
    using GpuParticleMotion = ParticleSystem::GpuParticleMotion;
    using GpuParticleAttributes = ParticleSystem::GpuParticleAttributes;
@@ -77,7 +77,7 @@ private:
    static constexpr uint32_t kMaxParticles = ParticleSystem::kMaxParticles;
 
    void Release();
-   bool BindPipeline(const PSOManager& psoManager, const char* pipelineName) const;
+   bool BindPipeline(const PipelineManager& pipelineManager, const char* pipelineName) const;
 
    GraphicsDevice* device_ = nullptr; ///< 資源とディスクリプタの所有元への非所有参照。
 
@@ -131,28 +131,28 @@ private:
    /// @brief 前フレームのGPU粒子状態をCPUから読むためのコピーを参照するCPU側の永続Map先。
    /// 対応リソースがメモリを所有する。
    GpuParticleState* gpuStateReadbackData_ = nullptr;
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuStateUavHandleGPU_{}; ///< GPU粒子の位置・速度・寿命を書き込むUAVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuStateSrvHandleGPU_{}; ///< GPU粒子の位置・速度・寿命を読み出すSRVのGPU側ハンドル。
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuStateUavHandleGpu_{}; ///< GPU粒子の位置・速度・寿命を書き込むUAVのGPU側ハンドル。
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuStateSrvHandleGpu_{}; ///< GPU粒子の位置・速度・寿命を読み出すSRVのGPU側ハンドル。
    /// @brief GPU粒子の力・速度制限・ノイズ設定を書き込むUAVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuMotionUavHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuMotionUavHandleGpu_{};
    /// @brief CPUからGPUへ渡す粒子生成・衝突補正要求を読み出すSRVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuSpawnRequestSrvHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuSpawnRequestSrvHandleGpu_{};
    /// @brief GPU粒子スロットの生存フラグを書き込むUAVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuAliveUavHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuAliveUavHandleGpu_{};
    /// @brief 未使用GPU粒子スロットのフリーリストを書き込むUAVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuFreeListUavHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuFreeListUavHandleGpu_{};
    /// @brief GPU粒子フリーリストの空き数を書き込むUAVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuFreeCountUavHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuFreeCountUavHandleGpu_{};
    /// @brief CPU粒子番号からGPUスロットへの対応表を書き込むUAVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuOwnerMappingUavHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuOwnerMappingUavHandleGpu_{};
    /// @brief CPU粒子番号からGPUスロットへの対応表を読み出すSRVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuOwnerMappingSrvHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuOwnerMappingSrvHandleGpu_{};
    /// @brief ソート順に並べた粒子の色・大きさ・回転・UVを読み出すSRVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuAttributesSrvHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuAttributesSrvHandleGpu_{};
    /// @brief 描画用に変換した粒子インスタンスを書き込むUAVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuOutputUavHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuOutputUavHandleGpu_{};
    /// @brief 描画用に変換した粒子インスタンスを読み出すSRVのGPU側ハンドル。
-   D3D12_GPU_DESCRIPTOR_HANDLE gpuOutputSrvHandleGPU_{};
+   D3D12_GPU_DESCRIPTOR_HANDLE gpuOutputSrvHandleGpu_{};
    /// @brief 粒子GPU処理用に借りたディスクリプタ番号。未割り当てはUINT_MAX。
    std::array<UINT, kGpuDescriptorCount> gpuDescriptorIndices_{};
    /// @brief GPU粒子の位置・速度・寿命の現在のリソース遷移状態。

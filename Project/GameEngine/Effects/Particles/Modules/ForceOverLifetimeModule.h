@@ -98,7 +98,7 @@ public:
 #ifdef USE_IMGUI
 
    /// @brief 加速度（m/s²）・抵抗係数（1/s）・吸引点の設定とモジュールの有効状態を表示・編集する。
-   void DrawInspector() override;
+   void DrawInspector();
 #endif
 
 private:

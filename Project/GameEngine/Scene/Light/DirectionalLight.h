@@ -6,8 +6,6 @@
 #include <wrl.h>
 #include "GameEngine/Math/VectorMath.h"
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 class GraphicsDevice;
 
@@ -30,17 +28,13 @@ public:
       float intensity;   // 輝度
    };
 
-   /// @brief デバイスを取得して初期化
-   /// @param device デバイス
-   static void Initialize(GraphicsDevice* device);
-
    /// @brief ディレクショナルライトの作成
    /// @param device デバイス
    /// @param color ライトの色。デフォルトは白（0xffffffff）
    /// @param direction ライトの向き。デフォルトは下方向（0.0f, -1.0f, 0.0f）
    /// @param intensity 輝度。デフォルトは1.0f
    /// @details ディレクショナルライトは、無限遠からの平行光源を表現する。
-   void Create(
+   void Create(ID3D12Device& device,
       std::uint32_t color = 0xffffffff, const Vector3& direction = {0.0f, -1.0f, 0.0f}, float intensity = 1.0f);
 
    /// @brief ディレクショナルライトデータへのポインタを取得
@@ -56,7 +50,7 @@ public:
 
 private:
    /// @brief 平行光源のパラメーターを保持する所有GPUリソース。
-   ComPtr<ID3D12Resource> directionalLightResource_ = nullptr;
+   Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource_ = nullptr;
    DirectionalLightData* directionalLightData_ = nullptr; ///< ディレクショナルライトデータへのポインタ。
 };
 }

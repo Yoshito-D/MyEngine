@@ -1,5 +1,7 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Math/Types/Vector3.h"
+#include <algorithm>
+#include <cmath>
 
 namespace GameEngine {
 
@@ -36,28 +38,28 @@ Vector3 Vector3::Slerp(const Vector3& start, const Vector3& end, float t) {
    return (normalizedStart * std::sin((1.0f - t) * theta) + normalizedEnd * std::sin(t * theta)) / sinTheta;
 }
 
-Vector3 Vector3::operator+=(const Vector3& vector) {
+Vector3& Vector3::operator+=(const Vector3& vector) {
    x += vector.x;
    y += vector.y;
    z += vector.z;
    return *this;
 }
 
-Vector3 Vector3::operator+=(const float scalar) {
+Vector3& Vector3::operator+=(const float scalar) {
    x += scalar;
    y += scalar;
    z += scalar;
    return *this;
 }
 
-Vector3 Vector3::operator-=(const Vector3& vector) {
+Vector3& Vector3::operator-=(const Vector3& vector) {
    x -= vector.x;
    y -= vector.y;
    z -= vector.z;
    return *this;
 }
 
-Vector3 Vector3::operator/=(float scalar) {
+Vector3& Vector3::operator/=(float scalar) {
    x /= scalar;
    y /= scalar;
    z /= scalar;

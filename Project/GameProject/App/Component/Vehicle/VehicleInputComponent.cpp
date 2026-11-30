@@ -3,7 +3,7 @@
 #include "GameEngine/Utility/Logger.h"
 #include "GameEngine/Object/Object.h"
 #include "GameProject/App/Component/Vehicle/VehicleDrift.h"
-#include "GameProject/App/Component/Vehicle/VehicleController.h"
+#include "GameProject/App/Component/Gravity/MotionStop.h"
 #include <cstdint>
 
 #include "GameEngine/Input/InputActionService.h"
@@ -84,8 +84,7 @@ VehicleControlLabels VehicleInputComponent::DescribeControlLabels(const VehicleI
 const GameEngine::InputActionState& VehicleInputComponent::GetActionState(const char* actionId) const {
    static const GameEngine::InputActionState emptyState{};
 
-   const auto* vehicle = HasOwner() ? GetOwner().GetComponent<VehicleController>() : nullptr;
-   if (!IsEnabled() || (vehicle && vehicle->IsMotionStopped())) {
+   if (!IsEnabled() || (HasOwner() && IsMotionStopped(GetOwner()))) {
       // 走行停止中は操作値を中立化する。UIの決定アクションは対象外。
       return emptyState;
    }

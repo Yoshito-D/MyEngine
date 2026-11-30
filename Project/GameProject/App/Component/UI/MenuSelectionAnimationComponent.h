@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector3.h"
 #include "GameEngine/Utility/StateMachine.h"
@@ -16,7 +20,11 @@ class UITextComponent;
 namespace App {
 
 /// @brief メニュー項目の参照と基準姿勢を保持し、表示・選択・決定・非表示の演出を管理する。
-class MenuSelectionAnimationComponent final : public GameEngine::IObjectComponent {
+class MenuSelectionAnimationComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 演出ごとの入場・更新処理を登録し、非表示状態で初期化する。
    MenuSelectionAnimationComponent();

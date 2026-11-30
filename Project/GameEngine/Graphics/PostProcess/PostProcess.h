@@ -32,8 +32,8 @@ public:
    virtual void Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarget);
 
    /// @brief エフェクトを適用
-   /// @param inputSRV 入力SRV
-   virtual void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) = 0;
+   /// @param inputSrv 入力SRV
+   virtual void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) = 0;
 
 #ifdef USE_IMGUI
 
@@ -81,8 +81,8 @@ private:
 
 protected:
    /// @brief 共通のフルスクリーン描画を実行する。追加SRVは深度またはマスクに使用する。
-   void DrawFullscreen(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV, ID3D12Resource* constants = nullptr, UINT extraSlot = 0,
-      D3D12_GPU_DESCRIPTOR_HANDLE extraSRV = {});
+   void DrawFullscreen(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv, ID3D12Resource* constants = nullptr, UINT extraSlot = 0,
+      D3D12_GPU_DESCRIPTOR_HANDLE extraSrv = {});
 
    /// @brief 初期化時に関連付けた非所有デバイスを取得する。
    GraphicsDevice* GetDevice() const { return device_; }

@@ -10,9 +10,9 @@
 #include <vector>
 #include <optional>
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
+class AssetManager;
+class PipelineManager;
 class AnimationComponent;
 class Material;
 class TransformationMatrix;
@@ -21,10 +21,7 @@ class TransformationMatrix;
 class Model : public Object {
 public:
    /// @brief 空のモデルを生成して描画レジストリへ登録する
-   Model();
-
-   /// @brief 描画レジストリから解除して破棄する
-   ~Model() override;
+   Model(AssetManager& assets, const PipelineManager& pipelines);
 
    /// @brief モデルのオブジェクト種別を取得する
    /// @return ObjectType::Model
@@ -33,18 +30,6 @@ public:
    /// @brief モデルファイルを直接参照する場合のアセットIDを保存する。
    /// @return 共通パラメータによる参照では空のassetIdを持つ、型固有の追加フィールド。
    nlohmann::json SerializeObjectData() const override;
-
-   /// @brief 削除予約時にモデルを描画レジストリから解除する。実体とGPUリソースは維持する。
-   void OnRemovedFromScene() override;
-
-   /// @brief 描画レジストリ内の全モデルを取得する
-   static const std::vector<Model*>& GetRegisteredModels();
-
-   /// @brief 指定モデルを描画レジストリから解除する
-   static void UnregisterModel(Model* model);
-
-   /// @brief シーン終了時に描画レジストリを空にする
-   static void ClearRegisteredModels() { sRegisteredModels_.clear(); }
 
    /// @brief モデルの作成
    Model& Create();
@@ -123,7 +108,5 @@ public:
    /// @brief トランスフォーメーションマトリックスを取得
    TransformationMatrix* GetTransformationMatrix();
 
-private:
-   static std::vector<Model*> sRegisteredModels_; ///< 自動描画の候補として登録されたModelの非所有一覧。
 };
 }

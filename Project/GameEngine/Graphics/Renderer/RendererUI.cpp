@@ -2,7 +2,6 @@
 #include "GameEngine/Graphics/Renderer/Renderer.h"
 #include "GameEngine/UI/UISystem.h"
 #include "GameEngine/UI/UIComponents.h"
-#include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Input/InputActionService.h"
 #include "GameEngine/Scene/Scene.h"
 #include "GameEngine/Assets/AssetManager.h"
@@ -21,7 +20,7 @@ void Renderer::QueueSphereMap() {
 
    if (!frame) return;
 
-   const auto texture = sphereMapRenderer_->Render(*device_, *psoManager_, offscreenRenderTarget_->GetFormat());
+   const auto texture = sphereMapRenderer_->Render(*device_, *pipelineManager_, offscreenRenderTarget_->GetFormat());
    // 球体マップの描画先から、描画途中のシーンの色・深度へ戻す。
    offscreenRenderTarget_->BindPreservingContents(true);
    InvalidatePipelineBinding();
@@ -54,7 +53,7 @@ void Renderer::QueueSphereMap() {
 
 UIInputFrame Renderer::ReadUIInput(Input& input, InputActionService& actions, bool mouseEnabled) {
    UIInputFrame frame;
-   frame.gamepadConnected = input.GetConnectedGamePadCount() != 0;
+   frame.gamepadConnected = input.GetConnectedGamepadCount() != 0;
    bool standalone = true;
 #ifdef USE_IMGUI
    standalone = !imGuiManager_ || !imGuiManager_->IsDockSpaceVisible();
@@ -116,15 +115,11 @@ UIInputFrame Renderer::ReadUIInput(Input& input, InputActionService& actions, bo
    return frame;
 }
 
-void Renderer::DrawManagedUI(SceneWorld& world) {
+void Renderer::DrawManagedUI(SceneWorld& world, bool editing) {
    auto* textures = assetManager_ ? assetManager_->GetTextureManager() : nullptr;
    auto* fonts = assetManager_ ? assetManager_->GetFontManager() : nullptr;
    if (!textures || !fonts || !textRenderer_) return;
    auto& ui = world.GetUI();
-   bool editing = false;
-#ifdef USE_IMGUI
-   editing = EngineContext::IsPlayModeEdit();
-#endif
    const auto layout = ui.BuildLayout(uiViewportSize_, editing);
    for (const auto& item : layout) {
       if (!item.visible) {
@@ -195,7 +190,7 @@ void Renderer::DrawManagedUI(SceneWorld& world) {
       }
       const auto queue = [&](Vector2 size, Vector4 tint) {
          const auto command = textRenderer_->QueueQuad(
-            size, item.matrix, uvMin, uvMax, tint, texture->GetTextureSrvHandleGPU(), uiViewportSize_, uvTransform);
+            size, item.matrix, uvMin, uvMax, tint, texture->GetTextureSrvHandleGpu(), uiViewportSize_, uvTransform);
          SubmitDrawCommand(DrawCommand(RenderPass::Overlay, command));
       };
       queue(item.size, color);
@@ -223,7 +218,7 @@ void Renderer::DrawCameraLetterbox() {
    const auto identity = MakeIdentity4x4();
    const auto drawBar = [&](float y) {
       const auto command = textRenderer_->QueueQuad({uiViewportSize_.x, height}, MakeTranslateMatrix({0.0f, y, 0.0f}),
-         {}, {1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, opacity}, white->GetTextureSrvHandleGPU(), uiViewportSize_, identity);
+         {}, {1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, opacity}, white->GetTextureSrvHandleGpu(), uiViewportSize_, identity);
       SubmitDrawCommand(DrawCommand(RenderPass::Overlay, command));
    };
 

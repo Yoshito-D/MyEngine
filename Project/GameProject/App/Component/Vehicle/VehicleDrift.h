@@ -1,10 +1,16 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector3.h"
 #include <cstdint>
 
 namespace App {
+
+class VehicleGroundMover;
 
 /// @brief ドリフト処理を担うコンポーネント
 ///
@@ -30,7 +36,11 @@ namespace App {
 ///
 /// このコンポーネントを Object にアタッチするだけで機能が有効化される。
 /// 外せばドリフトなしの通常走行に戻る。
-class VehicleDrift final : public GameEngine::IObjectComponent {
+class VehicleDrift final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief ドリフト移行方式
    enum class DriftMode : std::int32_t {
@@ -49,12 +59,19 @@ public:
    /// @brief 保存とコンポーネント検索に使う型名を返す。
    const char* GetTypeName() const override { return kTypeName; }
 
+   /// @brief このフレームのドリフト終了とミニターボ発動を表す。
+   struct UpdateResult {
+      bool ended = false;          ///< 継続していたドリフトを終了したか。
+      bool miniTurboFired = false; ///< ミニターボで実際に加速したか。
+   };
+
    /// @brief ドリフト入力・継続判定・速度横滑りを一括処理する
    /// @param driftInput  ドリフトボタン入力（ButtonMode で使用）
    /// @param steerInput  左右入力（-1〜+1）
    /// @param gravityUp   現在の重力Up方向（速度の垂直成分を保持するために必要）
    /// @param deltaTime   フレーム時間
-   void Apply(bool driftInput, float steerInput, const GameEngine::Vector3& gravityUp, float deltaTime);
+   /// @return この更新で成立したドリフト終了とミニターボ発動。
+   UpdateResult Apply(bool driftInput, float steerInput, const GameEngine::Vector3& gravityUp, float deltaTime);
 
    /// @brief ドリフト中かどうかを返す
    bool IsDrifting() const { return isDrifting_; }
@@ -160,8 +177,11 @@ private:
    /// @param deltaTime   フレーム時間
    void ApplyPostDriftBleed(const GameEngine::Vector3& gravityUp, float deltaTime);
 
+   /// @brief 指定した地上走行コンポーネントへミニターボを適用できるかを判定する。
+   bool CanFireMiniTurbo(const VehicleGroundMover* groundMover) const;
+
    /// @brief ドリフト終了時にミニターボを発動する（有効かつ継続時間が十分なら）
-   void TryFireMiniTurbo();
+   bool TryFireMiniTurbo();
 
    // ----------------------------------------------------------------
    // 状態

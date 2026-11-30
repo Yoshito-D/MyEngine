@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <unordered_set>
 
 #include <cmath>
@@ -42,7 +46,11 @@ struct VehicleControlLabels {
 
 /// @brief 車両と追従カメラが利用するゲーム固有入力を提供するコンポーネント
 /// @details 物理キーやパッド番号を制御ロジックから隠し、アクションIDだけをこの境界で管理する。
-class VehicleInputComponent final : public GameEngine::IObjectComponent {
+class VehicleInputComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 依存する状態の更新後に処理するためのフェーズを返す。
    GameEngine::ObjectUpdatePhase GetUpdatePhase() const override { return GameEngine::ObjectUpdatePhase::Input; }

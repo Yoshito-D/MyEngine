@@ -1,5 +1,6 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Input/Input.h"
+#include <format>
 
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
@@ -7,6 +8,12 @@
 
 namespace {
 constexpr DWORD kInputEventBufferCapacity = 64;
+
+void CheckInputResult(HRESULT result, const char* operation) {
+   if (FAILED(result)) {
+      Logger::Fail(std::format("{} failed: HRESULT=0x{:08X}", operation, static_cast<std::uint32_t>(result)));
+   }
+}
 
 void ConfigureInputBuffer(IDirectInputDevice8* device) {
    DIPROPDWORD property{};
@@ -57,8 +64,8 @@ GameEngine::Vector2 NormalizeStick(SHORT x, SHORT y, float deadZone) {
 namespace GameEngine {
 Input::~Input() {
    // アプリ終了後にコントローラーが振動し続けないよう、保持している出力を明示的に停止する。
-   for (uint32_t index = 0; index < std::size(gamePadConnected_); ++index) {
-      if (gamePadConnected_[index]) {
+   for (uint32_t index = 0; index < std::size(gamepadConnected_); ++index) {
+      if (gamepadConnected_[index]) {
          SetVibration(index, 0.0f, 0.0f);
       }
    }
@@ -68,27 +75,29 @@ void Input::Initialize(HINSTANCE hInstance, HWND hwnd) {
    HRESULT result = DirectInput8Create(hInstance, DIRECTINPUT_VERSION, IID_IDirectInput8,
       reinterpret_cast<void**>(directInput_.GetAddressOf()), nullptr);
 
-   assert(SUCCEEDED(result));
+   CheckInputResult(result, "DirectInput8Create");
 
    // キーボードデバイスの初期化
    // FOREGROUNDで非アクティブ時の入力を遮断し、NONEXCLUSIVEでOSやImGuiとの共有を許可する。
    result = directInput_->CreateDevice(GUID_SysKeyboard, &keyboard_, NULL);
-   assert(SUCCEEDED(result));
+   CheckInputResult(result, "Create keyboard device");
 
    result = keyboard_->SetDataFormat(&c_dfDIKeyboard);
-   assert(SUCCEEDED(result));
+   CheckInputResult(result, "Set keyboard data format");
 
    result = keyboard_->SetCooperativeLevel(hwnd, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
+   CheckInputResult(result, "Set keyboard cooperative level");
 
    // マウスにもキーボードと同じ協調レベルを設定し、ウィンドウのフォーカス規則を統一する。
    // マウスデバイスの初期化
    result = directInput_->CreateDevice(GUID_SysMouse, &mouse_, NULL);
-   assert(SUCCEEDED(result));
+   CheckInputResult(result, "Create mouse device");
 
    result = mouse_->SetDataFormat(&c_dfDIMouse);
-   assert(SUCCEEDED(result));
+   CheckInputResult(result, "Set mouse data format");
 
    result = mouse_->SetCooperativeLevel(hwnd, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
+   CheckInputResult(result, "Set mouse cooperative level");
 
    ConfigureInputBuffer(keyboard_.Get());
    ConfigureInputBuffer(mouse_.Get());
@@ -99,10 +108,10 @@ void Input::Update() {
    // 全デバイスを同じフレーム境界で更新し、Pressed/Triggered/Releasedの比較元を揃える。
    KeyboardUpdate();
    MouseUpdate();
-   GamePadUpdate();
+   GamepadUpdate();
 }
 
-bool Input::HasInputTrigger(uint32_t gamePadIndex, bool includeMouse) const {
+bool Input::HasInputTrigger(uint32_t gamepadIndex, bool includeMouse) const {
    for (size_t key = 0; key < std::size(key_); ++key) {
       if ((key_[key] & kPressedStateMask) && !(prevKey_[key] & kPressedStateMask)) {
          return true;
@@ -122,12 +131,12 @@ bool Input::HasInputTrigger(uint32_t gamePadIndex, bool includeMouse) const {
       }
    }
 
-   if (gamePadIndex >= std::size(gamePadState_)) {
+   if (gamepadIndex >= std::size(gamepadState_)) {
       return false;
    }
 
-   const auto& current = gamePadState_[gamePadIndex].Gamepad;
-   const auto& previous = prevGamePadState_[gamePadIndex].Gamepad;
+   const auto& current = gamepadState_[gamepadIndex].Gamepad;
+   const auto& previous = prevGamepadState_[gamepadIndex].Gamepad;
 
    // デッドゾーンを越えた瞬間を拾い、入力の持ち越しやスティックの微小な揺れを除く。
    const auto stickTriggered = [](SHORT x, SHORT y, SHORT previousX, SHORT previousY, SHORT deadZone) {
@@ -177,14 +186,14 @@ void Input::MouseUpdate() {
    });
 }
 
-void Input::GamePadUpdate() {
+void Input::GamepadUpdate() {
    // 未接続ポートもゼロ状態へ更新し、切断したフレームにReleaseエッジを生成できるようにする。
    for (uint32_t i = 0; i < XUSER_MAX_COUNT; ++i) {
-      prevGamePadState_[i] = gamePadState_[i];
+      prevGamepadState_[i] = gamepadState_[i];
 
       XINPUT_STATE state{};
-      gamePadConnected_[i] = XInputGetState(i, &state) == ERROR_SUCCESS;
-      gamePadState_[i] = gamePadConnected_[i] ? state : XINPUT_STATE{};
+      gamepadConnected_[i] = XInputGetState(i, &state) == ERROR_SUCCESS;
+      gamepadState_[i] = gamepadConnected_[i] ? state : XINPUT_STATE{};
    }
 }
 
@@ -256,46 +265,46 @@ int32_t Input::GetMouseWheelDelta() const {
    return static_cast<int32_t>(mouseState_.lZ);
 }
 
-bool Input::IsGamePadConnected(uint32_t index) const {
-   return index < std::size(gamePadConnected_) && gamePadConnected_[index];
+bool Input::IsGamepadConnected(uint32_t index) const {
+   return index < std::size(gamepadConnected_) && gamepadConnected_[index];
 }
 
-uint32_t Input::GetConnectedGamePadCount() const {
-   return static_cast<uint32_t>(std::ranges::count(gamePadConnected_, true));
+uint32_t Input::GetConnectedGamepadCount() const {
+   return static_cast<uint32_t>(std::ranges::count(gamepadConnected_, true));
 }
 
-bool Input::IsGamePadButtonPressed(WORD button, uint32_t index) const {
-   return (index < XUSER_MAX_COUNT) && ((gamePadState_[index].Gamepad.wButtons & button) != 0);
+bool Input::IsGamepadButtonPressed(WORD button, uint32_t index) const {
+   return (index < XUSER_MAX_COUNT) && ((gamepadState_[index].Gamepad.wButtons & button) != 0);
 }
 
-bool Input::IsGamePadButtonPressed(GamePadButton button, uint32_t index) const {
-   return IsGamePadButtonPressed(static_cast<WORD>(button), index);
+bool Input::IsGamepadButtonPressed(GamepadButton button, uint32_t index) const {
+   return IsGamepadButtonPressed(static_cast<WORD>(button), index);
 }
 
-bool Input::IsGamePadButtonNotPressed(WORD button, uint32_t index) const {
-   return (index < XUSER_MAX_COUNT) && ((gamePadState_[index].Gamepad.wButtons & button) == 0);
+bool Input::IsGamepadButtonNotPressed(WORD button, uint32_t index) const {
+   return (index < XUSER_MAX_COUNT) && ((gamepadState_[index].Gamepad.wButtons & button) == 0);
 }
 
-bool Input::IsGamePadButtonNotPressed(GamePadButton button, uint32_t index) const {
-   return IsGamePadButtonNotPressed(static_cast<WORD>(button), index);
+bool Input::IsGamepadButtonNotPressed(GamepadButton button, uint32_t index) const {
+   return IsGamepadButtonNotPressed(static_cast<WORD>(button), index);
 }
 
-bool Input::IsGamePadButtonTriggered(WORD button, uint32_t index) const {
-   return (index < XUSER_MAX_COUNT) && (gamePadState_[index].Gamepad.wButtons & button) &&
-          !(prevGamePadState_[index].Gamepad.wButtons & button);
+bool Input::IsGamepadButtonTriggered(WORD button, uint32_t index) const {
+   return (index < XUSER_MAX_COUNT) && (gamepadState_[index].Gamepad.wButtons & button) &&
+          !(prevGamepadState_[index].Gamepad.wButtons & button);
 }
 
-bool Input::IsGamePadButtonTriggered(GamePadButton button, uint32_t index) const {
-   return IsGamePadButtonTriggered(static_cast<WORD>(button), index);
+bool Input::IsGamepadButtonTriggered(GamepadButton button, uint32_t index) const {
+   return IsGamepadButtonTriggered(static_cast<WORD>(button), index);
 }
 
-bool Input::IsGamePadButtonReleased(WORD button, uint32_t index) const {
-   return (index < XUSER_MAX_COUNT) && !(gamePadState_[index].Gamepad.wButtons & button) &&
-          (prevGamePadState_[index].Gamepad.wButtons & button);
+bool Input::IsGamepadButtonReleased(WORD button, uint32_t index) const {
+   return (index < XUSER_MAX_COUNT) && !(gamepadState_[index].Gamepad.wButtons & button) &&
+          (prevGamepadState_[index].Gamepad.wButtons & button);
 }
 
-bool Input::IsGamePadButtonReleased(GamePadButton button, uint32_t index) const {
-   return IsGamePadButtonReleased(static_cast<WORD>(button), index);
+bool Input::IsGamepadButtonReleased(GamepadButton button, uint32_t index) const {
+   return IsGamepadButtonReleased(static_cast<WORD>(button), index);
 }
 
 Vector2 Input::GetLeftStick(uint32_t index, float deadZone) const {
@@ -303,7 +312,7 @@ Vector2 Input::GetLeftStick(uint32_t index, float deadZone) const {
       return {};
    }
 
-   const auto& pad = gamePadState_[index].Gamepad;
+   const auto& pad = gamepadState_[index].Gamepad;
    return NormalizeStick(pad.sThumbLX, pad.sThumbLY, deadZone);
 }
 
@@ -312,7 +321,7 @@ Vector2 Input::GetRightStick(uint32_t index, float deadZone) const {
       return {};
    }
 
-   const auto& pad = gamePadState_[index].Gamepad;
+   const auto& pad = gamepadState_[index].Gamepad;
    return NormalizeStick(pad.sThumbRX, pad.sThumbRY, deadZone);
 }
 
@@ -324,7 +333,7 @@ float Input::GetLeftTrigger(uint32_t index, float deadZone) const {
    deadZone = std::max(0.0f, deadZone);
 
    // 8bit入力を正規化し、デッドゾーンより上の範囲を再び0～1へ広げる。
-   float value = gamePadState_[index].Gamepad.bLeftTrigger / 255.0f;
+   float value = gamepadState_[index].Gamepad.bLeftTrigger / 255.0f;
    return (value < deadZone) ? 0.0f : (value - deadZone) / (1.0f - deadZone);
 }
 
@@ -334,7 +343,7 @@ float Input::GetRightTrigger(uint32_t index, float deadZone) const {
    }
 
    deadZone = std::max(0.0f, deadZone);
-   float value = gamePadState_[index].Gamepad.bRightTrigger / 255.0f;
+   float value = gamepadState_[index].Gamepad.bRightTrigger / 255.0f;
    return (value < deadZone) ? 0.0f : (value - deadZone) / (1.0f - deadZone);
 }
 

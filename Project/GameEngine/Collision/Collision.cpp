@@ -66,7 +66,6 @@ bool Collision::IsCollision(const Collider::Line& line, const Collider::Plane& p
 
 bool Collision::IsCollision(const Collider::Triangle& triangle, const Collider::Segment& segment) {
    Vector3 normal = (triangle.vertices[1] - triangle.vertices[0]).Cross(triangle.vertices[2] - triangle.vertices[0]);
-   normal.Normalize();
 
    float dot = normal.Dot(segment.diff);
 
@@ -95,7 +94,6 @@ bool Collision::IsCollision(const Collider::Triangle& triangle, const Collider::
 
 bool Collision::IsCollision(const Collider::Triangle& triangle, const Collider::Ray& ray) {
    Vector3 normal = (triangle.vertices[1] - triangle.vertices[0]).Cross(triangle.vertices[2] - triangle.vertices[0]);
-   normal.Normalize();
 
    float dot = normal.Dot(ray.diff);
 
@@ -123,7 +121,6 @@ bool Collision::IsCollision(const Collider::Triangle& triangle, const Collider::
 
 bool Collision::IsCollision(const Collider::Triangle& triangle, const Collider::Line& line) {
    Vector3 normal = (triangle.vertices[1] - triangle.vertices[0]).Cross(triangle.vertices[2] - triangle.vertices[0]);
-   normal.Normalize();
 
    float dot = normal.Dot(line.diff);
 

@@ -50,21 +50,21 @@ struct Vector3 {
 
    /// @brief ベクトルを成分ごとに加算し、このベクトルを更新する。
    /// @param vector 加算するベクトル。
-   /// @return 更新後のベクトルのコピー。
+   /// @return 更新後のベクトルへの参照。
    /// @note 戻り値は参照ではないため、複合代入を連鎖する用途には適さない。
-   Vector3 operator+=(const Vector3& vector);
+   Vector3& operator+=(const Vector3& vector);
 
    /// @brief 各成分へ同じスカラーを加算し、このベクトルを更新する。
    /// @param scalar 加算する値。
-   /// @return 更新後のベクトルのコピー。
+   /// @return 更新後のベクトルへの参照。
    /// @note 戻り値は参照ではないため、複合代入を連鎖する用途には適さない。
-   Vector3 operator+=(const float scalar);
+   Vector3& operator+=(const float scalar);
 
    /// @brief ベクトルを成分ごとに減算し、このベクトルを更新する。
    /// @param vector 減算するベクトル。
-   /// @return 更新後のベクトルのコピー。
+   /// @return 更新後のベクトルへの参照。
    /// @note 戻り値は参照ではないため、複合代入を連鎖する用途には適さない。
-   Vector3 operator-=(const Vector3& vector);
+   Vector3& operator-=(const Vector3& vector);
 
    /// @brief 全成分の符号を反転する。
    /// @return このベクトルと逆向きのベクトル。
@@ -72,10 +72,10 @@ struct Vector3 {
 
    /// @brief 全成分をスカラーで除算し、このベクトルを更新する。
    /// @param scalar 除数。
-   /// @return 更新後のベクトルのコピー。
+   /// @return 更新後のベクトルへの参照。
    /// @pre scalarは0でないこと。関数内ではゼロ除算を検査しない。
    /// @note 戻り値は参照ではないため、複合代入を連鎖する用途には適さない。
-   Vector3 operator/=(float scalar);
+   Vector3& operator/=(float scalar);
 
    /// @brief このベクトルとvectorの外積を求める。
    /// @param vector 右オペランドのベクトル。
@@ -98,7 +98,7 @@ struct Vector3 {
 
    /// @brief 向きを保った単位ベクトルを求める。
    /// @return 正規化したベクトル。長さが1e-8未満の場合は0ベクトル。
-   Vector3 Normalize() const;
+   [[nodiscard]] Vector3 Normalize() const;
 
    /// @brief このベクトルを指定ベクトルの方向へ正射影する。
    /// @param vector 射影先の方向。長さは結果に影響しない。

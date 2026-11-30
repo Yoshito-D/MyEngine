@@ -7,7 +7,7 @@
 #include "GameEngine/Graphics/Renderer/Pass/UIRenderer.h"
 #include "GameEngine/Graphics/Renderer/Pass/TextRenderer.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Graphics/Device/OffscreenRenderTarget.h"
 #include "GameEngine/Effects/Particles/ParticleSystem.h"
 #include "GameEngine/Object/Component/Effects/TrailComponent.h"
@@ -69,22 +69,22 @@ void DrawCommandExecutor::ExecuteData(const ParticleDrawData& data, FrameContext
    }
 
    context.particleRenderer->DrawParticle(data, context.setPipelineFunc, context.invalidatePipelineBindingFunc,
-      context.offscreenRenderTarget ? context.offscreenRenderTarget->GetSceneColorSRVHandleGPU()
+      context.offscreenRenderTarget ? context.offscreenRenderTarget->GetSceneColorSrvHandleGpu()
                                     : D3D12_GPU_DESCRIPTOR_HANDLE{},
-      context.offscreenRenderTarget ? context.offscreenRenderTarget->GetSceneDepthSRVHandleGPU()
+      context.offscreenRenderTarget ? context.offscreenRenderTarget->GetSceneDepthSrvHandleGpu()
                                     : D3D12_GPU_DESCRIPTOR_HANDLE{});
 }
 
 void DrawCommandExecutor::ExecuteData(const TrailDrawData& data, FrameContext& context) {
-   if (!data.trail || !data.camera || !context.device || !context.psoManager || !context.setPipelineFunc ||
+   if (!data.trail || !data.camera || !context.device || !context.pipelineManager || !context.setPipelineFunc ||
        !context.offscreenRenderTarget) {
       return;
    }
 
-   const auto transformSlot = context.psoManager->ResolvePipelineRootParameter("Trail", "transform");
-   const auto depthProjectionSlot = context.psoManager->ResolvePipelineRootParameter("Trail", "depthprojection");
-   const auto sceneDepthSlot = context.psoManager->ResolvePipelineRootParameter("Trail", "scenedepth");
-   const auto sceneDepth = context.offscreenRenderTarget->GetSceneDepthSRVHandleGPU();
+   const auto transformSlot = context.pipelineManager->ResolvePipelineRootParameter("Trail", "transform");
+   const auto depthProjectionSlot = context.pipelineManager->ResolvePipelineRootParameter("Trail", "depthprojection");
+   const auto sceneDepthSlot = context.pipelineManager->ResolvePipelineRootParameter("Trail", "scenedepth");
+   const auto sceneDepth = context.offscreenRenderTarget->GetSceneDepthSrvHandleGpu();
 
    if (!transformSlot || !depthProjectionSlot || !sceneDepthSlot || sceneDepth.ptr == 0) return;
 
@@ -101,7 +101,7 @@ void DrawCommandExecutor::ExecuteData(const TrailDrawData& data, FrameContext& c
 void DrawCommandExecutor::ExecuteData(const LineDrawData& data, FrameContext& context) {
    if (!data.drawFunc || !context.device) return;
 
-   const auto* pipeline = context.psoManager ? context.psoManager->GetPipeline("Line3D") : nullptr;
+   const auto* pipeline = context.pipelineManager ? context.pipelineManager->GetPipeline("Line3D") : nullptr;
 
    if (!pipeline) return;
 

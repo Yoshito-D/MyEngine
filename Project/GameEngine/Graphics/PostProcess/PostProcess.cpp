@@ -8,8 +8,8 @@
 namespace GameEngine {
 
 /// @brief 解決済みスロットと共通の出力遷移でフルスクリーン描画する。
-void PostProcess::DrawFullscreen(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV, ID3D12Resource* constants, UINT extraSlot,
-   D3D12_GPU_DESCRIPTOR_HANDLE extraSRV) {
+void PostProcess::DrawFullscreen(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv, ID3D12Resource* constants, UINT extraSlot,
+   D3D12_GPU_DESCRIPTOR_HANDLE extraSrv) {
    if (!pipeline_ || !rootSignature_ || !device_ || !renderTarget_) return;
 
    // 全エフェクトで同じ出力遷移と解決済みスロットを使用する。
@@ -22,10 +22,10 @@ void PostProcess::DrawFullscreen(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV, ID3D12Res
       commands->SetGraphicsRootConstantBufferView(constantBufferRootSlot_, constants->GetGPUVirtualAddress());
    }
 
-   commands->SetGraphicsRootDescriptorTable(inputTextureRootSlot_, inputSRV);
+   commands->SetGraphicsRootDescriptorTable(inputTextureRootSlot_, inputSrv);
 
-   if (extraSRV.ptr != 0) {
-      commands->SetGraphicsRootDescriptorTable(extraSlot, extraSRV);
+   if (extraSrv.ptr != 0) {
+      commands->SetGraphicsRootDescriptorTable(extraSlot, extraSrv);
    }
 
    commands->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);

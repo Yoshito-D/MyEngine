@@ -1,10 +1,11 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Graphics/Renderer/RenderBootstrapper.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Device/OffscreenRenderTarget.h"
 #include "GameEngine/Assets/AssetManager.h"
 #include "GameEngine/Window/Window.h"
 #include "GameEngine/Graphics/Pipeline/ShaderManager.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Graphics/Renderer/Pass/ModelRenderer.h"
 #include "GameEngine/Graphics/Renderer/Pass/SpriteRenderer.h"
 #include "GameEngine/Graphics/Renderer/Pass/ParticleRenderer.h"
@@ -29,14 +30,14 @@ bool RenderBootstrapper::Initialize(const RenderBootstrapContext& context) const
       return false;
    }
 
-   context.psoManager->Initialize(context.device, context.shaderManager);
+   context.pipelineManager->Initialize(context.device, context.shaderManager);
 
    // 各レンダラーへ共有サービスを先に注入し、PSO定義ロード後すぐ描画可能な状態にする。
-   context.modelRenderer->Initialize(context.device, context.psoManager, context.assetManager);
-   context.spriteRenderer->Initialize(context.device, context.psoManager);
-   context.particleRenderer->Initialize(context.device, context.psoManager);
+   context.modelRenderer->Initialize(context.device, context.pipelineManager, context.assetManager);
+   context.spriteRenderer->Initialize(context.device, context.pipelineManager);
+   context.particleRenderer->Initialize(context.device, context.pipelineManager);
 
-   if (!context.psoManager->LoadPipelineDefinitions(context.offscreenRenderTarget->GetFormat())) {
+   if (!context.pipelineManager->LoadPipelineDefinitions(context.offscreenRenderTarget->GetFormat())) {
       Logger::Error("[RenderBootstrapper] Failed to load pipeline definitions from directories.");
 
       return false;
@@ -44,7 +45,8 @@ bool RenderBootstrapper::Initialize(const RenderBootstrapContext& context) const
       Logger::Info("Pipeline definitions loaded.");
    }
 
-   if (!context.textRenderer->Initialize(context.device, context.psoManager, context.assetManager->GetFontManager())) {
+   if (!context.textRenderer->Initialize(
+          context.device, context.pipelineManager, context.assetManager->GetFontManager())) {
       Logger::Error("[RenderBootstrapper] Failed to initialize the text renderer.");
       return false;
    }
@@ -53,9 +55,9 @@ bool RenderBootstrapper::Initialize(const RenderBootstrapContext& context) const
    context.postProcessLineRenderer->Initialize(context.device->GetDevice(), kLineRendererCapacity);
 
    context.uiRenderer->Initialize(
-      context.device, context.psoManager, context.uiCamera, context.spriteRenderer, context.lightManager);
+      context.device, context.pipelineManager, context.uiCamera, context.spriteRenderer, context.lightManager);
 
-   context.postProcessManager->Initialize(context.device, context.offscreenRenderTarget, context.psoManager);
+   context.postProcessManager->Initialize(context.device, context.offscreenRenderTarget, context.pipelineManager);
 
    // ポストプロセスはPSOと中間ターゲットの両方を必要とするため、共通描画基盤の後にレジストリを読む。
    if (!context.postProcessManager->LoadEffectsFromJson(L"resources/engine/postprocess/postprocess_registry.json")) {

@@ -8,22 +8,8 @@
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 
 namespace GameEngine {
-namespace {
-GraphicsDevice* sDevice_ = nullptr;
-bool sIsInitialized_ = false;
-}
-
-void PointLight::Initialize(GraphicsDevice* device) {
-   if (sIsInitialized_) return;
-
-   sDevice_ = device;
-   sIsInitialized_ = true;
-}
-
-void PointLight::Create(std::uint32_t color, const Vector3& position, float intensity, float radius, float decay) {
-   if (!sIsInitialized_) return;
-
-   pointLightResource_ = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(PointLightData));
+void PointLight::Create(ID3D12Device& device, std::uint32_t color, const Vector3& position, float intensity, float radius, float decay) {
+   pointLightResource_ = ResourceHelper::CreateBufferResource(&device, sizeof(PointLightData));
 
    // 書き込むためのアドレスを取得
    pointLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&pointLightData_));

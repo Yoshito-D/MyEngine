@@ -278,21 +278,21 @@ void AnimationComponent::DrawInspector() {
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) return;
 
-   auto Tr = [](const char* ja, const char* en) { return ImGuiHelper::Localize({ja, en}); };
+   auto tr = [](const char* ja, const char* en) { return ImGuiHelper::Localize({ja, en}); };
 
-   if (ImGui::Button(Tr("再生", "Play"))) {
+   if (ImGui::Button(tr("再生", "Play"))) {
       Play();
    }
 
    ImGui::SameLine();
 
-   if (ImGui::Button(Tr("停止", "Stop"))) {
+   if (ImGui::Button(tr("停止", "Stop"))) {
       Stop();
    }
 
    ImGui::SameLine();
 
-   if (ImGui::Button(Tr("ポーズ", "Pause"))) {
+   if (ImGui::Button(tr("ポーズ", "Pause"))) {
       Pause();
    }
 
@@ -305,10 +305,10 @@ void AnimationComponent::DrawInspector() {
    ImGui::Checkbox(ImGuiHelper::Localize({"ボーンをデバッグ描画", "Debug Draw Bones"}), &debugDrawBones);
 
    const auto animationNames = EngineContext::GetAnimationNames();
-   const char* animationPreview = animationName.empty() ? Tr("<なし>", "<none>") : animationName.c_str();
+   const char* animationPreview = animationName.empty() ? tr("<なし>", "<none>") : animationName.c_str();
 
-   if (ImGui::BeginCombo(Tr("アニメーションアセット", "Animation Asset"), animationPreview)) {
-      if (ImGui::Selectable(Tr("<なし>", "<none>"), animationName.empty())) {
+   if (ImGui::BeginCombo(tr("アニメーションアセット", "Animation Asset"), animationPreview)) {
+      if (ImGui::Selectable(tr("<なし>", "<none>"), animationName.empty())) {
          // Asset参照・Clip参照・再生時刻を一組で破棄し、旧Assetの生ポインターを残さない。
          animationName.clear();
          clipName.clear();
@@ -344,7 +344,7 @@ void AnimationComponent::DrawInspector() {
    }
 
    if (animationNames.empty()) {
-      ImGui::TextDisabled("%s", Tr("ロード済みアニメーションなし", "No loaded animations"));
+      ImGui::TextDisabled("%s", tr("ロード済みアニメーションなし", "No loaded animations"));
    }
 
    auto animationAsset = animationName.empty() ? nullptr : EngineContext::GetAnimation(animationName);

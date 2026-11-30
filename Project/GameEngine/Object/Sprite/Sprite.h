@@ -7,6 +7,8 @@
 #include <vector>
 
 namespace GameEngine {
+class AssetManager;
+class PipelineManager;
 class Material;
 class MaterialComponent;
 class Mesh;
@@ -19,10 +21,7 @@ class Texture;
 class Sprite : public Object {
 public:
    /// @brief 空のスプライトを生成して描画レジストリへ登録する
-   Sprite();
-
-   /// @brief 描画レジストリから解除して破棄する
-   ~Sprite() override;
+   Sprite(AssetManager& assets, const PipelineManager& pipelines);
 
    /// @brief スプライトのオブジェクト種別を取得する
    /// @return ObjectType::Sprite
@@ -35,21 +34,6 @@ public:
    /// @brief 共通コンポーネントの復元後に、スプライト固有のスクリーンアンカーを復元する。
    /// @param objectData 型の一致を検証済みの保存JSON。アンカーの欠落・不正値では現在値を維持する。
    void DeserializeObjectData(const nlohmann::json& objectData) override;
-
-   /// @brief 削除予約時にスプライトを描画レジストリから解除する。実体とGPUリソースは維持する。
-   void OnRemovedFromScene() override;
-
-   /// @brief 描画レジストリ内の全スプライトを取得する
-   /// @return 登録中Spriteへの非所有ポインター一覧
-   static const std::vector<Sprite*>& GetRegisteredSprites();
-
-   /// @brief 指定スプライトを描画レジストリから解除する
-   /// @param sprite 解除するSprite。nullptrまたは未登録なら何もしない
-   static void UnregisterSprite(Sprite* sprite);
-
-   /// @brief シーン終了時に描画レジストリを空にする
-   /// @note Sprite本体の所有権や寿命には影響しない
-   static void ClearRegisteredSprites() { sRegisteredSprites_.clear(); }
 
    /// @brief UI描画用のアンカーポイント
    enum class AnchorPoint {
@@ -202,7 +186,5 @@ private:
    TransformComponent* GetTransformComponent();
    const TransformComponent* GetTransformComponent() const;
 
-private:
-   static std::vector<Sprite*> sRegisteredSprites_; ///< 自動描画の候補として登録されたSpriteの非所有一覧。
 };
 }

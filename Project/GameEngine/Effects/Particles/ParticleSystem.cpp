@@ -11,21 +11,21 @@
 #include "GameEngine/Scene/Camera/Camera.h"
 #include "GameEngine/Graphics/Resources/Material.h"
 #include "GameEngine/Framework/EngineContext.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Utility/JsonFile.h"
 #include <numbers>
 #include <random>
 #include <algorithm>
 #include <limits>
+#include <functional>
+#include "GameEngine/Utility/JsonValue.h"
 #include <filesystem>
 #include <cmath>
 
 namespace GameEngine {
 
-template <class Module> bool ParticleSystem::ApplyModuleConfiguration(Module& target, const Module& configuration) {
-   const auto settings = configuration.ToJson();
-
-   if (!HasFiniteSettings(settings)) {
+template <class Module> bool ParticleSystem::ValidateModuleConfiguration(const Module& configuration) {
+   if (!HasFiniteSettings(configuration.ToJson())) {
       return false;
    }
 
@@ -36,6 +36,19 @@ template <class Module> bool ParticleSystem::ApplyModuleConfiguration(Module& ta
       }
    }
 
+   if constexpr (std::is_same_v<Module, ShapeModule>) {
+      return configuration.GetTransform().IsFinite();
+   } else {
+      return true;
+   }
+}
+
+template <class Module> bool ParticleSystem::ApplyModuleConfiguration(Module& target, const Module& configuration) {
+   if (!ValidateModuleConfiguration(configuration)) {
+      return false;
+   }
+
+   const auto settings = configuration.ToJson();
    const auto before = target.ToJson();
 
    if (before == settings) {
@@ -73,20 +86,16 @@ static_assert(sizeof(ParticleSystem::GpuSpawnRequest) == 128, "GpuSpawnRequest m
 static_assert(sizeof(ParticleSystem::GpuRibbonSegment) == 80, "GpuRibbonSegment must match ParticleRibbon.CS.hlsl.");
 
 namespace {
-GraphicsDevice* sDevice_ = nullptr;
+constexpr std::uint32_t kMaxSubEmitterEventsPerFrame = 1024;
 
 constexpr uint32_t kInvalidGpuParticleIndex = UINT_MAX;
 constexpr std::int32_t kJsonIndentSize = 4;
 }
 
-void ParticleSystem::Initialize(GraphicsDevice* device) {
-   sDevice_ = device;
-}
-
 void ParticleSystem::CreateQuadMesh() {
    if (isCreated_) return;
 
-   if (quadMesh_ && sDevice_) {
+   if (quadMesh_) {
       const float meshOriginY =
          particleMeshModule_ && particleMeshModule_->IsEnabled() ? particleMeshModule_->GetOriginY() : 0.5f;
       quadMesh_->CreateParticleQuad(1.0f, 1.0f, Mesh::PlaneOrientation::XY, meshOriginY);
@@ -95,7 +104,7 @@ void ParticleSystem::CreateQuadMesh() {
 }
 
 void ParticleSystem::RebuildParticleMesh() {
-   if (!quadMesh_ || !sDevice_) return;
+   if (!quadMesh_) return;
 
    auto* meshModule = particleMeshModule_.get();
 
@@ -104,11 +113,11 @@ void ParticleSystem::RebuildParticleMesh() {
    meshModule->RebuildMesh(*quadMesh_);
 }
 
-ParticleSystem::ParticleSystem() {
+ParticleSystem::ParticleSystem(GraphicsDevice& device) : device_(device) {
    gpu_ = std::make_unique<ParticleGpuSimulation>();
    trails_ = std::make_unique<ParticleTrailRuntime>();
 
-   quadMesh_ = std::make_unique<Mesh>();
+   quadMesh_ = std::make_unique<Mesh>(*device_.GetDevice());
    material_ = std::make_unique<ParticleMaterial>();
 
    // すべてのモジュールを初期化する。
@@ -163,11 +172,6 @@ void ParticleSystem::SetWorld(SceneWorld* world) {
 }
 
 void ParticleSystem::Create() {
-   if (!sDevice_) {
-      Logger::Error("[ParticleSystem] Initialize must be called before Create.");
-      return;
-   }
-
    CreateQuadMesh();
 
    if (particleMeshModule_ && particleMeshModule_->IsDirty()) {
@@ -175,7 +179,7 @@ void ParticleSystem::Create() {
    }
 
    // マテリアル作成
-   material_->Create(sDevice_);
+   material_->Create(&device_);
 
    // パーティクル配列を確保
    // CPU側は設定上限だけ確保し、GPU Bufferは実行中の上限変更に備えてkMaxParticles固定で確保する。
@@ -204,8 +208,8 @@ void ParticleSystem::Create() {
       freeParticleIndices_.push(static_cast<uint32_t>(i));
    }
 
-   gpu_->Create(*sDevice_);
-   trails_->Create(*sDevice_);
+   gpu_->Create(device_);
+   trails_->Create(device_);
 
    activeParticleCount_ = 0;
 
@@ -511,9 +515,9 @@ void ParticleSystem::UpdateMatrix(Camera* camera) {
    const Matrix4x4 viewProjectionMatrix = camera->GetViewProjectionMatrix();
    const Transform cameraTransform = camera->GetTransform();
 
-   if (material_ && sDevice_) {
-      material_->SetSceneParameters(static_cast<float>(sDevice_->GetBackBufferWidth()),
-         static_cast<float>(sDevice_->GetBackBufferHeight()), camera->GetNearClip(), camera->GetFarClip(),
+   if (material_) {
+      material_->SetSceneParameters(static_cast<float>(device_.GetBackBufferWidth()),
+         static_cast<float>(device_.GetBackBufferHeight()), camera->GetNearClip(), camera->GetFarClip(),
          camera->GetProjectionType() == Camera::ProjectionType::Orthographic);
    }
 
@@ -782,7 +786,7 @@ Texture* ParticleSystem::GetRibbonTexture() const {
    return ribbonTexture;
 }
 
-D3D12_GPU_DESCRIPTOR_HANDLE ParticleSystem::GetInstancingSrvHandleGPU() const {
+D3D12_GPU_DESCRIPTOR_HANDLE ParticleSystem::GetInstancingSrvHandleGpu() const {
    return gpu_->GetOutputHandle();
 }
 
@@ -798,7 +802,7 @@ const D3D12_INDEX_BUFFER_VIEW& ParticleSystem::GetRibbonIndexBufferView() const 
    return trails_->GetIndexBufferView();
 }
 
-D3D12_GPU_DESCRIPTOR_HANDLE ParticleSystem::GetRibbonInstancingSrvHandleGPU() const {
+D3D12_GPU_DESCRIPTOR_HANDLE ParticleSystem::GetRibbonInstancingSrvHandleGpu() const {
    return trails_->GetInstancingHandle();
 }
 
@@ -889,22 +893,22 @@ void ParticleSystem::QueueGpuParticleCommand(uint32_t particleIndex, bool overwr
    gpu_->Queue(request);
 }
 
-void ParticleSystem::DispatchGpuSimulation(const PSOManager* psoManager) {
+void ParticleSystem::DispatchGpuSimulation(const PipelineManager* pipelineManager) {
    if (!CanUseGpuSimulation()) return;
    if (EngineContext::GetDeltaTime() <= 0.0f) {
-      gpu_->DispatchRender(psoManager);
+      gpu_->DispatchRender(pipelineManager);
       return;
    }
 
    const bool needsCpuState =
       ResolveSortMode() != RendererModule::SortMode::None || trailModule_->IsEnabled() || subEmitterSettings_.enabled;
-   if (!gpu_->DispatchSimulation(psoManager, needsCpuState)) return;
+   if (!gpu_->DispatchSimulation(pipelineManager, needsCpuState)) return;
 
    // 本体が0でも巻き取り中の帯は残るため、リボン生成を本体の描画変換より先に独立実行する。
    if (trailModule_->IsEnabled()) {
-      trails_->Dispatch(psoManager);
+      trails_->Dispatch(pipelineManager);
    }
-   gpu_->DispatchRender(psoManager);
+   gpu_->DispatchRender(pipelineManager);
 }
 
 bool ParticleSystem::HasFiniteSettings(const nlohmann::json& settings) {
@@ -1163,7 +1167,11 @@ bool ParticleSystem::LoadFromJson(const std::string& filePath) {
 
       nlohmann::json j;
       ifs >> j;
-      FromJson(j);
+      if (!FromJson(j)) {
+         Logger::Error("Particle settings could not be loaded: " + filePath);
+         return false;
+      }
+
       return true;
    } catch (const std::exception& exception) {
       Logger::Error("[ParticleSystem] Could not load " + filePath + ": " + exception.what());
@@ -1270,176 +1278,184 @@ nlohmann::json ParticleSystem::ToJson() const {
    return j;
 }
 
-bool ParticleSystem::ConfigureSubEmitters(const SubEmitterSettings& settings) {
+bool ParticleSystem::ValidateSubEmitters(SubEmitterSettings& settings) {
    const float normalLength =
       std::hypot(settings.collisionPlaneNormal.x, settings.collisionPlaneNormal.y, settings.collisionPlaneNormal.z);
 
    if (!std::isfinite(settings.updateInterval) || settings.updateInterval < 0.001f || settings.maxEventsPerFrame < 1 ||
-       settings.maxEventsPerFrame > 1024 || !std::isfinite(normalLength) || normalLength <= 1.0e-4f ||
+       settings.maxEventsPerFrame > kMaxSubEmitterEventsPerFrame || !std::isfinite(normalLength) || normalLength <= 1.0e-4f ||
        !std::isfinite(settings.collisionPlaneDistance) || !std::isfinite(settings.collisionRestitution) ||
        settings.collisionRestitution < 0.0f || settings.collisionRestitution > 1.0f) {
       return false;
    }
 
-   // 関連する値を検証してから確定し、不正な入力で設定の一部だけが変わることを防ぐ。
+   settings.collisionPlaneNormal = settings.collisionPlaneNormal / normalLength;
+   return true;
+}
+
+bool ParticleSystem::ConfigureSubEmitters(const SubEmitterSettings& settings) {
    auto validated = settings;
-   validated.collisionPlaneNormal = settings.collisionPlaneNormal / normalLength;
+
+   if (!ValidateSubEmitters(validated)) {
+      return false;
+   }
+
    subEmitterSettings_ = std::move(validated);
    return true;
 }
 
-void ParticleSystem::FromJson(const nlohmann::json& j) {
-   if (!HasFiniteSettings(j)) {
-      Logger::Warning("[ParticleSystem] Invalid numeric settings; keeping the current configuration.");
-      return;
+bool ParticleSystem::FromJson(const nlohmann::json& j) {
+   try {
+      if (!j.is_object() || !HasFiniteSettings(j)) {
+         Logger::Fail("Expected a particle settings object with finite numbers");
+      }
+
+      Texture* texture = texture_;
+      const std::string textureName = j.value("textureName", textureName_);
+
+      if (j.contains("textureName")) {
+         texture = textureName.empty() ? nullptr : EngineContext::GetTexture(textureName);
+
+         if (!textureName.empty() && (!texture || texture->GetMetadata().IsCubemap())) {
+            Logger::Fail("Invalid particle texture: " + textureName);
+         }
+      }
+
+      auto model = modelAsset_;
+
+      if (const auto id = j.find("modelAssetId"); id != j.end()) {
+         const auto& assetId = id->get_ref<const std::string&>();
+         model = assetId.empty() ? nullptr : EngineContext::LoadModelByAssetId(assetId);
+
+         if (!assetId.empty() && !model) {
+            Logger::Fail("Could not load particle model: " + assetId);
+         }
+      }
+
+      std::optional<BlendMode> blendMode;
+
+      if (const auto blend = j.find("blendMode"); blend != j.end() && !blend->is_null()) {
+         if (!blend->is_number_integer() || *blend < 0 || *blend >= static_cast<int>(BlendMode::kCount)) {
+            Logger::Fail("Invalid particle blendMode");
+         }
+
+         blendMode = static_cast<BlendMode>(blend->get<std::int32_t>());
+      }
+
+      const bool usePostProcess = j.value("usePostProcess", usePostProcess_);
+      auto subEmitters = GetSubEmitterSettings();
+
+      if (const auto data = j.find("subEmitters"); data != j.end()) {
+         subEmitters.enabled = data->value("enabled", subEmitters.enabled);
+         subEmitters.spawnOnDeathPath = data->value("spawnOnDeathPath", subEmitters.spawnOnDeathPath);
+         subEmitters.spawnOnUpdatePath = data->value("spawnOnUpdatePath", subEmitters.spawnOnUpdatePath);
+         subEmitters.spawnOnCollisionPath = data->value("spawnOnCollisionPath", subEmitters.spawnOnCollisionPath);
+         subEmitters.updateInterval = data->value("updateInterval", subEmitters.updateInterval);
+         subEmitters.collisionPlaneDistance = data->value("collisionPlaneDistance", subEmitters.collisionPlaneDistance);
+         subEmitters.collisionRestitution = data->value("collisionRestitution", subEmitters.collisionRestitution);
+
+         if (const auto count = data->find("maxEventsPerFrame"); count != data->end()) {
+            if (!count->is_number_integer() || *count < 1 || *count > kMaxSubEmitterEventsPerFrame) {
+               Logger::Fail("Invalid particle subEmitters.maxEventsPerFrame");
+            }
+
+            subEmitters.maxEventsPerFrame = count->get<std::uint32_t>();
+         }
+
+         if (const auto normal = data->find("collisionPlaneNormal"); normal != data->end()) {
+            subEmitters.collisionPlaneNormal = JsonValue::ReadVector3(*normal);
+         }
+
+         if (!ValidateSubEmitters(subEmitters)) {
+            Logger::Fail("Invalid particle subEmitters settings");
+         }
+      }
+
+      // JSONの型変換とモジュール固有の検証を済ませてから、実行中のエフェクトへ設定を反映する。
+      std::vector<std::function<void()>> apply;
+
+      if (const auto settings = j.find("materialSettings"); settings != j.end()) {
+         if (!settings->is_object()) {
+            Logger::Fail("Invalid particle materialSettings");
+         }
+
+         const auto readMaterial = [&apply, &settings, this]<typename T>(const char* key,
+                                     void (ParticleMaterial::*set)(T)) {
+            if (const auto value = settings->find(key); value != settings->end()) {
+               if constexpr (std::is_same_v<T, std::uint32_t>) {
+                  if (!value->is_number_integer() || *value < 0 ||
+                      *value > std::numeric_limits<std::uint32_t>::max()) {
+                     Logger::Fail(std::string("Invalid particle material setting: ") + key);
+                  }
+               }
+
+               apply.emplace_back([this, set, parsed = value->get<T>()] { (material_.get()->*set)(parsed); });
+            }
+         };
+
+         readMaterial("smokeDensity", &ParticleMaterial::SetSmokeDensity);
+         readMaterial("edgeSoftness", &ParticleMaterial::SetEdgeSoftness);
+         readMaterial("brightness", &ParticleMaterial::SetBrightness);
+         readMaterial("alphaCutoff", &ParticleMaterial::SetAlphaCutoff);
+         readMaterial("toonSteps", &ParticleMaterial::SetToonSteps);
+         readMaterial("softParticles", &ParticleMaterial::SetSoftParticlesEnabled);
+         readMaterial("softParticleDistance", &ParticleMaterial::SetSoftParticleDistance);
+         readMaterial("distortionStrength", &ParticleMaterial::SetDistortionStrength);
+         readMaterial("distortionBlend", &ParticleMaterial::SetDistortionBlend);
+         readMaterial("distortionUseTextureFlow", &ParticleMaterial::SetDistortionUseTextureFlow);
+      }
+
+      const auto readModule = [this, &j, &apply](const char* key, const auto& module) {
+         if (const auto data = j.find(key); data != j.end()) {
+            if (!data->is_object()) {
+               Logger::Fail(std::string("Invalid particle module: ") + key);
+            }
+
+            auto configuration = *module;
+            configuration.FromJson(*data);
+
+            if (!ValidateModuleConfiguration(configuration)) {
+               Logger::Fail(std::string("Invalid particle module: ") + key);
+            }
+
+            apply.emplace_back([this, configuration = std::move(configuration), key] {
+               if (!ConfigureModule(configuration)) {
+                  Logger::Fail(std::string("Could not apply validated particle module: ") + key);
+               }
+            });
+         }
+      };
+
+      readModule("mainModule", mainModule_);
+      readModule("emissionModule", emissionModule_);
+      readModule("shapeModule", shapeModule_);
+      readModule("velocityOverLifetimeModule", velocityOverLifetimeModule_);
+      readModule("limitVelocityModule", limitVelocityModule_);
+      readModule("forceOverLifetimeModule", forceOverLifetimeModule_);
+      readModule("colorOverLifetimeModule", colorOverLifetimeModule_);
+      readModule("sizeOverLifetimeModule", sizeOverLifetimeModule_);
+      readModule("rotationOverLifetimeModule", rotationOverLifetimeModule_);
+      readModule("noiseModule", noiseModule_);
+      readModule("uvTransformModule", uvTransformModule_);
+      readModule("textureSheetAnimationModule", textureSheetAnimationModule_);
+      readModule("rendererModule", rendererModule_);
+      readModule("trailModule", trailModule_);
+      readModule("particleMeshModule", particleMeshModule_);
+
+      for (const auto& operation : apply) {
+         operation();
+      }
+
+      SetTexture(texture);
+      modelAsset_ = std::move(model);
+      material_->SetBlendMode(blendMode);
+      usePostProcess_ = usePostProcess;
+      subEmitterSettings_ = std::move(subEmitters);
+      return true;
+   } catch (const std::exception& error) {
+      Logger::Error(std::string("Particle settings rejected: ") + error.what());
+      return false;
    }
-
-   if (j.contains("textureName")) {
-      SetTextureName(j["textureName"].get<std::string>());
-   }
-
-   if (j.contains("modelAssetId") && !SetModelAssetId(j.at("modelAssetId").get<std::string>())) {
-      Logger::Warning("[ParticleSystem] Could not load particle model: " + j.at("modelAssetId").get<std::string>());
-   }
-
-   // ブレンドモード
-   if (j.contains("blendMode") && !j["blendMode"].is_null() && material_) {
-      material_->SetBlendMode(static_cast<BlendMode>(j["blendMode"].get<std::int32_t>()));
-   } else if (material_) {
-      material_->SetBlendMode(std::nullopt);
-   }
-
-   // ポストプロセスフラグ
-   if (j.contains("usePostProcess")) {
-      usePostProcess_ = j["usePostProcess"].get<bool>();
-   }
-
-   if (j.contains("subEmitters")) {
-      try {
-         const auto& data = j.at("subEmitters");
-         auto settings = GetSubEmitterSettings();
-
-         // 負値や巨大なJSON整数をuint32_tへ変換する前に範囲を確認する。
-         const bool validEventLimit = !data.contains("maxEventsPerFrame") ||
-                                      (data.at("maxEventsPerFrame").is_number_integer() &&
-                                         data.at("maxEventsPerFrame") >= 1 && data.at("maxEventsPerFrame") <= 1024);
-
-         if (data.contains("enabled")) {
-            settings.enabled = data.at("enabled").get<bool>();
-         }
-
-         if (data.contains("spawnOnDeathPath")) {
-            settings.spawnOnDeathPath = data.at("spawnOnDeathPath").get<std::string>();
-         }
-
-         if (data.contains("spawnOnUpdatePath")) {
-            settings.spawnOnUpdatePath = data.at("spawnOnUpdatePath").get<std::string>();
-         }
-
-         if (data.contains("spawnOnCollisionPath")) {
-            settings.spawnOnCollisionPath = data.at("spawnOnCollisionPath").get<std::string>();
-         }
-
-         if (data.contains("updateInterval")) {
-            settings.updateInterval = data.at("updateInterval").get<float>();
-         }
-
-         if (validEventLimit && data.contains("maxEventsPerFrame")) {
-            settings.maxEventsPerFrame = data.at("maxEventsPerFrame").get<uint32_t>();
-         }
-
-         if (data.contains("collisionPlaneNormal")) {
-            const auto normal = data.at("collisionPlaneNormal").get<std::array<float, 3>>();
-            settings.collisionPlaneNormal = {normal[0], normal[1], normal[2]};
-         }
-
-         if (data.contains("collisionPlaneDistance")) {
-            settings.collisionPlaneDistance = data.at("collisionPlaneDistance").get<float>();
-         }
-
-         if (data.contains("collisionRestitution")) {
-            settings.collisionRestitution = data.at("collisionRestitution").get<float>();
-         }
-
-         if (!data.is_object() || !validEventLimit || !ConfigureSubEmitters(settings)) {
-            Logger::Warning("[ParticleSystem] Invalid sub-emitter settings; keeping the current settings.");
-         }
-      } catch (const nlohmann::json::exception& exception) {
-         Logger::Warning(std::string("[ParticleSystem] Invalid sub-emitter settings: ") + exception.what());
-      }
-   }
-
-   if (j.contains("materialSettings") && j["materialSettings"].is_object() && material_) {
-      const auto& settings = j["materialSettings"];
-
-      if (settings.contains("smokeDensity")) {
-         material_->SetSmokeDensity(settings.at("smokeDensity"));
-      }
-
-      if (settings.contains("edgeSoftness")) {
-         material_->SetEdgeSoftness(settings.at("edgeSoftness"));
-      }
-
-      if (settings.contains("brightness")) {
-         material_->SetBrightness(settings["brightness"]);
-      }
-
-      if (settings.contains("alphaCutoff")) {
-         material_->SetAlphaCutoff(settings["alphaCutoff"]);
-      }
-
-      if (settings.contains("toonSteps")) {
-         material_->SetToonSteps(settings["toonSteps"].get<uint32_t>());
-      }
-
-      if (settings.contains("softParticles")) {
-         material_->SetSoftParticlesEnabled(settings["softParticles"]);
-      }
-
-      if (settings.contains("softParticleDistance")) {
-         material_->SetSoftParticleDistance(settings["softParticleDistance"]);
-      }
-
-      if (settings.contains("distortionStrength")) {
-         material_->SetDistortionStrength(settings["distortionStrength"]);
-      }
-
-      if (settings.contains("distortionBlend")) {
-         material_->SetDistortionBlend(settings["distortionBlend"]);
-      }
-
-      if (settings.contains("distortionUseTextureFlow")) {
-         material_->SetDistortionUseTextureFlow(settings["distortionUseTextureFlow"]);
-      }
-   }
-
-   // 各モジュールのFromJson()を呼び出し
-   auto readModule = [this, &j](const char* key, auto* module) {
-      if (!module || !j.contains(key)) return;
-
-      auto configuration = *module;
-      configuration.FromJson(j.at(key));
-
-      if (!ConfigureModule(configuration)) {
-         Logger::Warning("[ParticleSystem] Invalid module settings; keeping the current configuration.");
-      }
-   };
-
-   readModule("mainModule", mainModule_.get());
-   readModule("emissionModule", emissionModule_.get());
-   readModule("shapeModule", shapeModule_.get());
-   readModule("velocityOverLifetimeModule", velocityOverLifetimeModule_.get());
-   readModule("limitVelocityModule", limitVelocityModule_.get());
-   readModule("forceOverLifetimeModule", forceOverLifetimeModule_.get());
-   readModule("colorOverLifetimeModule", colorOverLifetimeModule_.get());
-   readModule("sizeOverLifetimeModule", sizeOverLifetimeModule_.get());
-   readModule("rotationOverLifetimeModule", rotationOverLifetimeModule_.get());
-   readModule("noiseModule", noiseModule_.get());
-   readModule("uvTransformModule", uvTransformModule_.get());
-   readModule("textureSheetAnimationModule", textureSheetAnimationModule_.get());
-   readModule("rendererModule", rendererModule_.get());
-   readModule("trailModule", trailModule_.get());
-   readModule("particleMeshModule", particleMeshModule_.get());
 }
 }
 

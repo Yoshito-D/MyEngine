@@ -189,6 +189,7 @@ private:
    bool IsBusPaused(AudioBus bus) const;
    float GetEffectiveVolume(const Entry& entry) const;
    void ApplyVolume(Entry& entry);
+   void ApplyBusPause(Entry& entry);
    void Retire(Entry& entry);
 
    Microsoft::WRL::ComPtr<IXAudio2> xAudio2_; ///< 所有するXAudio2エンジン。

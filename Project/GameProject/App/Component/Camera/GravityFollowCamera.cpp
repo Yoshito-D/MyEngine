@@ -1,4 +1,3 @@
-#include "GameEngine/pch.h"
 #include "GameEngine/Utility/JsonValue.h"
 #include "GameProject/App/Component/Camera/GravityFollowCamera.h"
 #include "GameEngine/Scene/Camera/Core/CameraState.h"
@@ -644,64 +643,64 @@ void GravityFollowCamera::ReadParameters(const nlohmann::json& data, [[maybe_unu
 
 #ifdef USE_IMGUI
 void GravityFollowCamera::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    bool enabled = IsEnabled();
 
-   if (ImGui::Checkbox(Tr("有効", "Enabled"), &enabled)) {
+   if (ImGui::Checkbox(tr("有効", "Enabled"), &enabled)) {
       SetEnabled(enabled);
    }
 
-   ImGui::DragFloat(Tr("距離 (m)", "Distance (m)"), &distance_, 0.1f, 0.5f, 200.0f);
+   ImGui::DragFloat(tr("距離 (m)", "Distance (m)"), &distance_, 0.1f, 0.5f, 200.0f);
    float rotateSpeedDeg = rotateSpeed * MathConstants::kRadiansToDegrees;
 
    if (ImGui::DragFloat(
-          Tr("回転速度 (deg/pixel)", "Rotate Speed (deg/pixel)"), &rotateSpeedDeg, 0.01f, 0.0f, 6.0f, "%.2f")) {
+          tr("回転速度 (deg/pixel)", "Rotate Speed (deg/pixel)"), &rotateSpeedDeg, 0.01f, 0.0f, 6.0f, "%.2f")) {
       rotateSpeed = rotateSpeedDeg * MathConstants::kDegreesToRadians;
    }
 
    ImGui::DragFloat(
-      Tr("スクロール速度 (m/wheel)", "Scroll Speed (m/wheel)"), &scrollSpeed, 0.0001f, 0.0f, 0.1f, "%.4f");
-   GameEngine::ImGuiHelper::DragRadiansAsDegrees(Tr("GravityUp補間 (deg/s)", "GravityUp Lerp (deg/s)"),
+      tr("スクロール速度 (m/wheel)", "Scroll Speed (m/wheel)"), &scrollSpeed, 0.0001f, 0.0f, 0.1f, "%.4f");
+   GameEngine::ImGuiHelper::DragRadiansAsDegrees(tr("GravityUp補間 (deg/s)", "GravityUp Lerp (deg/s)"),
       gravityUpLerpSpeed, 0.1f * GameEngine::MathConstants::kRadiansToDegrees,
       0.1f * GameEngine::MathConstants::kRadiansToDegrees, 30.0f * GameEngine::MathConstants::kRadiansToDegrees);
-   GameEngine::ImGuiHelper::DragRadiansAsDegrees(Tr("FOV デフォルト (deg)", "FOV Default (deg)"), fovDefault,
+   GameEngine::ImGuiHelper::DragRadiansAsDegrees(tr("FOV デフォルト (deg)", "FOV Default (deg)"), fovDefault,
       0.001f * GameEngine::MathConstants::kRadiansToDegrees, 0.1f * GameEngine::MathConstants::kRadiansToDegrees,
       1.5f * GameEngine::MathConstants::kRadiansToDegrees);
-   GameEngine::ImGuiHelper::DragRadiansAsDegrees(Tr("FOV ブースト最大 (deg)", "FOV Boost Max (deg)"), fovBoostMax,
+   GameEngine::ImGuiHelper::DragRadiansAsDegrees(tr("FOV ブースト最大 (deg)", "FOV Boost Max (deg)"), fovBoostMax,
       0.001f * GameEngine::MathConstants::kRadiansToDegrees, 0.0f, 0.5f * GameEngine::MathConstants::kRadiansToDegrees);
-   ImGui::DragFloat(Tr("FOV 補間速度 (1/s)", "FOV Lerp Speed (1/s)"), &fovLerpSpeed, 0.1f, 0.1f, 20.0f);
-   ImGui::DragFloat(Tr("距離ブースト (m)", "Distance Boost (m)"), &distanceBoostMax, 0.05f, 0.0f, 10.0f);
-   ImGui::DragFloat(Tr("ばね剛性 (1/s²)", "Spring Stiffness (1/s²)"), &springStiffness, 1.0f, 1.0f, 300.0f);
-   ImGui::DragFloat(Tr("ばね減衰 (1/s)", "Spring Damping (1/s)"), &springDamping, 0.5f, 0.0f, 100.0f);
-   GameEngine::ImGuiHelper::DragRadiansAsDegrees(Tr("速度差→FOVキック (deg·s/m)", "Speed Delta to FOV Kick (deg·s/m)"),
+   ImGui::DragFloat(tr("FOV 補間速度 (1/s)", "FOV Lerp Speed (1/s)"), &fovLerpSpeed, 0.1f, 0.1f, 20.0f);
+   ImGui::DragFloat(tr("距離ブースト (m)", "Distance Boost (m)"), &distanceBoostMax, 0.05f, 0.0f, 10.0f);
+   ImGui::DragFloat(tr("ばね剛性 (1/s²)", "Spring Stiffness (1/s²)"), &springStiffness, 1.0f, 1.0f, 300.0f);
+   ImGui::DragFloat(tr("ばね減衰 (1/s)", "Spring Damping (1/s)"), &springDamping, 0.5f, 0.0f, 100.0f);
+   GameEngine::ImGuiHelper::DragRadiansAsDegrees(tr("速度差→FOVキック (deg·s/m)", "Speed Delta to FOV Kick (deg·s/m)"),
       accelToFovKick, 0.0001f * GameEngine::MathConstants::kRadiansToDegrees, 0.0f,
       0.02f * GameEngine::MathConstants::kRadiansToDegrees);
    ImGui::DragFloat(
-      Tr("速度差→距離キック (s)", "Speed Delta to Distance Kick (s)"), &accelToDistanceKick, 0.001f, 0.0f, 0.5f, "%.3f");
-   GameEngine::ImGuiHelper::DragRadiansAsDegrees(Tr("ターボFOVキック (deg)", "Turbo FOV Kick (deg)"), turboFovKickMax,
+      tr("速度差→距離キック (s)", "Speed Delta to Distance Kick (s)"), &accelToDistanceKick, 0.001f, 0.0f, 0.5f, "%.3f");
+   GameEngine::ImGuiHelper::DragRadiansAsDegrees(tr("ターボFOVキック (deg)", "Turbo FOV Kick (deg)"), turboFovKickMax,
       0.001f * GameEngine::MathConstants::kRadiansToDegrees, 0.0f, 0.3f * GameEngine::MathConstants::kRadiansToDegrees);
-   ImGui::DragFloat(Tr("ターボ距離キック (m)", "Turbo Dist Kick (m)"), &turboDistanceKickMax, 0.05f, 0.0f, 8.0f);
-   ImGui::DragFloat(Tr("速度しきい値 (m/s)", "Speed Threshold (m/s)"), &speedBoostThreshold, 0.5f, 0.0f, 100.0f);
-   ImGui::DragFloat(Tr("速度ブースト最大 (m/s)", "Speed Boost Max (m/s)"), &speedBoostMax, 0.5f, 0.0f, 200.0f);
-   ImGui::DragFloat(Tr("位置補間 (1/s)", "Position Lerp (1/s)"), &positionLerpSpeed, 0.5f, 1.0f, 100.0f);
+   ImGui::DragFloat(tr("ターボ距離キック (m)", "Turbo Dist Kick (m)"), &turboDistanceKickMax, 0.05f, 0.0f, 8.0f);
+   ImGui::DragFloat(tr("速度しきい値 (m/s)", "Speed Threshold (m/s)"), &speedBoostThreshold, 0.5f, 0.0f, 100.0f);
+   ImGui::DragFloat(tr("速度ブースト最大 (m/s)", "Speed Boost Max (m/s)"), &speedBoostMax, 0.5f, 0.0f, 200.0f);
+   ImGui::DragFloat(tr("位置補間 (1/s)", "Position Lerp (1/s)"), &positionLerpSpeed, 0.5f, 1.0f, 100.0f);
 
    float pitchDeg = pitch_ * MathConstants::kRadiansToDegrees;
 
-   if (ImGui::SliderFloat(Tr("ピッチ (deg)", "Pitch (deg)"), &pitchDeg, 5.0f, 80.0f)) {
+   if (ImGui::SliderFloat(tr("ピッチ (deg)", "Pitch (deg)"), &pitchDeg, 5.0f, 80.0f)) {
       pitch_ = pitchDeg * MathConstants::kDegreesToRadians;
    }
 
    ImGui::Separator();
    ImGui::Text(
-      "%s: (%.2f, %.2f, %.2f)", Tr("目標GravityUp", "Target GravityUp"), gravityUp_.x, gravityUp_.y, gravityUp_.z);
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", Tr("現在GravityUp", "Current GravityUp"), currentGravityUp_.x,
+      "%s: (%.2f, %.2f, %.2f)", tr("目標GravityUp", "Target GravityUp"), gravityUp_.x, gravityUp_.y, gravityUp_.z);
+   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("現在GravityUp", "Current GravityUp"), currentGravityUp_.x,
       currentGravityUp_.y, currentGravityUp_.z);
    ImGui::Text(
-      "%s: (%.2f, %.2f, %.2f)", Tr("ピボット目標", "Pivot Target"), pivotTarget_.x, pivotTarget_.y, pivotTarget_.z);
+      "%s: (%.2f, %.2f, %.2f)", tr("ピボット目標", "Pivot Target"), pivotTarget_.x, pivotTarget_.y, pivotTarget_.z);
    ImGui::Text(
-      "%s: (%.2f, %.2f, %.2f)", Tr("水平前方向", "Flat Forward"), flatForward_.x, flatForward_.y, flatForward_.z);
-   ImGui::Text("%s: %.2f  %s: %.3f", Tr("プレイヤー速度", "Player Speed"), playerSpeed_,
-      Tr("現在FOV (deg)", "Current FOV (deg)"), currentFov_ * GameEngine::MathConstants::kRadiansToDegrees);
+      "%s: (%.2f, %.2f, %.2f)", tr("水平前方向", "Flat Forward"), flatForward_.x, flatForward_.y, flatForward_.z);
+   ImGui::Text("%s: %.2f  %s: %.3f", tr("プレイヤー速度", "Player Speed"), playerSpeed_,
+      tr("現在FOV (deg)", "Current FOV (deg)"), currentFov_ * GameEngine::MathConstants::kRadiansToDegrees);
    Configure(DescribeSettings());
 }
 #endif

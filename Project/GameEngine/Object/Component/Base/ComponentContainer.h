@@ -15,15 +15,6 @@
 namespace GameEngine {
 class Object;
 
-#ifdef USE_IMGUI
-
-/// @brief コンポーネントインスペクターで要求された操作
-struct ComponentInspectorAction {
-   std::string removedTypeName; ///< 外すコンポーネント型名
-   std::string savedTypeName;   ///< プレイ中の値を保存するコンポーネント型名
-};
-#endif
-
 /// @brief コンポーネントの所有・管理を担当するコンテナクラス
 class ComponentContainer {
 public:
@@ -173,13 +164,8 @@ public:
    /// @return 有効な配列を適用できた場合はtrue
    bool Deserialize(const nlohmann::json& componentsData);
 
-#ifdef USE_IMGUI
-
-   /// @brief 各コンポーネントのインスペクターと見出し内の操作ボタンを描画する
-   /// @param canSaveComponent プレイ中の値を保存するボタンを表示する場合はtrue
-   /// @return 保存または削除を要求されたコンポーネント型名
-   ComponentInspectorAction DrawInspector(bool canSaveComponent);
-#endif
+   /// @brief 所有権を移さず、現在の追加順で部品の参照を取得する。
+   std::vector<IObjectComponent*> GetComponents();
 
 private:
    void ChangeEnabledState(bool enabled);

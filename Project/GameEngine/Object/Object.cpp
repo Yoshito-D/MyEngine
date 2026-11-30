@@ -197,10 +197,8 @@ void Object::ResolveComponentReferences(SceneWorld& sceneWorld, bool initializeR
    components_.ResolveReferences(sceneWorld, initializeRuntime);
 }
 
-#ifdef USE_IMGUI
-ComponentInspectorAction Object::DrawComponentInspector(bool canSaveComponent) {
-   return components_.DrawInspector(canSaveComponent);
+std::vector<IObjectComponent*> Object::GetComponents() {
+   return components_.GetComponents();
 }
-#endif
 
 } // namespace GameEngine

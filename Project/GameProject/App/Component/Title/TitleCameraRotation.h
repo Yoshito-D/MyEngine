@@ -1,12 +1,20 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Scene/Camera/Core/ICinemachineComponent.h"
 #include "GameEngine/Math/Functions/MathConstants.h"
 
 namespace App {
 
 /// @brief タイトル背景のカメラを、位置を保ったままワールドY軸周りに回転させる。
-class TitleCameraRotation final : public GameEngine::ICinemachineComponent {
+class TitleCameraRotation final : public GameEngine::ICinemachineComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 経過時間に応じてカメラの回転を進める。
    /// @param state 回転を反映するカメラ状態。

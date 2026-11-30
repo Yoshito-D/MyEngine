@@ -57,12 +57,6 @@ public:
    /// @brief 所有する部品の有効状態を変更する。他のカメラの部品は受け入れない。
    bool EnableComponent(const ICinemachineComponent* component, bool enabled);
 
-#ifdef USE_IMGUI
-
-   /// @brief 所有確認の後に部品のInspector編集を実行する。
-   void DrawComponentInspector(const ICinemachineComponent* component);
-#endif
-
    /// @brief コンポーネント名からファクトリを登録
    static bool RegisterComponentFactory(const std::string& componentName, ComponentFactory factory);
 

@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Input/InputActionService.h"
 #include "GameEngine/Utility/JsonFile.h"
 #include "GameEngine/Utility/Logger.h"
@@ -117,6 +118,11 @@ void InputActionService::LoadDefinitions(const std::filesystem::path& path, bool
       stream >> root;
    } catch (const json::exception& error) {
       Logger::Fail("Invalid input action JSON: " + path.generic_string() + ": " + error.what());
+   }
+
+   if (!root.contains("version") || !root.at("version").is_number_integer() ||
+       root.at("version") != kInputActionFormatVersion) {
+      Logger::Fail("Unsupported input action format version: " + path.generic_string());
    }
 
    if (!root.contains("maps") || !root["maps"].is_object()) {
@@ -267,7 +273,7 @@ const InputActionState& InputActionService::GetActionState(
 }
 
 std::string InputActionService::DescribeActionBindings(
-   const std::string& actionMap, const std::string& actionId, bool forGamePad) const {
+   const std::string& actionMap, const std::string& actionId, bool forGamepad) const {
    const auto* action = FindAction(actionMap, actionId);
    std::string description;
 
@@ -276,11 +282,11 @@ std::string InputActionService::DescribeActionBindings(
    }
 
    for (const auto& binding : action->bindings) {
-      const bool isGamePadBinding = std::holds_alternative<GamePadButtonInputBinding>(binding.source) ||
+      const bool isGamepadBinding = std::holds_alternative<GamepadButtonInputBinding>(binding.source) ||
                                     std::holds_alternative<LeftStickInputBinding>(binding.source) ||
                                     std::holds_alternative<RightStickInputBinding>(binding.source);
 
-      if (isGamePadBinding != forGamePad) {
+      if (isGamepadBinding != forGamepad) {
          continue;
       }
 

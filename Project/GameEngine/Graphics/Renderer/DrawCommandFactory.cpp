@@ -1,7 +1,7 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Graphics/Renderer/DrawCommandFactory.h"
 #include "GameEngine/Graphics/Renderer/RenderQueue.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Graphics/Resources/Material.h"
 #include "GameEngine/Graphics/Resources/Texture.h"
 #include "GameEngine/Object/Model/Model.h"
@@ -27,7 +27,7 @@ RenderPass ChooseRenderPass(BlendMode blendMode, bool applyPostProcess) {
 } // namespace
 
 void ModelCommandFactory::Submit(
-   const ModelDrawRequest& request, const DrawSubmissionContext& context, const PSOManager& pipelines) {
+   const ModelDrawRequest& request, const DrawSubmissionContext& context, const PipelineManager& pipelines) {
    if (request.textures.empty() || std::any_of(request.textures.begin(), request.textures.end(),
                                       [](const Texture* texture) { return texture == nullptr; })) {
       Logger::Warning("[ModelCommandFactory] Model draw requires valid textures");
@@ -46,7 +46,7 @@ void ModelCommandFactory::Submit(
    handles.reserve(request.textures.size());
 
    for (const auto* texture : request.textures) {
-      handles.push_back(texture->GetTextureSrvHandleGPU());
+      handles.push_back(texture->GetTextureSrvHandleGpu());
    }
 
    request.model.UpdateMatrix(&request.camera);
@@ -79,7 +79,7 @@ void SpriteCommandFactory::Submit(const SpriteDrawRequest& request, const DrawSu
    }
 
    SpriteDrawData data{
-      &request.sprite, &request.texture, request.texture.GetTextureSrvHandleGPU(), &request.camera, blend};
+      &request.sprite, &request.texture, request.texture.GetTextureSrvHandleGpu(), &request.camera, blend};
    context.queue.Enqueue(DrawCommand(ChooseRenderPass(blend, request.applyPostProcess), std::move(data)));
 }
 
@@ -126,7 +126,7 @@ void UICommandFactory::Submit(const UIDrawRequest& request, const DrawSubmission
    }
 
    const BlendMode blend = request.blendMode.value_or(context.defaultBlendMode);
-   UISpriteDrawData data{&request.sprite, &request.texture, request.texture.GetTextureSrvHandleGPU(), blend};
+   UISpriteDrawData data{&request.sprite, &request.texture, request.texture.GetTextureSrvHandleGpu(), blend};
    context.queue.Enqueue(DrawCommand(ChooseRenderPass(blend, request.applyPostProcess), std::move(data)));
 }
 

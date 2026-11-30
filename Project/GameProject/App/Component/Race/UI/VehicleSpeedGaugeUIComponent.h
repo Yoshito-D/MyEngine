@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include <string>
 
@@ -17,7 +21,11 @@ class GravityBody;
 class VehicleGroundMover;
 
 /// @brief 車両速度を三角形ゲージと数値テキストへ反映する
-class VehicleSpeedGaugeUIComponent final : public GameEngine::IObjectComponent {
+class VehicleSpeedGaugeUIComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    static constexpr const char* kTypeName = "VehicleSpeedGaugeUIComponent"; ///< コンポーネント型名。
    /// @brief エディターに表示する日本語名と英語名。

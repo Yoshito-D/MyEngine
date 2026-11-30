@@ -3,6 +3,7 @@
 #include <limits>
 #include <stdexcept>
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
+#include "GameEngine/Graphics/Device/ResourceHelper.h"
 #include "GameEngine/Editor/ImGui/ImGuiManager.h"
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
@@ -19,22 +20,9 @@ constexpr std::chrono::microseconds kTargetFrameTime(kMicrosecondsPerSecond / kT
 constexpr std::chrono::microseconds kSleepCheckTime(kMicrosecondsPerSecond / kSleepCheckFramesPerSecond);
 constexpr std::chrono::microseconds kSpinSleepInterval(1);
 
-void CheckGraphicsResult(HRESULT result, const char* operation, ID3D12Device* device = nullptr) {
-   if (SUCCEEDED(result)) return;
-
-   std::string message = std::format("{} failed: HRESULT=0x{:08X}", operation, static_cast<UINT>(result));
-
-   if (device) {
-      const HRESULT removedReason = device->GetDeviceRemovedReason();
-
-      if (FAILED(removedReason)) {
-         message += std::format(", device removal reason=0x{:08X}", static_cast<UINT>(removedReason));
-      }
-   }
-
-   Logger::Fail(message);
 }
-}
+
+using ResourceHelper::CheckGraphicsResult;
 
 void GraphicsDevice::Initialize(
    Window* window, int32_t backBufferWidth, int32_t backBufferHeight, bool enableDebugLayer) {
@@ -67,9 +55,9 @@ void GraphicsDevice::InitializeOffscreen(ID3D12Device* device) {
    }
 
    device_ = device;
-   descriptorSizeCBVSRVUAV = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-   descriptorSizeRTV = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-   descriptorSizeDSV = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
+   cbvSrvUavDescriptorSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+   rtvDescriptorSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+   dsvDescriptorSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
    InitializeCommand();
    CreateSRVHeap();
    CreateFence();
@@ -116,7 +104,7 @@ void GraphicsDevice::PreDraw() {
 
    // シェーダー可視ヒープはコマンドリスト全体で一つだけを共有する。
    // 描画側はこのヒープを前提にGPUディスクリプタハンドルを設定する。
-   ComPtr<ID3D12DescriptorHeap> descriptorHeaps[] = {srvHeap_};
+   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeaps[] = {srvHeap_};
    commandList_->SetDescriptorHeaps(1, descriptorHeaps->GetAddressOf());
 }
 
@@ -303,9 +291,9 @@ void GraphicsDevice::InitializeDXGIDevice([[maybe_unused]] bool enableDebugLayer
    }
 #endif
 
-   descriptorSizeCBVSRVUAV = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-   descriptorSizeRTV = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-   descriptorSizeDSV = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
+   cbvSrvUavDescriptorSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+   rtvDescriptorSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+   dsvDescriptorSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
 }
 
 void GraphicsDevice::InitializeCommand() {
@@ -334,7 +322,7 @@ void GraphicsDevice::CreateSwapChain() {
    swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;    // モニタにうつしたら、中身を破棄
 
    // コマンドキュー、ウィンドウハンドル、設定を渡して生成する
-   ComPtr<IDXGISwapChain1> swapChain;
+   Microsoft::WRL::ComPtr<IDXGISwapChain1> swapChain;
    CheckGraphicsResult(dxgiFactory_->CreateSwapChainForHwnd(commandQueue_.Get(), window_->GetHwnd(), &swapChainDesc,
                           nullptr, nullptr, swapChain.GetAddressOf()),
       "IDXGIFactory::CreateSwapChainForHwnd", device_.Get());
@@ -418,10 +406,10 @@ void GraphicsDevice::CreateDepthStencilViews() {
       // 初回に確保したディスクリプタ位置へ新しい深度SRVを上書きする。
       if (depthSrvIndex_ == static_cast<UINT>(-1)) {
          depthSrvIndex_ = GetNextSrvIndex();
-         depthSrvHandleCPU_ = CD3DX12_CPU_DESCRIPTOR_HANDLE(
-            srvHeap_->GetCPUDescriptorHandleForHeapStart(), depthSrvIndex_, descriptorSizeCBVSRVUAV);
-         depthSrvHandleGPU_ = CD3DX12_GPU_DESCRIPTOR_HANDLE(
-            srvHeap_->GetGPUDescriptorHandleForHeapStart(), depthSrvIndex_, descriptorSizeCBVSRVUAV);
+         depthSrvHandleCpu_ = CD3DX12_CPU_DESCRIPTOR_HANDLE(
+            srvHeap_->GetCPUDescriptorHandleForHeapStart(), depthSrvIndex_, cbvSrvUavDescriptorSize_);
+         depthSrvHandleGpu_ = CD3DX12_GPU_DESCRIPTOR_HANDLE(
+            srvHeap_->GetGPUDescriptorHandleForHeapStart(), depthSrvIndex_, cbvSrvUavDescriptorSize_);
          IncrementSrvIndex();
       }
 
@@ -431,7 +419,7 @@ void GraphicsDevice::CreateDepthStencilViews() {
       depthSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
       depthSrvDesc.Texture2D.MipLevels = 1;
 
-      device_->CreateShaderResourceView(depthBuffer_.Get(), &depthSrvDesc, depthSrvHandleCPU_);
+      device_->CreateShaderResourceView(depthBuffer_.Get(), &depthSrvDesc, depthSrvHandleCpu_);
    }
 }
 
@@ -525,7 +513,7 @@ void GraphicsDevice::ResetCommandList() {
 
 Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> GraphicsDevice::CreateDescriptorHeap(
    ID3D12Device* device, D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible) {
-   ComPtr<ID3D12DescriptorHeap> descriptorHeap;
+   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap;
    D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc{};
    descriptorHeapDesc.Type = heapType;
    descriptorHeapDesc.NumDescriptors = numDescriptors;

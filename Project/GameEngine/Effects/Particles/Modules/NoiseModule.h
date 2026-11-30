@@ -69,7 +69,7 @@ public:
 #ifdef USE_IMGUI
 
    /// @brief ノイズの加速度振幅と周波数・位相速度を単位付きで表示・編集する。
-   void DrawInspector() override;
+   void DrawInspector();
 #endif
 
 private:

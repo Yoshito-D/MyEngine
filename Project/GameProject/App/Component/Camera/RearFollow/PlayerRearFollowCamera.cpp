@@ -324,8 +324,8 @@ void PlayerRearFollowCamera::KeepFailedLandingInFrame(GameEngine::CameraState& s
 
    if (landingFailureFramingRadius_ > 0.0f) {
       const auto* output = EngineContext::GetActiveCamera();
-      constexpr float defaultAspect = static_cast<float>(Window::kResolutionWidth) / Window::kResolutionHeight;
-      const float aspect = output ? output->GetAspectRatio() : defaultAspect;
+      constexpr float kDefaultAspect = static_cast<float>(Window::kResolutionWidth) / Window::kResolutionHeight;
+      const float aspect = output ? output->GetAspectRatio() : kDefaultAspect;
       const auto* owner = GetOwnerCamera();
       const auto* noise = owner ? owner->GetComponent<PerlinNoise>() : nullptr;
 
@@ -525,7 +525,10 @@ void PlayerRearFollowCamera::ReadParameters(const nlohmann::json& data, [[maybe_
 namespace App {
 
 void PlayerRearFollowCamera::ApplyVehicleFollowInput(const VehicleCameraFollowInput& input) {
-   input_.gravityUp = input.gravityUp;
+   // 最後に接地した惑星を姿勢の基準に保ち、着地候補の法線は着地予測で補間する。
+   input_.gravityUp = input.planetSurfaceRadius > 0.0f
+                        ? NormalizeOrFallback(input.target - input.planetCenter, input.gravityUp)
+                        : input.gravityUp;
    input_.pivotTarget = input.target;
    input_.planetCenter = input.landingPlanetCenter;
    input_.hasLandingPlanet = input.hasLandingPlanet;

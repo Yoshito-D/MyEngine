@@ -226,20 +226,6 @@ bool VirtualCamera::EnableComponent(const ICinemachineComponent* component, bool
    return false;
 }
 
-#ifdef USE_IMGUI
-void VirtualCamera::DrawComponentInspector(const ICinemachineComponent* component) {
-   for (const auto& owned : components_) {
-      if (owned.get() == component) {
-         DrawParameterAssetControls(*owned);
-         const auto parametersBefore = owned->GetSharedParameters();
-         owned->DrawInspector();
-         owned->CommitParameterEdit(parametersBefore, ImGui::IsAnyItemActive());
-         return;
-      }
-   }
-}
-#endif
-
 bool VirtualCamera::RegisterComponentFactory(const std::string& componentName, ComponentFactory factory) {
    if (componentName.empty() || !factory) {
       return false;

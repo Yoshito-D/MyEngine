@@ -8,21 +8,18 @@
 
 namespace GameEngine {
 namespace {
-GraphicsDevice* sDevice_ = nullptr;
-bool sIsInitialized_ = false;
-
 // 頂点・インデックスを頻繁にCPU生成するプリミティブ向けにUPLOADヒープを確保する。
 // Mapしたポインタはリソース寿命中保持し、各生成関数が直接データを構築する。
-void AllocateMesh(uint32_t vertexCount, uint32_t indexCount, ComPtr<ID3D12Resource>& vertexResource,
-   D3D12_VERTEX_BUFFER_VIEW& vertexView, Mesh::VertexData*& vertexData, ComPtr<ID3D12Resource>& indexResource,
+void AllocateMesh(ID3D12Device& device, uint32_t vertexCount, uint32_t indexCount, Microsoft::WRL::ComPtr<ID3D12Resource>& vertexResource,
+   D3D12_VERTEX_BUFFER_VIEW& vertexView, Mesh::VertexData*& vertexData, Microsoft::WRL::ComPtr<ID3D12Resource>& indexResource,
    D3D12_INDEX_BUFFER_VIEW& indexView, uint32_t*& indexData) {
-   vertexResource = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(Mesh::VertexData) * vertexCount);
+   vertexResource = ResourceHelper::CreateBufferResource(&device, sizeof(Mesh::VertexData) * vertexCount);
    vertexView.BufferLocation = vertexResource->GetGPUVirtualAddress();
    vertexView.SizeInBytes = sizeof(Mesh::VertexData) * vertexCount;
    vertexView.StrideInBytes = sizeof(Mesh::VertexData);
    vertexResource->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
 
-   indexResource = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(uint32_t) * indexCount);
+   indexResource = ResourceHelper::CreateBufferResource(&device, sizeof(uint32_t) * indexCount);
    indexView.BufferLocation = indexResource->GetGPUVirtualAddress();
    indexView.SizeInBytes = sizeof(uint32_t) * indexCount;
    indexView.Format = DXGI_FORMAT_R32_UINT;
@@ -66,7 +63,7 @@ void Mesh::CreateDynamic(uint32_t maxVertexCount, uint32_t maxIndexCount) {
    // 空配列から開始しても有効なD3D12バッファを持てるよう、容量は最低1要素確保する。
    maxVertexCount = std::max(maxVertexCount, 1u);
    maxIndexCount = std::max(maxIndexCount, 1u);
-   AllocateMesh(maxVertexCount, maxIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, maxVertexCount, maxIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, dynamicIndexData_);
    dynamicVertexCapacity_ = maxVertexCount;
    dynamicIndexCapacity_ = maxIndexCount;
@@ -96,17 +93,8 @@ void Mesh::UpdateDynamic(const std::vector<VertexData>& vertices, const std::vec
    indexCount_ = static_cast<UINT>(indices.size());
 }
 
-void Mesh::Initialize(GraphicsDevice* device) {
-   if (sIsInitialized_) return;
-
-   sDevice_ = device;
-   sIsInitialized_ = true;
-}
-
 void Mesh::CreateSprite(float width, float height, PlaneOrientation orientation) {
-   if (!sIsInitialized_) return;
-
-   vertexResource_ = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(VertexData) * 4);
+   vertexResource_ = ResourceHelper::CreateBufferResource(&device_, sizeof(VertexData) * 4);
    vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
    vertexBufferView_.SizeInBytes = sizeof(VertexData) * 4;
    vertexBufferView_.StrideInBytes = sizeof(VertexData);
@@ -148,7 +136,7 @@ void Mesh::CreateSprite(float width, float height, PlaneOrientation orientation)
       vertexData_[3].normal = n;
    }
 
-   indexResource_ = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(uint32_t) * 6);
+   indexResource_ = ResourceHelper::CreateBufferResource(&device_, sizeof(uint32_t) * 6);
 
    indexBufferView_.BufferLocation = indexResource_->GetGPUVirtualAddress();
 
@@ -169,9 +157,7 @@ void Mesh::CreateSprite(float width, float height, PlaneOrientation orientation)
 }
 
 void Mesh::CreateParticleQuad(float width, float height, PlaneOrientation orientation, float originY) {
-   if (!sIsInitialized_) return;
-
-   vertexResource_ = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(VertexData) * 4);
+   vertexResource_ = ResourceHelper::CreateBufferResource(&device_, sizeof(VertexData) * 4);
    vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
    vertexBufferView_.SizeInBytes = sizeof(VertexData) * 4;
    vertexBufferView_.StrideInBytes = sizeof(VertexData);
@@ -217,7 +203,7 @@ void Mesh::CreateParticleQuad(float width, float height, PlaneOrientation orient
       vertexData_[3].normal = n;
    }
 
-   indexResource_ = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(uint32_t) * 6);
+   indexResource_ = ResourceHelper::CreateBufferResource(&device_, sizeof(uint32_t) * 6);
    indexBufferView_.BufferLocation = indexResource_->GetGPUVirtualAddress();
    indexBufferView_.SizeInBytes = sizeof(uint32_t) * 6;
    indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
@@ -235,8 +221,6 @@ void Mesh::CreateParticleQuad(float width, float height, PlaneOrientation orient
 }
 
 void Mesh::CreateSkybox() {
-   if (!sIsInitialized_) return;
-
    // カメラが立方体内部から見るため、巻き順と法線を通常のBoxとは逆向きにする。
    // 角を共有すると面ごとのUVと法線を保持できないため、各面4頂点に分離する。
    static constexpr FaceVertex kFaces[6][4] = {
@@ -281,7 +265,7 @@ void Mesh::CreateSkybox() {
    constexpr uint32_t kIndexCount = 36;
 
    uint32_t* indexData = nullptr;
-   AllocateMesh(kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, indexData);
 
    for (uint32_t face = 0; face < 6; ++face) {
@@ -307,14 +291,12 @@ void Mesh::CreateSkybox() {
 }
 
 void Mesh::CreateRing(float innerRadius, float outerRadius, uint32_t segmentCount, PlaneOrientation orientation) {
-   if (!sIsInitialized_) return;
-
    const uint32_t kVertexCount = segmentCount * 2;
    const uint32_t kIndexCount = segmentCount * 6;
    const float kStep = MathConstants::kTwoPi / static_cast<float>(segmentCount);
 
    uint32_t* indexData = nullptr;
-   AllocateMesh(kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, indexData);
 
    Vector3 n = PlaneNormal(orientation);
@@ -360,15 +342,13 @@ void Mesh::CreateRing(float innerRadius, float outerRadius, uint32_t segmentCoun
 
 void Mesh::CreatePlane(
    float width, float depth, uint32_t widthSegments, uint32_t depthSegments, PlaneOrientation orientation) {
-   if (!sIsInitialized_) return;
-
    const uint32_t kCols = widthSegments + 1;
    const uint32_t kRows = depthSegments + 1;
    const uint32_t kVertexCount = kCols * kRows;
    const uint32_t kIndexCount = widthSegments * depthSegments * 6;
 
    uint32_t* indexData = nullptr;
-   AllocateMesh(kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, indexData);
 
    Vector3 n = PlaneNormal(orientation);
@@ -407,14 +387,12 @@ void Mesh::CreatePlane(
 }
 
 void Mesh::CreateCircle(float radius, uint32_t segmentCount, PlaneOrientation orientation) {
-   if (!sIsInitialized_) return;
-
    const uint32_t kVertexCount = segmentCount + 1; // 中心 + 外周
    const uint32_t kIndexCount = segmentCount * 3;
    const float kStep = MathConstants::kTwoPi / static_cast<float>(segmentCount);
 
    uint32_t* indexData = nullptr;
-   AllocateMesh(kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, indexData);
 
    Vector3 n = PlaneNormal(orientation);
@@ -442,8 +420,6 @@ void Mesh::CreateCircle(float radius, uint32_t segmentCount, PlaneOrientation or
 }
 
 void Mesh::CreateBox(float width, float height, float depth, float originY) {
-   if (!sIsInitialized_) return;
-
    // 面間で頂点を共有せず、各面に一定法線を持たせて角をハードエッジとして描画する。
    // 同じ分離により、各面へ独立した0..1 UVも割り当てられる。
    const float hw = width * 0.5f;
@@ -481,7 +457,7 @@ void Mesh::CreateBox(float width, float height, float depth, float originY) {
    constexpr uint32_t kIndexCount = 36;
 
    uint32_t* indexData = nullptr;
-   AllocateMesh(kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, indexData);
 
    for (uint32_t face = 0; face < 6; ++face) {
@@ -507,14 +483,12 @@ void Mesh::CreateBox(float width, float height, float depth, float originY) {
 }
 
 void Mesh::CreateSphere(float radius, uint32_t stackCount, uint32_t sliceCount, float originY) {
-   if (!sIsInitialized_) return;
-
    const uint32_t kVertexCount = (stackCount + 1) * (sliceCount + 1);
    const uint32_t kIndexCount = stackCount * sliceCount * 6;
    const float yOffset = VerticalOriginOffset(radius * 2.0f, originY);
 
    uint32_t* indexData = nullptr;
-   AllocateMesh(kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, indexData);
 
    // 経度方向は始点と終点を重複させ、位置が同じでもU=0とU=1を分けて
@@ -557,14 +531,12 @@ void Mesh::CreateSphere(float radius, uint32_t stackCount, uint32_t sliceCount, 
 
 void Mesh::CreateTorus(
    float majorRadius, float minorRadius, uint32_t majorSegments, uint32_t minorSegments, float originY) {
-   if (!sIsInitialized_) return;
-
    const uint32_t kVertexCount = (majorSegments + 1) * (minorSegments + 1);
    const uint32_t kIndexCount = majorSegments * minorSegments * 6;
    const float yOffset = VerticalOriginOffset(minorRadius * 2.0f, originY);
 
    uint32_t* indexData = nullptr;
-   AllocateMesh(kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, indexData);
 
    // 大円中心から小円表面への差分を法線に使う。Yの原点オフセットは位置だけへ加え、
@@ -612,8 +584,6 @@ void Mesh::CreateTorus(
 }
 
 void Mesh::CreateCylinder(float topRadius, float bottomRadius, float height, uint32_t segmentCount, float originY) {
-   if (!sIsInitialized_) return;
-
    // 側面頂点: (segmentCount+1) × 2 + 中心頂点 2 個 + 上下外周各 segmentCount 個
    // 構造: [側面頂点] [上蓋中心] [上蓋外周] [下蓋中心] [下蓋外周]
    const uint32_t kSideVerts = (segmentCount + 1) * 2;
@@ -632,7 +602,7 @@ void Mesh::CreateCylinder(float topRadius, float bottomRadius, float height, uin
    const float kStep = MathConstants::kTwoPi / static_cast<float>(segmentCount);
 
    uint32_t* indexData = nullptr;
-   AllocateMesh(kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, indexData);
 
    // 側面はU=0とU=1の頂点を重複させ、周回境界でUVが逆方向に補間されるのを防ぐ。
@@ -702,8 +672,6 @@ void Mesh::CreateCylinder(float topRadius, float bottomRadius, float height, uin
 
 void Mesh::CreateCylinderWithoutCaps(
    float topRadius, float bottomRadius, float height, uint32_t segmentCount, float originY) {
-   if (!sIsInitialized_) return;
-
    const uint32_t kVertexCount = (segmentCount + 1) * 2;
    const uint32_t kIndexCount = segmentCount * 6;
    const float hh = height * 0.5f;
@@ -714,7 +682,7 @@ void Mesh::CreateCylinderWithoutCaps(
    const float kStep = MathConstants::kTwoPi / static_cast<float>(segmentCount);
 
    uint32_t* indexData = nullptr;
-   AllocateMesh(kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, indexData);
 
    // 蓋付き円柱と同じ側面規則を使い、モデル切替時もUVと照明結果を一致させる。
@@ -745,8 +713,6 @@ void Mesh::CreateCylinderWithoutCaps(
 }
 
 void Mesh::CreateCone(float radius, float height, uint32_t segmentCount, float originY) {
-   if (!sIsInitialized_) return;
-
    // 側面: 頂点 1 + 底面外周 segmentCount
    // 底蓋: 中心 1 + 外周 segmentCount
    const uint32_t kSideVerts = 1 + segmentCount;
@@ -760,7 +726,7 @@ void Mesh::CreateCone(float radius, float height, uint32_t segmentCount, float o
    const float ny = radius / slopeLen; // 側面法線の Y 成分
 
    uint32_t* indexData = nullptr;
-   AllocateMesh(kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
+   AllocateMesh(device_, kVertexCount, kIndexCount, vertexResource_, vertexBufferView_, vertexData_, indexResource_,
       indexBufferView_, indexData);
 
    // 側面法線は斜辺長で正規化する。頂点は共有するため先端法線は上向きとし、
@@ -808,10 +774,8 @@ void Mesh::CreateCone(float radius, float height, uint32_t segmentCount, float o
 }
 
 void Mesh::CreateTriangle(const Vector3& v0, const Vector3& v1, const Vector3& v2, PlaneOrientation orientation) {
-   if (!sIsInitialized_) return;
-
    uint32_t* indexData = nullptr;
-   AllocateMesh(3, 3, vertexResource_, vertexBufferView_, vertexData_, indexResource_, indexBufferView_, indexData);
+   AllocateMesh(device_, 3, 3, vertexResource_, vertexBufferView_, vertexData_, indexResource_, indexBufferView_, indexData);
 
    Vector3 p0 = TransformPlanePoint(v0.x, v0.y, orientation);
    Vector3 p1 = TransformPlanePoint(v1.x, v1.y, orientation);

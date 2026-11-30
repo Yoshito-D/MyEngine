@@ -2,7 +2,6 @@
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameProject/App/Component/Gravity/PlanetSwitcher.h"
-#include "GameProject/App/Component/Character/CharacterLanding.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Math/Functions/QuaternionOperations.h"
@@ -82,12 +81,12 @@ void PlanetSwitcher::Update(float) {
 
 std::int32_t PlanetSwitcher::SelectBestPlanetIndex(
    const GameEngine::Vector3& pos, const GameEngine::Quaternion& obbRot) const {
-   const auto* landing = HasOwner() ? GetOwner().GetComponent<CharacterLanding>() : nullptr;
-   if (!landing || !landing->IsEnabled()) {
+   const auto* landingShape = HasOwner() ? GetOwner().GetComponentDerived<IPlanetLandingShape>() : nullptr;
+   const auto halfExtents = landingShape ? landingShape->GetLandingHalfExtents() : std::nullopt;
+
+   if (!halfExtents) {
       return -1;
    }
-
-   const auto halfExtents = landing->DescribeSettings().obbHalfExtents;
 
    // 空中では着地済み惑星ではなく、現在実際に接続中の重力先を基準にする。
    const std::int32_t referenceIndex = selectedGravityIndex_ >= 0 ? selectedGravityIndex_ : currentIndex_;
@@ -112,7 +111,7 @@ std::int32_t PlanetSwitcher::SelectBestPlanetIndex(
          continue;
       }
 
-      const float distance = DistancePlanetSurfaceToOBB(center, radius, pos, obbRot, halfExtents);
+      const float distance = DistancePlanetSurfaceToOBB(center, radius, pos, obbRot, *halfExtents);
 
       if (distance < bestDistance) {
          bestDistance = distance;
@@ -302,15 +301,15 @@ void PlanetSwitcher::ReadParameters(const nlohmann::json& data, [[maybe_unused]]
 
 #ifdef USE_IMGUI
 void PlanetSwitcher::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    ImGui::Separator();
-   ImGui::Text("%s: %d", Tr("惑星数", "Planets"), GetPlanetCount());
-   ImGui::Text("%s: %d", Tr("現在の惑星インデックス", "Current Planet Index"), currentIndex_);
-   ImGui::DragFloat(Tr("切り替えヒステリシス", "Switch Hysteresis"), &switchHysteresis, 0.05f, 0.0f, 20.0f);
+   ImGui::Text("%s: %d", tr("惑星数", "Planets"), GetPlanetCount());
+   ImGui::Text("%s: %d", tr("現在の惑星インデックス", "Current Planet Index"), currentIndex_);
+   ImGui::DragFloat(tr("切り替えヒステリシス", "Switch Hysteresis"), &switchHysteresis, 0.05f, 0.0f, 20.0f);
 
    for (size_t i = 0; i < planetIds_.size(); ++i) {
       ImGui::PushID(static_cast<std::int32_t>(i));
@@ -355,7 +354,7 @@ void PlanetSwitcher::DrawInspector() {
 
    GameEngine::EditorUI::ObjectReference("Add Planet", newPlanetId_, "SphericalGravityAttractor");
 
-   if (ImGui::Button(Tr("追加", "Add")) && !newPlanetId_.empty()) {
+   if (ImGui::Button(tr("追加", "Add")) && !newPlanetId_.empty()) {
       AddPlanet(newPlanetId_);
       newPlanetId_.clear();
    }

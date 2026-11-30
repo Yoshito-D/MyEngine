@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/UI/Text/TextTypes.h"
 #include <cstddef>
@@ -11,7 +15,11 @@ namespace GameEngine {
 class FontManager;
 
 /// @brief UTF-8文字列とUI表示設定を保持するコンポーネント
-class UITextComponent final : public IObjectComponent {
+class UITextComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "UITextComponent";

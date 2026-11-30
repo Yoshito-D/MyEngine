@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include <string>
 
@@ -8,7 +12,11 @@ namespace App {
 class RaceManagerComponent;
 
 /// @brief RaceManagerの状態と時間をUITextへ表示する
-class RaceTimeTextComponent final : public GameEngine::IObjectComponent {
+class RaceTimeTextComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    static constexpr const char* kTypeName = "RaceTimeTextComponent"; ///< コンポーネント型名。
    /// @brief エディターに表示する日本語名と英語名。

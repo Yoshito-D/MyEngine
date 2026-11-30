@@ -20,8 +20,11 @@ public:
    /// @param color マテリアルの色。デフォルトは0xffffffff（白、不透明）
    /// @param enableLighting ライティングを有効にするかどうか。デフォルトはtrue（有効）
    /// @param uvTransform UV座標に適用する変換行列。デフォルトは単位行列
-   void* CreateMaterial(const std::string& name, uint32_t color = 0xffffffff,
+   Material* CreateMaterial(const std::string& name, uint32_t color = 0xffffffff,
       int32_t lightingMode = Material::LightingMode::HALFLAMBERT, const Matrix4x4& uvTransform = MakeIdentity4x4());
+
+   /// @brief 共有アセットと同じデバイスを使う、未初期化の個体用マテリアルを生成する。
+   std::unique_ptr<Material> CreateInstance() const;
 
    /// @brief マテリアルを取得
    /// @param name 取得するマテリアルの名前

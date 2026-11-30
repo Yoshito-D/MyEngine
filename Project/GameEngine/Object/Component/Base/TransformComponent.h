@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Graphics/Resources/TransformationMatrix.h"
 #include "GameEngine/Math/MathUtils.h"
@@ -11,7 +15,11 @@
 namespace GameEngine {
 
 /// @brief Objectのローカル変換・親行列・GPU変換バッファを管理する
-class TransformComponent final : public IObjectComponent {
+class TransformComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "TransformComponent";

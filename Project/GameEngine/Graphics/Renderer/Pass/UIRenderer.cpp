@@ -2,17 +2,17 @@
 #include "GameEngine/Graphics/Renderer/Pass/UIRenderer.h"
 #include "GameEngine/Graphics/Renderer/Pass/SpriteRenderer.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Scene/Camera/Camera.h"
 #include "GameEngine/Object/Sprite/Sprite.h"
 #include "GameEngine/Graphics/Resources/Texture.h"
 
 namespace GameEngine {
 
-void UIRenderer::Initialize(GraphicsDevice* device, const PSOManager* psoManager, Camera* uiCamera,
+void UIRenderer::Initialize(GraphicsDevice* device, const PipelineManager* pipelineManager, Camera* uiCamera,
    SpriteRenderer* spriteRenderer, LightManager* lightManager) {
    device_ = device;
-   psoManager_ = psoManager;
+   pipelineManager_ = pipelineManager;
    uiCamera_ = uiCamera;
    spriteRenderer_ = spriteRenderer;
    lightManager_ = lightManager;

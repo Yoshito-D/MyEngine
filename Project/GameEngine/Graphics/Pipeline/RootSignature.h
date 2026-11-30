@@ -7,8 +7,6 @@
 #include <vector>
 #include <deque>
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 
 /// @brief ルートシグネチャクラス
@@ -58,8 +56,8 @@ public:
    void SetFlags(D3D12_ROOT_SIGNATURE_FLAGS flags);
 
 private:
-   ComPtr<ID3DBlob> rootSignatureBlob_ = nullptr;          ///< シリアライズ済みルートシグネチャのバイト列。
-   ComPtr<ID3D12RootSignature> rootSignature_ = nullptr;   ///< リソースのバインド配置を定めるルートシグネチャ。
+   Microsoft::WRL::ComPtr<ID3DBlob> rootSignatureBlob_ = nullptr;          ///< シリアライズ済みルートシグネチャのバイト列。
+   Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_ = nullptr;   ///< リソースのバインド配置を定めるルートシグネチャ。
    std::vector<D3D12_ROOT_PARAMETER> rootParameters_;      ///< D3D12へ渡すルートパラメーター配列。
    std::vector<D3D12_STATIC_SAMPLER_DESC> staticSamplers_; ///< ルートシグネチャ内に固定するサンプラー配列。
    /// @brief ルートシグネチャ生成時のアクセス許可フラグ。

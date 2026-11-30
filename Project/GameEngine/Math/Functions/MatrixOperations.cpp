@@ -128,24 +128,23 @@ Matrix4x4 MakeRotationMatrixFromTo(const Vector3& from, const Vector3& to) {
    Vector3 t = to.Normalize();
 
    float cosTheta = f.Dot(t);
-   const float EPSILON = 1e-6f;
+   const float kAlignmentEpsilon = 1e-6f;
 
    // 外積が退化する平行・反平行だけを先に分離し、通常経路の回転軸を有効に保つ。
    // 同じ方向
-   if (cosTheta > 1.0f - EPSILON) {
+   if (cosTheta > 1.0f - kAlignmentEpsilon) {
       return MakeIdentity4x4();
    }
 
    // 反対方向（180度回転）
-   if (cosTheta < -1.0f + EPSILON) {
+   if (cosTheta < -1.0f + kAlignmentEpsilon) {
       // from と直交する適当な軸を回転軸にする（ここではX軸基準）
       Vector3 orthogonal = from.Cross(Vector3(1.0f, 0.0f, 0.0f));
 
-      if (orthogonal.LengthSquared() < EPSILON) {
+      if (orthogonal.LengthSquared() < kAlignmentEpsilon) {
          orthogonal = from.Cross(Vector3(0.0f, 1.0f, 0.0f)); // フォールバック
       }
 
-      orthogonal.Normalize();
       return MakeRotationAxis(orthogonal, DirectX::XM_PI); // πラジアン = 180度
    }
 

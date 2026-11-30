@@ -3,7 +3,7 @@
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Utility/Logger.h"
-#include "GameProject/App/Component/Vehicle/VehicleController.h"
+#include "GameProject/App/Component/Gravity/MotionStop.h"
 #include "GameEngine/Math/Functions/MathConstants.h"
 #include "GameEngine/Math/Functions/QuaternionOperations.h"
 #include <algorithm>
@@ -19,12 +19,9 @@ namespace App {
 
 void GravityBody::Update(float deltaTime) {
    // オーナー不在時は更新不可
-   if (!HasOwner()) return;
+   if (!HasOwner() || IsMotionStopped(GetOwner())) return;
 
-   const auto* controller = GetOwner().GetComponent<VehicleController>();
-   if (!controller || !controller->IsMotionStopped()) {
-      UpdatePhysics(deltaTime);
-   }
+   UpdatePhysics(deltaTime);
 }
 
 void GravityBody::SetTargetUpVector(const Vector3& targetUp) {
@@ -104,18 +101,18 @@ void GravityBody::UpdatePhysics(float deltaTime) {
 
 #ifdef USE_IMGUI
 void GravityBody::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    ImGui::Separator();
-   ImGui::Checkbox(Tr("重力を使用", "Use Gravity"), &useGravity);
-   ImGui::DragFloat(Tr("重力強度 (m/s²)", "Gravity Strength (m/s²)"), &gravityStrength, 0.1f, 0.0f, 50.0f);
+   ImGui::Checkbox(tr("重力を使用", "Use Gravity"), &useGravity);
+   ImGui::DragFloat(tr("重力強度 (m/s²)", "Gravity Strength (m/s²)"), &gravityStrength, 0.1f, 0.0f, 50.0f);
    ImGui::Spacing();
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", Tr("現在の上方向", "Current Up"), targetUpVector_.x, targetUpVector_.y,
+   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("現在の上方向", "Current Up"), targetUpVector_.x, targetUpVector_.y,
       targetUpVector_.z);
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", Tr("速度", "Velocity"), velocity_.x, velocity_.y, velocity_.z);
+   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("速度", "Velocity"), velocity_.x, velocity_.y, velocity_.z);
 }
 #endif
 

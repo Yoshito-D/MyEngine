@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
@@ -9,7 +13,11 @@
 namespace GameEngine {
 
 /// @brief UITextComponentの不透明度を時間補間するコンポーネント
-class UIFadeComponent final : public IObjectComponent {
+class UIFadeComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief ポーズ中もUI実時間で演出を進める。
    GameEngine::ObjectUpdateDomain GetUpdateDomain() const override { return GameEngine::ObjectUpdateDomain::UI; }

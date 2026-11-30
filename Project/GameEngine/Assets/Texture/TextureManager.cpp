@@ -157,8 +157,17 @@ void TextureManager::ReleaseIntermediateResources() {
 }
 
 void TextureManager::Clear() {
+   if (device_ && !textures_.empty()) {
+      // 切替前に記録したアップロードも完了させてから、画像とSRVをまとめて解放する。
+      if (!intermediateResource_.empty()) {
+         device_->ExecuteCommandListAndWait();
+      } else {
+         device_->WaitForIdle();
+      }
+   }
+
+   intermediateResource_.clear();
    textures_.clear();
    failedTextureNames_.clear();
-   intermediateResource_.clear();
 }
 }

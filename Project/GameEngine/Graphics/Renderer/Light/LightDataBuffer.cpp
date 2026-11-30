@@ -4,22 +4,9 @@
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
 namespace GameEngine {
-namespace {
-GraphicsDevice* sDevice_ = nullptr;
-bool sIsInitialized_ = false;
-}
-
-void LightDataBuffer::Initialize(GraphicsDevice* device) {
-   if (sIsInitialized_) return;
-
-   sDevice_ = device;
-   sIsInitialized_ = true;
-}
-
 void LightDataBuffer::Create(
-   uint32_t maxDirectionalLights, uint32_t maxPointLights, uint32_t maxSpotLights, uint32_t maxAreaLights) {
-   if (!sIsInitialized_) return;
-
+   GraphicsDevice& device,    uint32_t maxDirectionalLights, uint32_t maxPointLights, uint32_t maxSpotLights, uint32_t maxAreaLights) {
+   device_ = &device;
    maxDirectionalLights_ = maxDirectionalLights;
    maxPointLights_ = maxPointLights;
    maxSpotLights_ = maxSpotLights;
@@ -27,13 +14,13 @@ void LightDataBuffer::Create(
 
    // 型ごとにStructureByteStrideが異なるため別SRVへ分け、シェーダー側のStructuredBuffer型と一致させる。
    CreateStructuredBuffer(
-      directionalLightBuffer_, directionalLightSRVHandle_, sizeof(DirectionalLightData), maxDirectionalLights_);
-   CreateStructuredBuffer(pointLightBuffer_, pointLightSRVHandle_, sizeof(PointLightData), maxPointLights_);
-   CreateStructuredBuffer(spotLightBuffer_, spotLightSRVHandle_, sizeof(SpotLightData), maxSpotLights_);
-   CreateStructuredBuffer(areaLightBuffer_, areaLightSRVHandle_, sizeof(AreaLightData), maxAreaLights_);
+      directionalLightBuffer_, directionalLightSrvHandle_, sizeof(DirectionalLightData), maxDirectionalLights_);
+   CreateStructuredBuffer(pointLightBuffer_, pointLightSrvHandle_, sizeof(PointLightData), maxPointLights_);
+   CreateStructuredBuffer(spotLightBuffer_, spotLightSrvHandle_, sizeof(SpotLightData), maxSpotLights_);
+   CreateStructuredBuffer(areaLightBuffer_, areaLightSrvHandle_, sizeof(AreaLightData), maxAreaLights_);
 
    // ライトカウント用の定数バッファを作成
-   lightCountResource_ = ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(LightCountData));
+   lightCountResource_ = ResourceHelper::CreateBufferResource(device_->GetDevice(), sizeof(LightCountData));
    lightCountResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightCountData_));
 
    // フレームごとのライト変更をコピーコマンドなしで反映するため、UPLOADバッファを永続Mapする。
@@ -106,7 +93,7 @@ void LightDataBuffer::UpdateLightCount() {
    lightCountData_->areaLightCount = currentAreaLightCount_;
 }
 
-void LightDataBuffer::CreateStructuredBuffer(ComPtr<ID3D12Resource>& buffer, D3D12_GPU_DESCRIPTOR_HANDLE& srvHandle,
+void LightDataBuffer::CreateStructuredBuffer(Microsoft::WRL::ComPtr<ID3D12Resource>& buffer, D3D12_GPU_DESCRIPTOR_HANDLE& srvHandle,
    uint32_t elementSize, uint32_t elementCount) {
    // D3D12では幅0のバッファを作れないため実体は最低1要素確保する。
    // SRVのNumElementsは論理上限を保持し、有効件数は別のLightCountDataで制御する。
@@ -129,7 +116,7 @@ void LightDataBuffer::CreateStructuredBuffer(ComPtr<ID3D12Resource>& buffer, D3D
    resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
 
    // バッファ作成
-   HRESULT hr = sDevice_->GetDevice()->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc,
+   HRESULT hr = device_->GetDevice()->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc,
       D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(buffer.GetAddressOf()));
    assert(SUCCEEDED(hr));
 
@@ -144,18 +131,18 @@ void LightDataBuffer::CreateStructuredBuffer(ComPtr<ID3D12Resource>& buffer, D3D
    srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
 
    // CPUハンドルへSRVを書き込み、同じインデックスのGPUハンドルを描画側へ公開する。
-   UINT srvIndex = sDevice_->GetNextSrvIndex();
-   D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = sDevice_->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart();
-   cpuHandle.ptr += srvIndex * sDevice_->GetDescriptorSizeCBVSRVUAV();
+   UINT srvIndex = device_->GetNextSrvIndex();
+   D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = device_->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart();
+   cpuHandle.ptr += srvIndex * device_->GetCbvSrvUavDescriptorSize();
 
-   sDevice_->GetDevice()->CreateShaderResourceView(buffer.Get(), &srvDesc, cpuHandle);
+   device_->GetDevice()->CreateShaderResourceView(buffer.Get(), &srvDesc, cpuHandle);
 
    // インデックスをインクリメント
-   sDevice_->IncrementSrvIndex();
+   device_->IncrementSrvIndex();
 
    // GPUハンドルを取得
-   srvHandle = sDevice_->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart();
-   srvHandle.ptr += srvIndex * sDevice_->GetDescriptorSizeCBVSRVUAV();
+   srvHandle = device_->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart();
+   srvHandle.ptr += srvIndex * device_->GetCbvSrvUavDescriptorSize();
 }
 
 }

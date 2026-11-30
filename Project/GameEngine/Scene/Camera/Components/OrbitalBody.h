@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Scene/Camera/Core/ICinemachineComponent.h"
 #include "GameEngine/Math/Functions/MathConstants.h"
 #include <algorithm>
@@ -8,7 +12,11 @@ namespace GameEngine {
 
 /// @brief ターゲットの周りを周回するBodyコンポーネント
 /// DebugCameraの動作を再現
-class OrbitalBody : public ICinemachineComponent {
+class OrbitalBody : public ICinemachineComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 既定の旋回角度と距離で生成する
    OrbitalBody() = default;

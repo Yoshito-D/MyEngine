@@ -64,8 +64,8 @@ bool IsValidObjectState(const nlohmann::json& data) {
 }
 } // namespace
 
-SceneWorld::SceneWorld(CinemachineBrain* cameraBrain)
-   : cameraBrain_(cameraBrain), uiSystem_(std::make_unique<UISystem>(*this)), objectStore_(*this),
+SceneWorld::SceneWorld(AssetManager& assets, GraphicsDevice& device, const PipelineManager& pipelines)
+   : assets_(assets), device_(device), pipelines_(pipelines), uiSystem_(std::make_unique<UISystem>(*this)), objectStore_(*this),
      particleSubEmitterRuntime_(std::make_unique<ParticleSubEmitterRuntime>(*this)) {
 }
 
@@ -221,16 +221,12 @@ bool SceneWorld::LoadFromJson(const nlohmann::json& sceneData) {
    } catch (const std::exception& error) {
       Logger::Error("SceneWorld load failed: " + std::string(error.what()));
    }
-   // 復旧元はManagerが所有する。ここでは失敗した構築物だけを解除する。
+   // 構築に失敗した候補の資源だけを解放する。
    Clear();
    return false;
 }
 
 bool SceneWorld::ApplySnapshot(const nlohmann::json& sceneData) {
-   if (!EngineContext::ApplyPostProcessSceneState(sceneData.value("renderSettings", nlohmann::json::object()))) {
-      return false;
-   }
-
    // JSONから除かれたIDも含め、全Entityを同じStoreから置き換える。
    Clear();
 
@@ -274,9 +270,14 @@ bool SceneWorld::ApplySnapshot(const nlohmann::json& sceneData) {
 
    uiSystem_->SetHierarchyOrder(sceneData.value("hierarchyOrder", std::vector<std::string>{}));
    RestoreCameras(sceneData);
+   ResolveReferences(objectStore_.GetObjects(), false);
+   return true;
+}
+
+void SceneWorld::Activate() {
+   active_ = true;
    ResolveReferences(objectStore_.GetObjects());
    uiSystem_->InitializeScreens();
-   return true;
 }
 
 void SceneWorld::SynchronizeParameters() {
@@ -291,8 +292,8 @@ void SceneWorld::SynchronizeParameters() {
 }
 
 void SceneWorld::Clear() {
+   active_ = false;
    uiSystem_->ResetForScene();
-   EngineContext::SetCameraTransition(0.0f, 0.0f);
    particleSubEmitterRuntime_->Clear();
    if (auto* brain = GetCameraBrain()) {
       for (const auto& camera : virtualCameras_) {

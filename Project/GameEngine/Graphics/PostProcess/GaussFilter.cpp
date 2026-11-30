@@ -14,10 +14,10 @@ void GaussFilter::Initialize(GraphicsDevice* device, OffscreenRenderTarget* rend
    UpdateConstantBuffer();
 }
 
-void GaussFilter::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+void GaussFilter::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
-   DrawFullscreen(inputSRV, constantBuffer_.Get());
+   DrawFullscreen(inputSrv, constantBuffer_.Get());
 }
 
 void GaussFilter::CreateConstantBuffer() {

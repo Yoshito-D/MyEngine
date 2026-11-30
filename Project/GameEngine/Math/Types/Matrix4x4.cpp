@@ -1,5 +1,6 @@
 #include "GameEngine/pch.h"
 #include <cstdint>
+#include <cmath>
 #include "GameEngine/Math/Types/Matrix4x4.h"
 
 namespace GameEngine {

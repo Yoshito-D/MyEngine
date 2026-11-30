@@ -23,8 +23,8 @@ public:
    void Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarget) override;
 
    /// @brief 入力カラーへ輝度ベースの方向性フィルターを適用する。
-   /// @param inputSRV 入力カラーのSRV
-   void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) override;
+   /// @param inputSrv 入力カラーのSRV
+   void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
 #ifdef USE_IMGUI
 

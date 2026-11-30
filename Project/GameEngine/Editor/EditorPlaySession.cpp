@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Editor/EditorPlaySession.h"
 
 #ifdef USE_IMGUI
@@ -22,46 +23,16 @@ EditorPlaySession::EditorPlaySession(SceneManager& scenes, Audio& audio, std::fi
          session_.Detach();
          playMode_.StopForSceneInitialization();
       },
-      [this](Scene& scene, const SceneSnapshot& snapshot) { session_.Attach(scene, snapshot.data, false); },
-      [this](const Scene& scene) { return CaptureRecovery(scene); });
+      [this](Scene& scene, const SceneSnapshot& snapshot) { session_.Attach(scene, snapshot.data, false); });
    EngineContext::SetPlayModeController(&playMode_);
    EngineContext::SetEditorSceneSession(&session_);
 }
 
 EditorPlaySession::~EditorPlaySession() {
-   scenes_.SetLifecycleCallbacks({}, {}, {});
+   scenes_.SetLifecycleCallbacks({}, {});
    session_.Detach();
    EngineContext::SetEditorSceneSession(nullptr);
    EngineContext::SetPlayModeController(nullptr);
-}
-
-SceneRecovery EditorPlaySession::CaptureRecovery(const Scene& scene) {
-   auto* context = session_.GetContext();
-   const bool fromPlay = playMode_.HasRecoverySnapshot();
-   const bool wasDirty = fromPlay ? playMode_.GetPlayStartWasDirty() : context && context->IsDirty();
-   auto snapshot = fromPlay ? playMode_.GetRecoverySnapshot()
-                            : SceneSnapshot{scene.GetDefinition(),
-                                 context ? context->SerializeToJson() : scene.GetSceneWorld().SerializeToJson()};
-
-   return {std::move(snapshot), [this, fromPlay, wasDirty](Scene& restored, const SceneSnapshot& recovery) {
-              RestoreEditorState(restored, recovery, fromPlay, wasDirty);
-           }};
-}
-
-void EditorPlaySession::RestoreEditorState(Scene& scene, const SceneSnapshot& snapshot, bool fromPlay, bool wasDirty) {
-   if (fromPlay) {
-      session_.SetRestoreEditingStateOnAttach(true);
-   }
-
-   session_.Attach(scene, snapshot.data, !fromPlay);
-   playMode_.StopAfterLoadFailure();
-   if (auto* context = session_.GetContext()) {
-      if (wasDirty) {
-         context->MarkDirty();
-      } else {
-         context->ClearDirty();
-      }
-   }
 }
 
 std::string EditorPlaySession::ResolveInitialScene() {

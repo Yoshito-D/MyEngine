@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cstdint>
 #include <cmath>
 #include <algorithm>
@@ -8,6 +12,7 @@
 #include "GameEngine/Math/Types/Vector3.h"
 #include "GameEngine/Math/Types/Quaternion.h"
 #include "GameProject/App/Component/Gravity/GravityAttractor.h"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -17,8 +22,22 @@ class Model;
 
 namespace App {
 
+/// @brief 惑星の候補選択に使う着地判定の形状を公開する。
+class IPlanetLandingShape {
+public:
+   /// @brief 派生型を基底型経由で安全に破棄できるようにする。
+   virtual ~IPlanetLandingShape() = default;
+
+   /// @brief 着地判定が有効なら、車体のOBBの各軸の半サイズ（m）を返す。
+   virtual std::optional<GameEngine::Vector3> GetLandingHalfExtents() const = 0;
+};
+
 /// @brief プレイヤー位置に応じて有効惑星と着地候補を選択する
-class PlanetSwitcher final : public GameEngine::IObjectComponent {
+class PlanetSwitcher final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 依存する状態の更新後に処理するためのフェーズを返す。
    GameEngine::ObjectUpdatePhase GetUpdatePhase() const override {

@@ -2,11 +2,12 @@
 #include "GameEngine/Scene/Scene.h"
 #include "GameEngine/Assets/AssetManager.h"
 #include "GameEngine/Assets/Texture/SceneTexturePreloader.h"
-#include "GameEngine/Scene/Camera/CameraManager.h"
+#include "GameEngine/Scene/Camera/Core/CinemachineBrain.h"
 #include "GameEngine/Scene/Camera/Camera.h"
 
 namespace GameEngine {
-Scene::Scene(SceneDefinition definition, CameraManager& cameras) : cameras_(cameras), definition_(std::move(definition)) {
+Scene::Scene(SceneDefinition definition, AssetManager& assets, GraphicsDevice& device, const PipelineManager& pipelines)
+   : definition_(std::move(definition)), world_(assets, device, pipelines) {
 }
 
 Scene::~Scene() {
@@ -29,18 +30,23 @@ bool Scene::PrepareAssets(const nlohmann::json& data, AssetManager& assets) {
 
 bool Scene::Initialize(const nlohmann::json& data) {
    auto camera = std::make_unique<Camera>();
-   camera->Initialize();
+   camera->Initialize(world_.GetGraphicsDevice());
    camera->SetFarClip(10000.0f);
-   world_.SetCameraBrain(cameras_.CreateUnit(std::move(camera)));
+   brain_ = std::make_unique<CinemachineBrain>(std::move(camera));
+   world_.SetCameraBrain(brain_.get());
    initialized_ = true;
    return world_.LoadFromJson(data);
+}
+
+void Scene::Activate() {
+   world_.Activate();
 }
 
 void Scene::Finalize() {
    if (!initialized_) return;
    world_.Clear();
    world_.SetCameraBrain(nullptr);
-   cameras_.ClearUnits();
+   brain_.reset();
    initialized_ = false;
 }
 }

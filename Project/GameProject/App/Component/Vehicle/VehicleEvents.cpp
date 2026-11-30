@@ -2,8 +2,6 @@
 #include "GameProject/App/Component/Character/CharacterLanding.h"
 #include "GameProject/App/Component/Vehicle/VehicleDrift.h"
 #include "GameProject/App/Component/Vehicle/VehicleGroundMover.h"
-#include "GameProject/App/Component/Gravity/PlanetSwitcher.h"
-#include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Object.h"
 
 namespace App {
@@ -24,13 +22,26 @@ VehicleEventChanges VehicleEventCursor::Read(const VehicleEventSnapshot& snapsho
 
 void VehicleEvents::OnSceneLoaded(GameEngine::SceneWorld&) {
    snapshot_ = {};
-   Update(0.0f);
+   PrepareGameplayFrame();
+
+   if (HasOwner()) {
+      RefreshMotionSnapshot(GetOwner().GetComponent<CharacterLanding>());
+   }
 }
 
 void VehicleEvents::Update(float) {
    if (!HasOwner()) return;
 
    const auto* landing = GetOwner().GetComponent<CharacterLanding>();
+   // 操作後に着地の通知を発行する。同じフレームの再ジャンプも両方の連番に残す。
+   if (const auto* contact = landing ? landing->GetLandingThisFrame() : nullptr) {
+      PublishLanding(*contact);
+   }
+
+   RefreshMotionSnapshot(landing);
+}
+
+void VehicleEvents::RefreshMotionSnapshot(const CharacterLanding* landing) {
    const auto* drift = GetOwner().GetComponent<VehicleDrift>();
    const auto* ground = GetOwner().GetComponent<VehicleGroundMover>();
    snapshot_.isGrounded = landing && landing->IsGrounded();
@@ -49,22 +60,20 @@ void VehicleEvents::PublishTakeoff(const SurfaceContact& contact) {
    ++snapshot_.takeoffCount;
 }
 
-void VehicleEvents::PublishLanding(const SurfaceContact& contact, LandingResult result) {
+void VehicleEvents::PublishLanding(const SurfaceContact& contact) {
    snapshot_.landingPoint = contact.point;
    snapshot_.landingNormal = contact.normal;
    snapshot_.hasLandingContact = true;
-   snapshot_.landingResult = result;
-   snapshot_.isAirborne = false;
-   snapshot_.isGrounded = true;
+   snapshot_.landingResult = landingResult_;
    ++snapshot_.landingCount;
 }
 
-void VehicleEvents::PublishMiniTurbo() {
-   ++snapshot_.miniTurboCount;
-}
-
-void VehicleEvents::PublishDriftEnd() {
+void VehicleEvents::PublishDriftEnd(bool miniTurboFired) {
    ++snapshot_.driftEndCount;
+
+   if (miniTurboFired) {
+      ++snapshot_.miniTurboCount;
+   }
 }
 
 } // namespace App

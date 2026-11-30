@@ -12,6 +12,9 @@
 namespace GameEngine {
 
 class UISystem;
+class AssetManager;
+class GraphicsDevice;
+class PipelineManager;
 class Object;
 struct SceneDrawContext;
 class ParticleSystem;
@@ -23,11 +26,25 @@ class CinemachineBrain;
 class SceneWorld final {
 public:
    /// @brief 空のシーンワールドを作成する
-   /// @param cameraBrain カメラの登録先。カメラを読み込む前に明示的に設定する。
-   explicit SceneWorld(CinemachineBrain* cameraBrain = nullptr);
+   /// @param assets アセットの共有元。
+   /// @param device GPU資源の生成元。
+   /// @param pipelines 描画パイプラインの参照先。
+   SceneWorld(AssetManager& assets, GraphicsDevice& device, const PipelineManager& pipelines);
+
+   /// @brief このワールドのGPUリソースを作成できるサービス。
+   GraphicsDevice& GetGraphicsDevice() const { return device_; }
+
+   /// @brief このワールドが共有するアセットの所有サービス。
+   AssetManager& GetAssets() const { return assets_; }
+
+   /// @brief マテリアルが参照する、このワールドのパイプライン定義。
+   const PipelineManager& GetPipelines() const { return pipelines_; }
 
    /// @brief シーン初期化時に、カメラの登録先を明示的に関連付ける。
    void SetCameraBrain(CinemachineBrain* brain) { cameraBrain_ = brain; }
+
+   /// @brief このワールドの出力カメラの制御元を取得する。
+   CinemachineBrain* GetCameraBrain() const;
 
    /// @brief World内のObjectとパーティクルを一度ずつ更新してからカメラを評価する。
    /// @param deltaTime ゲーム時間の経過秒数。
@@ -76,6 +93,12 @@ public:
    /// @param sceneData シーン定義JSON
    /// @return 必須データを生成できた場合はtrue。構築失敗時は部分生成物を解除する。
    bool LoadFromJson(const nlohmann::json& sceneData);
+
+   /// @brief 確定したワールドでのみ、実行時の参照初期化とUIの開始処理を行う。
+   void Activate();
+
+   /// @brief 共有サービスを利用できる実行中または編集中のワールドか調べる。
+   bool IsActive() const { return active_; }
 
    /// @brief 所有するシーン要素をすべて破棄する
    void Clear();
@@ -127,11 +150,14 @@ public:
    void ResolveReferences(const std::vector<Object*>& objects, bool initializeRuntime = true);
 
 private:
+   AssetManager& assets_;
+   GraphicsDevice& device_;
+   const PipelineManager& pipelines_;
+   bool active_ = false; ///< シーン管理で有効化されるまで共有サービスの更新を抑止する。
    friend class ParticleSystem;
    void RegisterParticle(ParticleSystem& particle);
    void UnregisterParticle(ParticleSystem& particle);
 
-   CinemachineBrain* GetCameraBrain() const;
    bool ApplySnapshot(const nlohmann::json& sceneData);
    void RestoreCameras(const nlohmann::json& sceneData);
 

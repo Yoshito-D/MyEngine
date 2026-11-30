@@ -2,7 +2,24 @@
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
 namespace GameEngine {
-ComPtr<ID3D12Resource> ResourceHelper::CreateBufferResource(ID3D12Device* device, size_t sizeInBytes) {
+
+void ResourceHelper::CheckGraphicsResult(HRESULT result, const char* operation, ID3D12Device* device) {
+   if (SUCCEEDED(result)) return;
+
+   std::string message = std::format("{} failed: HRESULT=0x{:08X}", operation, static_cast<UINT>(result));
+
+   if (device) {
+      const HRESULT removedReason = device->GetDeviceRemovedReason();
+
+      if (FAILED(removedReason)) {
+         message += std::format(", device removal reason=0x{:08X}", static_cast<UINT>(removedReason));
+      }
+   }
+
+   Logger::Fail(message);
+}
+
+Microsoft::WRL::ComPtr<ID3D12Resource> ResourceHelper::CreateBufferResource(ID3D12Device* device, size_t sizeInBytes) {
    // 頂点・定数・一時転送バッファをCPUから直接更新する共通経路。
    // UPLOADヒープは常にGENERIC_READで使い、明示的な状態遷移を不要にする。
    D3D12_HEAP_PROPERTIES uploadHeapProperties{};
@@ -25,15 +42,17 @@ ComPtr<ID3D12Resource> ResourceHelper::CreateBufferResource(ID3D12Device* device
    bufferResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 
    // 実際に頂点リソースを作る
-   ComPtr<ID3D12Resource> bufferResource;
+   Microsoft::WRL::ComPtr<ID3D12Resource> bufferResource;
    HRESULT hr = device->CreateCommittedResource(&uploadHeapProperties, D3D12_HEAP_FLAG_NONE, &bufferResourceDesc,
       D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(bufferResource.GetAddressOf()));
-   assert(SUCCEEDED(hr));
+   if (FAILED(hr)) {
+      CheckGraphicsResult(hr, std::format("Create upload buffer, {} bytes", sizeInBytes).c_str(), device);
+   }
 
    return bufferResource;
 }
 
-ComPtr<ID3D12Resource> ResourceHelper::CreateTextureResource(
+Microsoft::WRL::ComPtr<ID3D12Resource> ResourceHelper::CreateTextureResource(
    ID3D12Device* device, const DirectX::TexMetadata& metadata) {
    // mipと配列数をScratchImageのメタデータに一致させ、キューブマップを含む
    // 全サブリソースを後続のUploadTextureDataで一括転送できる実体を作る。
@@ -49,16 +68,18 @@ ComPtr<ID3D12Resource> ResourceHelper::CreateTextureResource(
    D3D12_HEAP_PROPERTIES heapProperties{};
    heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
 
-   ComPtr<ID3D12Resource> resource = nullptr;
+   Microsoft::WRL::ComPtr<ID3D12Resource> resource = nullptr;
    HRESULT hr = device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc,
       D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(resource.GetAddressOf()));
 
-   assert(SUCCEEDED(hr));
+   if (FAILED(hr)) {
+      CheckGraphicsResult(hr, std::format("Create texture, {} x {}", metadata.width, metadata.height).c_str(), device);
+   }
 
    return resource;
 }
 
-ComPtr<ID3D12Resource> ResourceHelper::CreateDepthStencilTextureResource(
+Microsoft::WRL::ComPtr<ID3D12Resource> ResourceHelper::CreateDepthStencilTextureResource(
    ID3D12Device* device, int32_t width, int32_t height) {
    // 生成するResourceの設定
    D3D12_RESOURCE_DESC resourceDesc{};
@@ -80,24 +101,27 @@ ComPtr<ID3D12Resource> ResourceHelper::CreateDepthStencilTextureResource(
    depthClearValue.DepthStencil.Depth = 1.0f;
    depthClearValue.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
-   ComPtr<ID3D12Resource> resource = nullptr;
+   Microsoft::WRL::ComPtr<ID3D12Resource> resource = nullptr;
    HRESULT hr = device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc,
       D3D12_RESOURCE_STATE_DEPTH_WRITE, &depthClearValue, IID_PPV_ARGS(resource.GetAddressOf()));
 
-   assert(SUCCEEDED(hr));
+   if (FAILED(hr)) {
+      CheckGraphicsResult(hr, std::format("Create depth texture, {} x {}", width, height).c_str(), device);
+   }
 
    return resource;
 }
 
-ComPtr<ID3D12Resource> ResourceHelper::UploadTextureData(ID3D12Resource* texture,
+Microsoft::WRL::ComPtr<ID3D12Resource> ResourceHelper::UploadTextureData(ID3D12Resource* texture,
    const DirectX::ScratchImage& mipImages, ID3D12Device* device, ID3D12GraphicsCommandList* commandList) {
    // DEFAULTヒープへCPUメモリを直接Mapできないため、各mipの配置をUPLOADヒープへ展開し、
    // UpdateSubresourcesでGPUコピーコマンドを記録する。
    std::vector<D3D12_SUBRESOURCE_DATA> subresources;
-   DirectX::PrepareUpload(
-      device, mipImages.GetImages(), mipImages.GetImageCount(), mipImages.GetMetadata(), subresources);
+   CheckGraphicsResult(DirectX::PrepareUpload(
+      device, mipImages.GetImages(), mipImages.GetImageCount(), mipImages.GetMetadata(), subresources),
+      "DirectX::PrepareUpload", device);
    uint64_t intermediateSize = GetRequiredIntermediateSize(texture, 0, UINT(subresources.size()));
-   ComPtr<ID3D12Resource> intermediateResource = CreateBufferResource(device, intermediateSize);
+   Microsoft::WRL::ComPtr<ID3D12Resource> intermediateResource = CreateBufferResource(device, intermediateSize);
    UpdateSubresources(commandList, texture, intermediateResource.Get(), 0, 0, static_cast<UINT>(subresources.size()),
       subresources.data());
 

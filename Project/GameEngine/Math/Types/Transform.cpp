@@ -1,5 +1,7 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Math/Types/Transform.h"
+#include <algorithm>
+#include <cmath>
 
 namespace GameEngine {
 

@@ -32,10 +32,10 @@ void RadialBlur::Initialize(GraphicsDevice* device, OffscreenRenderTarget* rende
    UpdateConstantBuffer();
 }
 
-void RadialBlur::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+void RadialBlur::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
-   DrawFullscreen(inputSRV, constantBuffer_.Get());
+   DrawFullscreen(inputSrv, constantBuffer_.Get());
 }
 
 void RadialBlur::CreateConstantBuffer() {

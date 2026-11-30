@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Math/VectorMath.h"
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include <array>
@@ -16,7 +20,11 @@ class Camera;
 class GraphicsDevice;
 
 /// @brief オブジェクトの移動履歴をワールド空間に残し、半透明の帯として描画する。
-class TrailComponent final : public IObjectComponent {
+class TrailComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    static constexpr const char* kTypeName = "TrailComponent";               ///< 保存・登録に使う型名。
    static constexpr ComponentDisplayName kDisplayName{"トレイル", "Trail"}; ///< エディター表示名。

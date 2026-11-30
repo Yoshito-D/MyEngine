@@ -9,8 +9,6 @@
 #include <string>
 #include "GameEngine/Math/VectorMath.h"
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 class GraphicsDevice;
 
@@ -18,7 +16,7 @@ class GraphicsDevice;
 class Mesh {
 public:
    /// @brief GPUデータを確保する前の状態を構築する。
-   Mesh() = default;
+   explicit Mesh(ID3D12Device& device) : device_(device) {}
 
    /// @brief マップ領域の共有による別オブジェクトからの書き換えを禁止する。
    Mesh(const Mesh&) = delete;
@@ -38,10 +36,6 @@ public:
       Vector2 texCoord; // テクスチャ座標
       Vector3 normal;   // 法線ベクトル
    };
-
-   /// @brief デバイスを取得して初期化
-   /// @param device デバイス
-   static void Initialize(GraphicsDevice* device);
 
    /// @brief メッシュの初期化
    /// @param width 幅
@@ -166,6 +160,7 @@ public:
    bool UpdateQuadTextureCoordinates(const std::array<Vector2, 4>& coordinates);
 
 private:
+   ID3D12Device& device_; ///< 頂点とインデックスのGPUリソースを作成するデバイス。
    /// @brief 立方体の各面で共有する、位置・UV・法線の頂点情報。
    struct FaceVertex {
       Vector4 pos;  ///< 頂点の位置と同次座標成分。
@@ -173,8 +168,8 @@ private:
       Vector3 norm; ///< 頂点の面方向を表す法線。
    };
 
-   ComPtr<ID3D12Resource> vertexResource_ = nullptr; ///< 頂点データを保持する所有GPUリソース。
-   ComPtr<ID3D12Resource> indexResource_ = nullptr;  ///< 三角形の頂点参照番号を保持する所有GPUリソース。
+   Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_ = nullptr; ///< 頂点データを保持する所有GPUリソース。
+   Microsoft::WRL::ComPtr<ID3D12Resource> indexResource_ = nullptr;  ///< 三角形の頂点参照番号を保持する所有GPUリソース。
    D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};     ///< 頂点バッファを描画入力へ設定するビュー。
    D3D12_INDEX_BUFFER_VIEW indexBufferView_{};       ///< インデックスバッファを描画入力へ設定するビュー。
    VertexData* vertexData_ = nullptr;     ///< 頂点データを参照するCPU側の永続Map先。対応リソースがメモリを所有する。

@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include <functional>
 #include <initializer_list>
@@ -11,7 +15,11 @@ class Audio;
 
 namespace App {
 /// @brief ポーズ画面と、各シーンで共通の音量設定画面を接続する。
-class PauseMenuComponent final : public GameEngine::IObjectComponent {
+class PauseMenuComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    static constexpr const char* kTypeName = "PauseMenuComponent";
    static constexpr GameEngine::ComponentDisplayName kDisplayName{"ポーズメニュー", "Pause Menu"};

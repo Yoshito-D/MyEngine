@@ -8,7 +8,7 @@ void MaterialManager::Initialize(ID3D12Device* device) {
    device_ = device;
 }
 
-void* MaterialManager::CreateMaterial(
+Material* MaterialManager::CreateMaterial(
    const std::string& name, uint32_t color, int32_t enableLighting, const Matrix4x4& uvTransform) {
    auto it = materials_.find(name);
 
@@ -17,12 +17,16 @@ void* MaterialManager::CreateMaterial(
       return it->second.get();
    }
 
-   auto material = std::make_unique<Material>();
+   auto material = CreateInstance();
    material->Create(color, enableLighting, uvTransform);
 
    Material* ptr = material.get();
    materials_[name] = std::move(material);
    return ptr;
+}
+
+std::unique_ptr<Material> MaterialManager::CreateInstance() const {
+   return std::make_unique<Material>(*device_);
 }
 
 Material* MaterialManager::GetMaterial(const std::string& name) const {

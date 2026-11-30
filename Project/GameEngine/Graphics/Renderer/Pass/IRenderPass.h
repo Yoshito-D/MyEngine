@@ -20,6 +20,9 @@ public:
    /// @brief 派生パスを基底ポインター経由で安全に破棄する
    virtual ~IRenderPass() = default;
 
+   /// @brief 前フレームの一時データをリセットする。
+   virtual void BeginFrame() {}
+
    /// @brief パスを実行する
    /// @param ctx 今フレームのフレームコンテキスト
    virtual void Execute(FrameContext& ctx) = 0;

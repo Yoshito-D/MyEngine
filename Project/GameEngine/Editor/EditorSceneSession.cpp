@@ -66,7 +66,7 @@ void EditorSceneSession::Attach(Scene& scene, const nlohmann::json& data, bool p
       context_ = std::make_unique<EditorSceneContext>(scene.GetSceneWorld());
    }
    context_->Rebind(scene.GetSceneWorld(), definition_, data, preserve);
-   auto* brain = EngineContext::GetActiveBrain();
+   auto* brain = scene.GetSceneWorld().GetCameraBrain();
    debugCamera_ = std::make_unique<DebugCamera>();
    debugCamera_->Initialize();
    debugCamera_->SetPriority(-1);
@@ -91,7 +91,7 @@ void EditorSceneSession::Detach() {
    context_->Suspend();
    SaveDebugCameraState();
 
-   if (auto* brain = EngineContext::GetActiveBrain()) {
+   if (auto* brain = scene_->GetSceneWorld().GetCameraBrain()) {
       brain->UnregisterVirtualCamera(debugCamera_.get());
    }
    cameraEditor_.reset();

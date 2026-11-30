@@ -1,4 +1,4 @@
-#include "object3d.hlsli"
+#include "Object3DTypes.hlsli"
 
 // CPU側TransformationMatrixDataと同じ3行列・同じ順序の192バイト定数バッファ。
 // シェーダーはrow-majorでコンパイルされ、エンジンの「ベクトル * 行列」規約をそのまま使用する。

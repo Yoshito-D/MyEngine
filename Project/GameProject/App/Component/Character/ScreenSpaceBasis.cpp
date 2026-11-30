@@ -1,4 +1,6 @@
-#include "GameProject/App/Component/Camera/ScreenSpaceBasis.h"
+#include "GameProject/App/Component/Character/ScreenSpaceBasis.h"
+#include "GameEngine/Scene/Camera/Camera.h"
+#include "GameEngine/Scene/Camera/Components/OrbitalBody.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Math/Functions/QuaternionOperations.h"
 
@@ -23,21 +25,11 @@ void ScreenSpaceBasis::UpdateBasis(const Vector3& gravityUp) {
    Vector3 screenRight = {1.0f, 0.0f, 0.0f};
 
    // 利用可能なカメラ情報を優先順位で取得
-   if (gravityFollowCamera_) {
-      screenUp = gravityFollowCamera_->GetCameraUp();
-      screenRight = gravityFollowCamera_->GetCameraRight();
-   } else if (planetLeashCamera_) {
-      screenUp = planetLeashCamera_->GetCameraUp();
-      screenRight = planetLeashCamera_->GetCameraRight();
-   } else if (orbitalBody_) {
+   if (orbitalBody_) {
       screenUp = orbitalBody_->GetCameraUp();
       screenRight = orbitalBody_->GetCameraRight();
-   } else if (camera_) {
-      Quaternion q = camera_->GetQuaternion();
-      screenUp = RotateVector({0.0f, 1.0f, 0.0f}, q);
-      screenRight = RotateVector({1.0f, 0.0f, 0.0f}, q);
-   } else if (auto* active = EngineContext::GetActiveCamera()) {
-      Quaternion q = active->GetQuaternion();
+   } else if (const auto* camera = camera_ ? camera_ : EngineContext::GetActiveCamera()) {
+      const Quaternion q = camera->GetQuaternion();
       screenUp = RotateVector({0.0f, 1.0f, 0.0f}, q);
       screenRight = RotateVector({1.0f, 0.0f, 0.0f}, q);
    }
@@ -69,16 +61,16 @@ Vector3 ScreenSpaceBasis::GetRightBasis(const Vector3& gravityUp) const {
 
 #ifdef USE_IMGUI
 void ScreenSpaceBasis::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!ImGui::CollapsingHeader(header.c_str())) return;
 
    ImGui::Separator();
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", Tr("投影前方", "Projected Forward"), cachedForward_.x, cachedForward_.y,
+   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("投影前方", "Projected Forward"), cachedForward_.x, cachedForward_.y,
       cachedForward_.z);
    ImGui::Text(
-      "%s: (%.2f, %.2f, %.2f)", Tr("投影右方向", "Projected Right"), cachedRight_.x, cachedRight_.y, cachedRight_.z);
+      "%s: (%.2f, %.2f, %.2f)", tr("投影右方向", "Projected Right"), cachedRight_.x, cachedRight_.y, cachedRight_.z);
 }
 #endif
 

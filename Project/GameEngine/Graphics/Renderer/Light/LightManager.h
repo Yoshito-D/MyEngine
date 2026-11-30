@@ -13,12 +13,13 @@
 #include <nlohmann/json_fwd.hpp>
 
 namespace GameEngine {
+class GraphicsDevice;
 
 /// @brief ライトマネージャークラス
 class LightManager {
 public:
    /// @brief 初期化
-   void Initialize();
+   void Initialize(GraphicsDevice& device);
 
    //================================================================
    // ディレクショナルライト
@@ -178,6 +179,7 @@ public:
    bool DebugDraw();
 
 private:
+   GraphicsDevice* device_ = nullptr; ///< ライト資源の生成に使う所有元のデバイス。
    /// @brief 検証完了まで一時保持する、シーンの平行光源設定。
    struct DirectionalSceneLight {
       std::string id;                                ///< シーン内の平行光源を識別するID。

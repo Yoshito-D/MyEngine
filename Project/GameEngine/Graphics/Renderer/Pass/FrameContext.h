@@ -1,13 +1,13 @@
 #pragma once
 
 #include "GameEngine/Graphics/Renderer/RenderQueue.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include <functional>
 #include <string>
 
 namespace GameEngine {
 class GraphicsDevice;
-class PSOManager;
+class PipelineManager;
 class LightManager;
 class PostProcessManager;
 class Material;
@@ -24,7 +24,7 @@ class OffscreenRenderTarget;
 struct FrameContext {
    // ----- インフラ -----
    GraphicsDevice* device = nullptr;             ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
-   const PSOManager* psoManager = nullptr;       ///< パイプラインマネージャーを追加。
+   const PipelineManager* pipelineManager = nullptr;       ///< パイプラインマネージャーを追加。
    LightManager* lightManager = nullptr;         ///< シーン内ライトとGPU転送データを管理するオブジェクト。
    PostProcessManager* postProcessMgr = nullptr; ///< ポストエフェクトの適用を委譲する管理オブジェクトへの参照。
    /// @brief 各パスの中間画像と入力スナップショットを管理する描画先。

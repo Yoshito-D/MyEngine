@@ -8,8 +8,6 @@
 #include <Xinput.h>
 #include "GameEngine/Math/VectorMath.h"
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 
 /// @brief キーボードキー列挙型
@@ -134,7 +132,7 @@ enum class MouseButton : uint8_t {
 };
 
 /// @brief ゲームパッドボタン列挙型
-enum class GamePadButton : WORD {
+enum class GamepadButton : WORD {
    DPadUp = XINPUT_GAMEPAD_DPAD_UP,
    DPadDown = XINPUT_GAMEPAD_DPAD_DOWN,
    DPadLeft = XINPUT_GAMEPAD_DPAD_LEFT,
@@ -164,10 +162,10 @@ public:
    virtual bool IsKeyTriggered(KeyCode key) = 0;
 
    /// @brief ゲームパッドボタンが押されているかを取得する
-   virtual bool IsGamePadButtonPressed(GamePadButton button, uint32_t index = 0) const = 0;
+   virtual bool IsGamepadButtonPressed(GamepadButton button, uint32_t index = 0) const = 0;
 
    /// @brief ゲームパッドボタンが押された瞬間かを取得する
-   virtual bool IsGamePadButtonTriggered(GamePadButton button, uint32_t index = 0) const = 0;
+   virtual bool IsGamepadButtonTriggered(GamepadButton button, uint32_t index = 0) const = 0;
 
    /// @brief 左スティックの状態を取得する
    virtual Vector2 GetLeftStick(uint32_t index, float deadZone) const = 0;
@@ -190,7 +188,7 @@ public:
    void Update();
 
    /// @brief キーや指定ゲームパッドの操作開始を検出する。includeMouseがtrueならマウスの押下・ホイールも対象にする。
-   bool HasInputTrigger(uint32_t gamePadIndex, bool includeMouse) const;
+   bool HasInputTrigger(uint32_t gamepadIndex, bool includeMouse) const;
 
    /// @brief キーが押されているか
    /// @param key キーコード（DIK_で始まる値）
@@ -267,59 +265,59 @@ public:
    /// @brief ゲームパッドが接続されているか
    /// @param index ゲームパッド番号（通常0）
    /// @return 接続されていればtrue
-   bool IsGamePadConnected(uint32_t index = 0) const;
+   bool IsGamepadConnected(uint32_t index = 0) const;
 
    /// @brief 接続されているゲームパッドの数を取得
    /// @return 現在接続されているゲームパッドの数（最大4）
-   uint32_t GetConnectedGamePadCount() const;
+   uint32_t GetConnectedGamepadCount() const;
 
    /// @brief ゲームパッドのボタンが押されていないか
    /// @param button ゲームパッドのボタンコード（XINPUT_GAMEPAD_で始まる値）
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンが押されていない場合はtrue
-   bool IsGamePadButtonNotPressed(WORD button, uint32_t index = 0) const;
+   bool IsGamepadButtonNotPressed(WORD button, uint32_t index = 0) const;
 
    /// @brief ゲームパッドのボタンが押されていないか（enum版）
    /// @param button ゲームパッドのボタン
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンが押されていない場合はtrue
-   bool IsGamePadButtonNotPressed(GamePadButton button, uint32_t index = 0) const;
+   bool IsGamepadButtonNotPressed(GamepadButton button, uint32_t index = 0) const;
 
    /// @brief ゲームパッドのボタンが押されているか
    /// @param button ゲームパッドのボタンコード（XINPUT_GAMEPAD_で始まる値）
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンが押されている場合はtrue
-   bool IsGamePadButtonPressed(WORD button, uint32_t index = 0) const;
+   bool IsGamepadButtonPressed(WORD button, uint32_t index = 0) const;
 
    /// @brief ゲームパッドのボタンが押されているか（enum版）
    /// @param button ゲームパッドのボタン
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンが押されている場合はtrue
-   bool IsGamePadButtonPressed(GamePadButton button, uint32_t index = 0) const override;
+   bool IsGamepadButtonPressed(GamepadButton button, uint32_t index = 0) const override;
 
    /// @brief ゲームパッドのボタンがトリガーされたか
    /// @param button ゲームパッドのボタンコード（XINPUT_GAMEPAD_で始まる値）
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンがトリガーされた場合はtrue
-   bool IsGamePadButtonTriggered(WORD button, uint32_t index = 0) const;
+   bool IsGamepadButtonTriggered(WORD button, uint32_t index = 0) const;
 
    /// @brief ゲームパッドのボタンがトリガーされたか（enum版）
    /// @param button ゲームパッドのボタン
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンがトリガーされた場合はtrue
-   bool IsGamePadButtonTriggered(GamePadButton button, uint32_t index = 0) const override;
+   bool IsGamepadButtonTriggered(GamepadButton button, uint32_t index = 0) const override;
 
    /// @brief ゲームパッドのボタンがリリースされたか
    /// @param button ゲームパッドのボタンコード（XINPUT_GAMEPAD_で始まる値）
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンがリリースされた場合はtrue
-   bool IsGamePadButtonReleased(WORD button, uint32_t index = 0) const;
+   bool IsGamepadButtonReleased(WORD button, uint32_t index = 0) const;
 
    /// @brief ゲームパッドのボタンがリリースされたか（enum版）
    /// @param button ゲームパッドのボタン
    /// @param index ゲームパッド番号（通常0）
    /// @return ボタンがリリースされた場合はtrue
-   bool IsGamePadButtonReleased(GamePadButton button, uint32_t index = 0) const;
+   bool IsGamepadButtonReleased(GamepadButton button, uint32_t index = 0) const;
 
    /// @brief ゲームパッドのスティックの状態を取得
    /// @param index ゲームパッド番号（通常0）
@@ -358,18 +356,18 @@ private:
    static constexpr BYTE kPressedStateMask = 0x80;  ///< キー・マウスボタンの押下状態を検出するビットマスク。
 
    /// @brief キーボードとマウスの取得に使う所有DirectInputインターフェース。
-   ComPtr<IDirectInput8> directInput_ = nullptr;
-   ComPtr<IDirectInputDevice8> keyboard_ = nullptr; ///< キーボード状態を取得する所有DirectInputデバイス。
+   Microsoft::WRL::ComPtr<IDirectInput8> directInput_ = nullptr;
+   Microsoft::WRL::ComPtr<IDirectInputDevice8> keyboard_ = nullptr; ///< キーボード状態を取得する所有DirectInputデバイス。
    BYTE key_[kKeyboardKeyCount] = {};               ///< 現在フレームに取得したキー番号ごとの押下状態。
    BYTE prevKey_[kKeyboardKeyCount] = {};           ///< 押下・解放エッジの比較元となる前フレームのキー状態。
 
-   ComPtr<IDirectInputDevice8> mouse_ = nullptr; ///< マウス状態を取得する所有DirectInputデバイス。
+   Microsoft::WRL::ComPtr<IDirectInputDevice8> mouse_ = nullptr; ///< マウス状態を取得する所有DirectInputデバイス。
    DIMOUSESTATE mouseState_ = {};                ///< 現在フレームのマウス移動量とボタン状態。
    DIMOUSESTATE prevMouseState_ = {};            ///< 前フレームのマウス移動量とボタン状態。
 
-   bool gamePadConnected_[XUSER_MAX_COUNT]{};        ///< 現在の入力状態と同じポーリングで確定した接続状態。
-   XINPUT_STATE gamePadState_[XUSER_MAX_COUNT]{};     ///< ポート別の現在フレームのゲームパッド状態。
-   XINPUT_STATE prevGamePadState_[XUSER_MAX_COUNT]{}; ///< ポート別の前フレームのゲームパッド状態。
+   bool gamepadConnected_[XUSER_MAX_COUNT]{};        ///< 現在の入力状態と同じポーリングで確定した接続状態。
+   XINPUT_STATE gamepadState_[XUSER_MAX_COUNT]{};     ///< ポート別の現在フレームのゲームパッド状態。
+   XINPUT_STATE prevGamepadState_[XUSER_MAX_COUNT]{}; ///< ポート別の前フレームのゲームパッド状態。
 
    HWND hwnd_ = nullptr; ///< ウィンドウハンドル。
 
@@ -381,6 +379,6 @@ private:
    void MouseUpdate();
 
    /// @brief ゲームパッドの状態を更新
-   void GamePadUpdate();
+   void GamepadUpdate();
 };
 }

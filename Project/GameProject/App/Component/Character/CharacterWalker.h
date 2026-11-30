@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
@@ -14,7 +18,11 @@ namespace App {
 /// - 入力あり: 目標速度へ加速
 /// - 入力なし: 摩擦で減速
 /// - 最終的な水平速度で位置更新
-class CharacterWalker final : public GameEngine::IObjectComponent {
+class CharacterWalker final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief コンポーネント種別名
    static constexpr const char* kTypeName = "CharacterWalker";

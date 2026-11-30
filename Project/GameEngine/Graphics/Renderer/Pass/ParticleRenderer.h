@@ -5,15 +5,15 @@
 
 namespace GameEngine {
 class GraphicsDevice;
-class PSOManager;
+class PipelineManager;
 
 /// @brief パーティクルシステム描画を担当するクラス
 class ParticleRenderer {
 public:
    /// @brief 初期化
    /// @param device グラフィックスデバイス
-   /// @param psoManager パイプライン状態管理
-   void Initialize(GraphicsDevice* device, const PSOManager* psoManager);
+   /// @param pipelineManager パイプライン状態管理
+   void Initialize(GraphicsDevice* device, const PipelineManager* pipelineManager);
 
    /// @brief パーティクルを描画
    /// @param particleData パーティクル描画データ
@@ -26,7 +26,7 @@ public:
 
 private:
    GraphicsDevice* device_ = nullptr;       ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
-   const PSOManager* psoManager_ = nullptr; ///< パイプラインマネージャーを追加。
+   const PipelineManager* pipelineManager_ = nullptr; ///< パイプラインマネージャーを追加。
 };
 
 } // namespace GameEngine

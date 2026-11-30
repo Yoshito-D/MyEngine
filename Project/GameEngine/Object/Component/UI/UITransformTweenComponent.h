@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 
@@ -10,7 +14,11 @@
 namespace GameEngine {
 
 /// @brief UIの移動、拡縮、回転を時間補間するコンポーネント
-class UITransformTweenComponent final : public IObjectComponent {
+class UITransformTweenComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief ポーズ中もUI実時間で演出を進める。
    GameEngine::ObjectUpdateDomain GetUpdateDomain() const override { return GameEngine::ObjectUpdateDomain::UI; }

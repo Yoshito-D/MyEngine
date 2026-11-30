@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/Renderer/RendererEditorController.h"
+#endif
+
 #include "GameEngine/Utility/D3DResourceLeakChecker.h"
 #include "GameEngine/Window/Window.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
@@ -50,9 +54,11 @@ public:
 
 protected:
    /// @brief マウス入力方針とゲーム固有のアクション設定を受け取り、エンジン基盤を初期化する。
+   /// @param windowTitle アプリケーションが表示するタイトル。
    /// @param gameplayMouseInputEnabled ゲーム内の入力にマウスを含めるか。
    /// @param inputConfiguration 必須の既定入力設定と、省略可能なユーザー設定の場所。
-   void InitializeEngine(bool gameplayMouseInputEnabled, const InputActionConfiguration& inputConfiguration);
+   void InitializeEngine(const wchar_t* windowTitle, bool gameplayMouseInputEnabled,
+      const InputActionConfiguration& inputConfiguration);
 
    /// @brief 生入力からUIを更新し、ゲーム入力の遮断とUI実時間を確定する。
    /// @param ui このフレームで更新するシーンのUI。
@@ -66,6 +72,9 @@ protected:
    /// @brief 初期化済みの音声サービスを取得する。参照はフレームワークを終了するまで有効。
    Audio& GetAudioService() { return *audio_; }
 
+   /// @brief アプリケーション固有の描画パスを登録する初期化済みの描画サービス。
+   GameEngine::Renderer& GetRenderer() { return *renderer_; }
+
    /// @brief 最後に計測した実フレーム時間（秒）を取得する。
    float GetRealDeltaTime() const { return timeProfiler_->GetDeltaTime(); }
 
@@ -77,11 +86,14 @@ private:
    bool waitForGameplayInputRelease_ = false; ///< メニュー終了操作をゲームへ持ち越さないための中立待ち。
 #ifdef _DEBUG
    /// @brief 他の所有メンバー破棄後にDirect3Dリソースの解放漏れを確認する監視オブジェクト。
-   D3DResourceLeakChecker resourceLeakChecker;
+   D3DResourceLeakChecker resourceLeakChecker_;
 #endif
    std::unique_ptr<GameEngine::Window> window_ = nullptr; ///< 描画と入力の対象となるウィンドウ。
    /// @brief GPUリソースと描画コマンドを管理する所有グラフィックスデバイス。
    std::unique_ptr<GameEngine::GraphicsDevice> device_ = nullptr;
+#ifdef USE_IMGUI
+   GameEngine::RendererEditorController editorController_; ///< エディターのメニュー・パネル・設定表示。
+#endif
    std::unique_ptr<GameEngine::Renderer> renderer_ = nullptr; ///< 描画処理と各レンダーパスを管理するレンダラー。
    /// @brief キーボード・マウス・ゲームパッドの状態を取得する所有入力システム。
    std::unique_ptr<GameEngine::Input> input_ = nullptr;

@@ -350,6 +350,7 @@ bool Audio::SetBus(AudioHandle handle, AudioBus bus) {
 
    entry->bus = bus;
    ApplyVolume(*entry);
+   ApplyBusPause(*entry);
    return true;
 }
 
@@ -411,29 +412,27 @@ void Audio::SetGamePaused(bool paused, bool pauseUi) {
    gamePaused_ = paused;
    uiPaused_ = pauseUi;
 
-   // ゲーム一時停止で止めたボイスだけを再開し、ユーザーが個別に止めたボイスは維持する。
    for (auto& entry : entries_) {
-      if (!entry.clip || entry.preview || (!entry.voice && !entry.testVoice)) {
-         continue;
+      ApplyBusPause(entry);
+   }
+}
+
+void Audio::ApplyBusPause(Entry& entry) {
+   if (!entry.clip || entry.preview || (!entry.voice && !entry.testVoice)) return;
+
+   // ゲームのポーズで停止したボイスだけを再開し、個別の一時停止を維持する。
+   const bool shouldPause = IsBusPaused(entry.bus);
+
+   if (shouldPause && entry.state == State::Playing) {
+      if (entry.voice) {
+         entry.voice->Stop();
       }
 
-      ApplyVolume(entry);
-      const bool shouldPause = IsBusPaused(entry.bus);
-
-      if (shouldPause && entry.state == State::Playing) {
-         if (entry.voice) {
-            entry.voice->Stop();
-         }
-
-         entry.state = State::Paused;
-         entry.pausedByGame = true;
-      } else if (!shouldPause && entry.pausedByGame) {
-         entry.pausedByGame = false;
-
-         if (!entry.voice || SUCCEEDED(entry.voice->Start())) {
-            entry.state = State::Playing;
-         }
-      }
+      entry.state = State::Paused;
+      entry.pausedByGame = true;
+   } else if (!shouldPause && entry.pausedByGame && (!entry.voice || SUCCEEDED(entry.voice->Start()))) {
+      entry.pausedByGame = false;
+      entry.state = State::Playing;
    }
 }
 

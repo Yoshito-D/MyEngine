@@ -25,8 +25,8 @@ struct KeyInputBinding {
 };
 
 /// @brief 単一ゲームパッドボタンの割り当て。
-struct GamePadButtonInputBinding {
-   GamePadButton button = GamePadButton::A; ///< 押下状態を読むボタン。
+struct GamepadButtonInputBinding {
+   GamepadButton button = GamepadButton::A; ///< 押下状態を読むボタン。
 };
 
 /// @brief 二つのキーを負・正方向へ割り当てる一次元軸。
@@ -58,7 +58,7 @@ struct InputPhysicalControl {
    /// @brief 物理入力が属するデバイス上の種類。
    enum class Type {
       Key,
-      GamePadButton,
+      GamepadButton,
       LeftStick,
       RightStick
    };
@@ -79,7 +79,7 @@ struct InputBindingEditPart {
 /// @brief 種類に必要なデータだけを保持し、型別の操作へ委譲する入力バインド。
 struct InputBinding {
    /// @brief 有効なバインド形式のいずれか一つ。
-   using Source = std::variant<KeyInputBinding, GamePadButtonInputBinding, KeyAxis1DInputBinding, KeyAxis2DInputBinding,
+   using Source = std::variant<KeyInputBinding, GamepadButtonInputBinding, KeyAxis1DInputBinding, KeyAxis2DInputBinding,
       LeftStickInputBinding, RightStickInputBinding>;
 
    Source source = KeyInputBinding{}; ///< 現在の割り当て形式と、その形式だけが持つ設定。
@@ -130,7 +130,7 @@ struct InputBinding {
 std::string FormatInputPrompt(std::string_view binding, std::string_view action);
 
 /// @brief 再割り当てに利用できるキーまたはプレイヤー0のボタンの、新しい押下を一つ捕捉する。
-/// @param allowGamePad falseならキーだけを捕捉する。
-std::optional<InputPhysicalControl> CaptureRebindControl(IInputBackend& backend, bool allowGamePad);
+/// @param allowGamepad falseならキーだけを捕捉する。
+std::optional<InputPhysicalControl> CaptureRebindControl(IInputBackend& backend, bool allowGamepad);
 
 } // namespace GameEngine

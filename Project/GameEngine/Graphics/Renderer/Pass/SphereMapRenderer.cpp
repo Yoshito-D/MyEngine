@@ -2,7 +2,7 @@
 #include "GameEngine/Graphics/Renderer/Pass/SphereMapRenderer.h"
 
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -83,8 +83,8 @@ void SphereMapRenderer::PrepareTarget(GraphicsDevice& device, DXGI_FORMAT colorF
 
    gpu.CreateRenderTargetView(color_.Get(), nullptr, rtvHeap_->GetCPUDescriptorHandleForHeapStart());
 
-   const auto stride = device.GetDescriptorSizeCBVSRVUAV();
-   auto* heap = device.GetSRVHeap();
+   const auto stride = device.GetCbvSrvUavDescriptorSize();
+   auto* heap = device.GetSrvHeap();
    const auto cpu = CD3DX12_CPU_DESCRIPTOR_HANDLE(heap->GetCPUDescriptorHandleForHeapStart(), srv_->GetIndex(), stride);
    srvHandle_ = CD3DX12_GPU_DESCRIPTOR_HANDLE(heap->GetGPUDescriptorHandleForHeapStart(), srv_->GetIndex(), stride);
    D3D12_SHADER_RESOURCE_VIEW_DESC view{};
@@ -100,7 +100,7 @@ void SphereMapRenderer::PrepareTarget(GraphicsDevice& device, DXGI_FORMAT colorF
 }
 
 D3D12_GPU_DESCRIPTOR_HANDLE SphereMapRenderer::Render(
-   GraphicsDevice& device, const PSOManager& pipelines, DXGI_FORMAT colorFormat) {
+   GraphicsDevice& device, const PipelineManager& pipelines, DXGI_FORMAT colorFormat) {
    const auto* pipeline = pipelines.GetPipeline(kPipeline, BlendMode::kBlendModeAdd);
    const auto itemSlot = pipelines.ResolvePipelineRootParameter(kPipeline, "mapitem");
 

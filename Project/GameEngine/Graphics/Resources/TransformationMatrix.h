@@ -7,8 +7,6 @@
 #include "GameEngine/Math/VectorMath.h"
 #include "GameEngine/Math/MathUtils.h"
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 class GraphicsDevice;
 
@@ -31,15 +29,11 @@ public:
       Matrix4x4 worldInverseTranspose; // ワールド行列の逆行列の転置行列
    };
 
-   /// @brief デバイスを取得して初期化
-   /// @param device デバイス
-   static void Initialize(GraphicsDevice* device);
-
    /// @brief トランスフォーメーションマトリックスを作成する
    /// @param device デバイス
    /// @param wvp ワールド・ビュー・プロジェクション行列
    /// @param world ワールド行列
-   void Create(const Matrix4x4& wvp = MakeIdentity4x4(), const Matrix4x4& world = MakeIdentity4x4());
+   void Create(ID3D12Device& device, const Matrix4x4& wvp = MakeIdentity4x4(), const Matrix4x4& world = MakeIdentity4x4());
 
    /// @brief トランスフォーメーションマトリックスのデータを取得する
    /// @return トランスフォーメーションマトリックスデータのポインタ
@@ -54,7 +48,7 @@ public:
 
 private:
    /// @brief ワールド・WVP・法線変換行列を保持する所有定数バッファ。
-   ComPtr<ID3D12Resource> transformationMatrixResource_ = nullptr;
+   Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource_ = nullptr;
    /// @brief トランスフォーメーションマトリックスのデータ。
    TransformationMatrixData* transformationMatrixData_ = nullptr;
 };

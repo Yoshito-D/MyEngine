@@ -34,7 +34,7 @@ namespace GameEngine {
 class SceneWorld;
 class GraphicsDevice;
 class Camera;
-class PSOManager;
+class PipelineManager;
 class ParticleGpuSimulation;
 class ParticleTrailRuntime;
 
@@ -61,7 +61,7 @@ public:
    void SetWorld(SceneWorld* world);
 
    /// @brief GPU送信用パーティクルデータ
-   struct ParticleForGPU {
+   struct GpuParticleRenderData {
       Matrix4x4 wvp;         ///< ローカル頂点をクリップ空間へ移すワールド・ビュー・投影合成行列。
       Matrix4x4 world;       ///< ローカル頂点をワールド座標系へ移す変換行列。
       Matrix4x4 uvTransform; ///< UV変換行列。
@@ -140,11 +140,8 @@ public:
       Local  // ローカル空間
    };
 
-   /// @brief 初期化（静的リソース）
-   static void Initialize(GraphicsDevice* device);
-
    /// @brief コンストラクタ
-   ParticleSystem();
+   explicit ParticleSystem(GraphicsDevice& device);
 
    /// @brief デストラクタ（SRVデスクリプタを解放）
    ~ParticleSystem();
@@ -334,8 +331,8 @@ public:
    bool CanUseGpuSimulation() const;
 
    /// @brief 描画直前にCompute Shaderシミュレーションを実行する
-   /// @param psoManager Computeパイプラインの取得元
-   void DispatchGpuSimulation(const PSOManager* psoManager);
+   /// @param pipelineManager Computeパイプラインの取得元
+   void DispatchGpuSimulation(const PipelineManager* pipelineManager);
 
    // ============ JSONの保存・復元 ============
 
@@ -354,8 +351,9 @@ public:
    nlohmann::json ToJson() const;
 
    /// @brief JSON形式のパラメータを設定
-   /// @param json JSON形式のパラメータ
-   void FromJson(const nlohmann::json& json);
+   /// @param json JSON形式のパラメータ。
+   /// @return 検証と適用が完了した場合はtrue。
+   [[nodiscard]] bool FromJson(const nlohmann::json& json);
 
    /// @brief パーティクル描画に使用する現在のメッシュを取得する
    /// @return クアッドまたは生成済み形状メッシュ
@@ -363,7 +361,7 @@ public:
 
    /// @brief CPUシミュレーション用インスタンスSRVを取得する
    /// @return インスタンシングバッファのGPUハンドル
-   D3D12_GPU_DESCRIPTOR_HANDLE GetInstancingSrvHandleGPU() const;
+   D3D12_GPU_DESCRIPTOR_HANDLE GetInstancingSrvHandleGpu() const;
 
    /// @brief パーティクル本体のテクスチャを取得する
    /// @return 設定中のテクスチャ
@@ -395,7 +393,7 @@ public:
 
    /// @brief ワールド空間で生成済みのリボン頂点を描画するための単位行列SRVを取得する
    /// @return リボン描画用インスタンシングSRV
-   D3D12_GPU_DESCRIPTOR_HANDLE GetRibbonInstancingSrvHandleGPU() const;
+   D3D12_GPU_DESCRIPTOR_HANDLE GetRibbonInstancingSrvHandleGpu() const;
 
    /// @brief リボン描画用GPUインデックスバッファビューを取得する
    const D3D12_INDEX_BUFFER_VIEW& GetRibbonIndexBufferView() const;
@@ -416,6 +414,9 @@ private:
    // ============ パーティクルの各種モジュール ============
    static bool HasFiniteSettings(const nlohmann::json& settings);
 
+   GraphicsDevice& device_; ///< この粒子システムのGPUリソースを生成するデバイス。
+   static bool ValidateSubEmitters(SubEmitterSettings& settings);
+   template <class Module> static bool ValidateModuleConfiguration(const Module& configuration);
    template <class Module> bool ApplyModuleConfiguration(Module& target, const Module& configuration);
 
    std::unique_ptr<MainModule> mainModule_ = nullptr; ///< 寿命・初速・サイズ・再生方式を保持する所有モジュール。

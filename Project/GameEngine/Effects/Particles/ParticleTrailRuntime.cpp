@@ -2,7 +2,7 @@
 #include "GameEngine/Effects/Particles/ParticleTrailRuntime.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Scene/Camera/Camera.h"
 #include <algorithm>
 #include <cmath>
@@ -88,7 +88,7 @@ void ParticleTrailRuntime::Create(GraphicsDevice& device) {
    Release();
    device_ = &device;
    // インスタンシング用リソースの作成
-   instancingResource_ = ResourceHelper::CreateBufferResource(device_->GetDevice(), sizeof(ParticleForGPU));
+   instancingResource_ = ResourceHelper::CreateBufferResource(device_->GetDevice(), sizeof(GpuParticleRenderData));
 
    if (!instancingResource_) return;
 
@@ -111,18 +111,18 @@ void ParticleTrailRuntime::Create(GraphicsDevice& device) {
    srvDesc.Buffer.FirstElement = 0;
    srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
    srvDesc.Buffer.NumElements = 1u;
-   srvDesc.Buffer.StructureByteStride = sizeof(ParticleForGPU);
+   srvDesc.Buffer.StructureByteStride = sizeof(GpuParticleRenderData);
 
    UINT index = device_->GetNextSrvIndex();
    instancingSrvIndex_ = index;
 
-   const auto instancingSrvHandleCPU = CD3DX12_CPU_DESCRIPTOR_HANDLE(
-      device_->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart(), index, device_->GetDescriptorSizeCBVSRVUAV());
+   const auto instancingSrvHandleCpu = CD3DX12_CPU_DESCRIPTOR_HANDLE(
+      device_->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart(), index, device_->GetCbvSrvUavDescriptorSize());
 
-   instancingSrvHandleGPU_ = CD3DX12_GPU_DESCRIPTOR_HANDLE(
-      device_->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart(), index, device_->GetDescriptorSizeCBVSRVUAV());
+   instancingSrvHandleGpu_ = CD3DX12_GPU_DESCRIPTOR_HANDLE(
+      device_->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart(), index, device_->GetCbvSrvUavDescriptorSize());
 
-   device_->GetDevice()->CreateShaderResourceView(instancingResource_.Get(), &srvDesc, instancingSrvHandleCPU);
+   device_->GetDevice()->CreateShaderResourceView(instancingResource_.Get(), &srvDesc, instancingSrvHandleCpu);
 
    device_->IncrementSrvIndex();
 
@@ -187,11 +187,11 @@ void ParticleTrailRuntime::EnsureResources(uint32_t requiredSegmentCount) {
 
    auto cpuHandle = [this](UINT index) {
       return CD3DX12_CPU_DESCRIPTOR_HANDLE(
-         device_->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart(), index, device_->GetDescriptorSizeCBVSRVUAV());
+         device_->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart(), index, device_->GetCbvSrvUavDescriptorSize());
    };
    auto gpuHandle = [this](UINT index) {
       return CD3DX12_GPU_DESCRIPTOR_HANDLE(
-         device_->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart(), index, device_->GetDescriptorSizeCBVSRVUAV());
+         device_->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart(), index, device_->GetCbvSrvUavDescriptorSize());
    };
 
    D3D12_SHADER_RESOURCE_VIEW_DESC inputSrvDesc{};
@@ -202,7 +202,7 @@ void ParticleTrailRuntime::EnsureResources(uint32_t requiredSegmentCount) {
    inputSrvDesc.Buffer.StructureByteStride = sizeof(GpuRibbonSegment);
    device->CreateShaderResourceView(
       gpuRibbonInputResource_.Get(), &inputSrvDesc, cpuHandle(gpuRibbonDescriptorIndices_[0]));
-   gpuRibbonInputSrvHandleGPU_ = gpuHandle(gpuRibbonDescriptorIndices_[0]);
+   gpuRibbonInputSrvHandleGpu_ = gpuHandle(gpuRibbonDescriptorIndices_[0]);
 
    D3D12_UNORDERED_ACCESS_VIEW_DESC vertexUavDesc{};
    vertexUavDesc.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
@@ -211,7 +211,7 @@ void ParticleTrailRuntime::EnsureResources(uint32_t requiredSegmentCount) {
    vertexUavDesc.Buffer.StructureByteStride = sizeof(Mesh::VertexData);
    device->CreateUnorderedAccessView(
       gpuRibbonVertexResource_.Get(), nullptr, &vertexUavDesc, cpuHandle(gpuRibbonDescriptorIndices_[1]));
-   gpuRibbonVertexUavHandleGPU_ = gpuHandle(gpuRibbonDescriptorIndices_[1]);
+   gpuRibbonVertexUavHandleGpu_ = gpuHandle(gpuRibbonDescriptorIndices_[1]);
 
    D3D12_UNORDERED_ACCESS_VIEW_DESC indexUavDesc{};
    indexUavDesc.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
@@ -220,7 +220,7 @@ void ParticleTrailRuntime::EnsureResources(uint32_t requiredSegmentCount) {
    indexUavDesc.Buffer.StructureByteStride = sizeof(uint32_t);
    device->CreateUnorderedAccessView(
       gpuRibbonIndexResource_.Get(), nullptr, &indexUavDesc, cpuHandle(gpuRibbonDescriptorIndices_[2]));
-   gpuRibbonIndexUavHandleGPU_ = gpuHandle(gpuRibbonDescriptorIndices_[2]);
+   gpuRibbonIndexUavHandleGpu_ = gpuHandle(gpuRibbonDescriptorIndices_[2]);
 
    gpuRibbonVertexBufferView_.BufferLocation = gpuRibbonVertexResource_->GetGPUVirtualAddress();
    gpuRibbonVertexBufferView_.StrideInBytes = sizeof(Mesh::VertexData);
@@ -231,22 +231,22 @@ void ParticleTrailRuntime::EnsureResources(uint32_t requiredSegmentCount) {
    gpuRibbonSegmentCapacity_ = newCapacity;
 }
 
-void ParticleTrailRuntime::Dispatch(const PSOManager* psoManager) {
-   if (!psoManager || !device_ || gpuRibbonSegmentCount_ == 0 || !gpuRibbonVertexResource_ ||
+void ParticleTrailRuntime::Dispatch(const PipelineManager* pipelineManager) {
+   if (!pipelineManager || !device_ || gpuRibbonSegmentCount_ == 0 || !gpuRibbonVertexResource_ ||
        !gpuRibbonIndexResource_) {
       return;
    }
 
    constexpr const char* kPipelineName = "ParticleRibbonCompute";
-   const auto* pipeline = psoManager->GetComputePipeline(kPipelineName);
+   const auto* pipeline = pipelineManager->GetComputePipeline(kPipelineName);
 
    if (!pipeline || !pipeline->pipelineState) return;
 
-   auto* rootSignature = psoManager->GetRootSignature(pipeline->rootSignatureName);
-   const auto settingsSlot = psoManager->ResolvePipelineRootParameter(kPipelineName, "settings");
-   const auto segmentsSlot = psoManager->ResolvePipelineRootParameter(kPipelineName, "segments");
-   const auto verticesSlot = psoManager->ResolvePipelineRootParameter(kPipelineName, "vertices");
-   const auto indicesSlot = psoManager->ResolvePipelineRootParameter(kPipelineName, "indices");
+   auto* rootSignature = pipelineManager->GetRootSignature(pipeline->rootSignatureName);
+   const auto settingsSlot = pipelineManager->ResolvePipelineRootParameter(kPipelineName, "settings");
+   const auto segmentsSlot = pipelineManager->ResolvePipelineRootParameter(kPipelineName, "segments");
+   const auto verticesSlot = pipelineManager->ResolvePipelineRootParameter(kPipelineName, "vertices");
+   const auto indicesSlot = pipelineManager->ResolvePipelineRootParameter(kPipelineName, "indices");
 
    if (!rootSignature || !settingsSlot || !segmentsSlot || !verticesSlot || !indicesSlot) return;
 
@@ -271,9 +271,9 @@ void ParticleTrailRuntime::Dispatch(const PSOManager* psoManager) {
    commandList->SetPipelineState(pipeline->pipelineState.Get());
    commandList->SetComputeRootConstantBufferView(
       settingsSlot.value(), gpuRibbonSettingsResource_->GetGPUVirtualAddress());
-   commandList->SetComputeRootDescriptorTable(segmentsSlot.value(), gpuRibbonInputSrvHandleGPU_);
-   commandList->SetComputeRootDescriptorTable(verticesSlot.value(), gpuRibbonVertexUavHandleGPU_);
-   commandList->SetComputeRootDescriptorTable(indicesSlot.value(), gpuRibbonIndexUavHandleGPU_);
+   commandList->SetComputeRootDescriptorTable(segmentsSlot.value(), gpuRibbonInputSrvHandleGpu_);
+   commandList->SetComputeRootDescriptorTable(verticesSlot.value(), gpuRibbonVertexUavHandleGpu_);
+   commandList->SetComputeRootDescriptorTable(indicesSlot.value(), gpuRibbonIndexUavHandleGpu_);
    commandList->Dispatch(
       (gpuRibbonSegmentCount_ + kParticleComputeThreadGroupSize - 1u) / kParticleComputeThreadGroupSize, 1, 1);
 

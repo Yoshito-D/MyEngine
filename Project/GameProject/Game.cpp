@@ -1,12 +1,25 @@
 #include "GameProject/Game.h"
 #include "GameEngine/Framework/EngineContext.h"
+#include "GameEngine/Graphics/Renderer/Pass/PlayerShadowPass.h"
 #include "GameEngine/UI/UISystem.h"
 #include "GameEngine/Utility/Logger.h"
 #include "GameProject/App/Component/UI/PauseMenuComponent.h"
 
 void Game::Initialize() {
    // ランタイムの操作はキーボードとゲームパッドで受け付ける。
-   InitializeEngine(false, {"Resources/game/config/input_actions.json", "Saved/input_actions.json"});
+   InitializeEngine(L"GALAXY RACING", false, {"Resources/game/config/input_actions.json", "Saved/input_actions.json"});
+
+   // ゲーム固有の影は、不透明描画の後に登録してからシーンを読み込む。
+   auto shadowPass = std::make_unique<GameEngine::PlayerShadowPass>();
+   GameEngine::PlayerShadowSettings shadowSettings;
+   shadowSettings.opacity = 0.7f;
+   shadowSettings.receiverRange = 10.0f;
+
+   if (!shadowPass->Initialize(GameEngine::EngineContext::GetGraphicsDevice(), shadowSettings)) {
+      Logger::Fail("Cannot initialize the player shadow render pass", Logger::LogChannel::Game);
+   }
+
+   GetRenderer().AddPass(std::move(shadowPass));
 
    // シーンの音声を開始する前に、前回保存したユーザー音量を復元する。
    App::PauseMenuComponent::LoadAudioSettings(GetAudioService());

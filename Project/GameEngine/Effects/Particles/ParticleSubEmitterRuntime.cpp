@@ -1,6 +1,7 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Effects/Particles/ParticleSubEmitterRuntime.h"
 #include "GameEngine/Effects/Particles/ParticleSystem.h"
+#include "GameEngine/Scene/SceneWorld.h"
 #include <algorithm>
 
 namespace GameEngine {
@@ -45,7 +46,7 @@ void ParticleSubEmitterRuntime::ProcessPending() {
          break;
       }
 
-      auto child = std::make_unique<ParticleSystem>();
+      auto child = std::make_unique<ParticleSystem>(world_.GetGraphicsDevice());
       child->SetWorld(&world_);
 
       if (!child->LoadFromJson(event.effectPath)) {

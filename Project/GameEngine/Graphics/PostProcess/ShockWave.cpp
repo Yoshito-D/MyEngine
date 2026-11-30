@@ -14,10 +14,10 @@ void ShockWave::Initialize(GraphicsDevice* device, OffscreenRenderTarget* render
    UpdateConstantBuffer();
 }
 
-void ShockWave::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+void ShockWave::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
-   DrawFullscreen(inputSRV, constantBuffer_.Get());
+   DrawFullscreen(inputSrv, constantBuffer_.Get());
 }
 
 void ShockWave::CreateConstantBuffer() {

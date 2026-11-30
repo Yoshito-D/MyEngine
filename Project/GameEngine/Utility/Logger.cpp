@@ -1,3 +1,4 @@
+#include "GameEngine/pch.h"
 #include "GameEngine/Utility/Logger.h"
 #include <cstdint>
 #include <algorithm>

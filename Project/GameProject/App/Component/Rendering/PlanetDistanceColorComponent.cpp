@@ -182,15 +182,15 @@ void PlanetDistanceColorComponent::Configure(const Settings& requested) {
 
 #ifdef USE_IMGUI
 void PlanetDistanceColorComponent::DrawInspector() {
-   auto Tr = GameEngine::LocalizeEditorText;
+   auto tr = GameEngine::LocalizeEditorText;
    const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    auto settings = settings_;
    GameEngine::EditorUI::ObjectReference("Player", settings.playerObjectId, "TransformComponent");
-   ImGui::DragFloat(Tr("減衰開始距離", "Fade Start Distance"), &settings.fadeStartDistance, 1.0f, 0.0f, 10000.0f);
-   ImGui::DragFloat(Tr("グレーになる距離", "Fade End Distance"), &settings.fadeEndDistance, 1.0f, 0.0f, 10000.0f);
+   ImGui::DragFloat(tr("減衰開始距離", "Fade Start Distance"), &settings.fadeStartDistance, 1.0f, 0.0f, 10000.0f);
+   ImGui::DragFloat(tr("グレーになる距離", "Fade End Distance"), &settings.fadeEndDistance, 1.0f, 0.0f, 10000.0f);
    Configure(settings);
 }
 #endif

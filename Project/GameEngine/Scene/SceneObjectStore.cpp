@@ -2,6 +2,7 @@
 #include <cstdint>
 #include "GameEngine/Scene/SceneObjectStore.h"
 #include "GameEngine/Scene/SceneWorld.h"
+#include "GameEngine/Assets/AssetManager.h"
 
 #include "GameEngine/Object/Component/Rendering/MaterialComponent.h"
 #include "GameEngine/Object/Component/Effects/ParticleEmitterComponent.h"
@@ -135,7 +136,7 @@ Object* SceneObjectStore::CreateModel(
       }
    }
 
-   auto model = std::make_unique<Model>();
+   auto model = std::make_unique<Model>(world_.GetAssets(), world_.GetPipelines());
    Model* rawModel = model.get();
    rawModel->Create();
 
@@ -166,7 +167,7 @@ Object* SceneObjectStore::CreateSprite(
 
    const Vector2 spriteSize(static_cast<float>(texture->GetWidth()), static_cast<float>(texture->GetHeight()));
 
-   auto sprite = std::make_unique<Sprite>();
+   auto sprite = std::make_unique<Sprite>(world_.GetAssets(), world_.GetPipelines());
    Sprite* rawSprite = sprite.get();
    rawSprite->Create(spriteSize, nullptr, Vector2(0.5f, 0.5f));
    rawSprite->SetObjectName(BuildUniqueObjectName(BuildNameFromAssetId(textureAssetId)));
@@ -210,15 +211,11 @@ Object* SceneObjectStore::CreateUIText(const Transform* initialTransform, const 
 }
 
 Object* SceneObjectStore::CreateSkybox(const std::string& requestedId) {
-   GraphicsDevice* graphicsDevice = EngineContext::GetGraphicsDevice();
-
-   if (!graphicsDevice) {
-      return nullptr;
-   }
-
-   auto skybox = std::make_unique<Skybox>();
+   auto& graphicsDevice = world_.GetGraphicsDevice();
+   auto skybox = std::make_unique<Skybox>(graphicsDevice, *world_.GetAssets().GetTextureManager());
    Skybox* rawSkybox = skybox.get();
-   rawSkybox->Create(graphicsDevice);
+   rawSkybox->Create(&graphicsDevice);
+   rawSkybox->SetObjectName(BuildUniqueObjectName("Skybox"));
 
    return AdoptObject(std::move(skybox), requestedId);
 }
@@ -231,7 +228,7 @@ ParticleSystem* SceneObjectStore::CreateParticleSystem(
       return nullptr;
    }
 
-   auto particleSystem = std::make_unique<ParticleSystem>();
+   auto particleSystem = std::make_unique<ParticleSystem>(world_.GetGraphicsDevice());
    ParticleSystem* rawParticleSystem = particleSystem.get();
    rawParticleSystem->Create();
    rawParticleSystem->SetName(
@@ -357,7 +354,7 @@ bool SceneObjectStore::DeleteObject(const std::string& objectId) {
    target->parentEntityId_.clear();
    target->world_ = nullptr;
 
-   // 削除待ちの実体に付いた描画登録を解除し、同じIDを持つ復元先へ影響させない。
+   // 削除待ちの実体から、別のシステムに登録した粒子とライトを外す。
    if (auto* emitter = target->GetComponent<ParticleEmitterComponent>()) {
       emitter->UnregisterParticleSystemsForRender();
    }
@@ -366,7 +363,6 @@ bool SceneObjectStore::DeleteObject(const std::string& objectId) {
       light->SetEnabled(false);
    }
 
-   target->OnRemovedFromScene();
    return true;
 }
 
@@ -566,22 +562,8 @@ bool SceneObjectStore::ApplyParticleSystemState(
       return false;
    }
 
-   if (objectData.contains("data")) {
-      const auto previous = particleSystem->ToJson();
-
-      try {
-         particleSystem->FromJson(objectData.at("data"));
-      } catch (const std::exception& error) {
-         Logger::Warning("Particle snapshot restore failed: " + std::string(error.what()));
-
-         try {
-            particleSystem->FromJson(previous);
-         } catch (const std::exception& restoreError) {
-            Logger::Error("Particle snapshot rollback failed: " + std::string(restoreError.what()));
-         }
-
-         return false;
-      }
+   if (objectData.contains("data") && !particleSystem->FromJson(objectData.at("data"))) {
+      return false;
    }
 
    if (objectData.contains("name")) {

@@ -5,7 +5,7 @@
 #include <filesystem>
 
 namespace GameEngine {
-ComPtr<ID3D12Resource> Texture::LoadTexture(
+Microsoft::WRL::ComPtr<ID3D12Resource> Texture::LoadTexture(
    GraphicsDevice* device, const std::filesystem::path& filePath, const TextureInfo& info) {
    if (!device || !device->GetDevice() || !device->GetCommandList()) {
       return nullptr;
@@ -52,11 +52,9 @@ ComPtr<ID3D12Resource> Texture::LoadTexture(
    width_ = static_cast<uint32_t>(metadata_.width);
    height_ = static_cast<uint32_t>(metadata_.height);
 
-   // DEFAULTヒープの実体へコピーを記録し、中間UPLOADリソースを呼び出し元へ返す。
-   // コマンド完了前に中間リソースが破棄されないよう、寿命管理を外側へ委ねている。
+   // 確保失敗時に未送信のコピー命令がリソースを参照しないよう、記録前にスロットを確保する。
+   auto allocation = device->AllocateSrvDescriptor();
    textureResource_ = ResourceHelper::CreateTextureResource(device->GetDevice(), metadata_);
-   ComPtr<ID3D12Resource> intermediateResource = ResourceHelper::UploadTextureData(
-      textureResource_.Get(), mipImages, device->GetDevice(), device->GetCommandList());
 
    D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
    srvDesc.Format = metadata_.format;
@@ -76,19 +74,21 @@ ComPtr<ID3D12Resource> Texture::LoadTexture(
 
    // CPU/GPUハンドルは同じディスクリプタ番号を指す。CPU側でビューを書き込み、
    // 描画時には対応するGPU側ハンドルだけをルートテーブルへ渡す。
-   UINT index = device->GetNextSrvIndex();
+   const UINT index = allocation->GetIndex();
 
-   textureSrvHandleCPU_ = CD3DX12_CPU_DESCRIPTOR_HANDLE(
-      device->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart(), index, device->GetDescriptorSizeCBVSRVUAV());
+   textureSrvHandleCpu_ = CD3DX12_CPU_DESCRIPTOR_HANDLE(
+      device->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart(), index, device->GetCbvSrvUavDescriptorSize());
 
-   textureSrvHandleGPU_ = CD3DX12_GPU_DESCRIPTOR_HANDLE(
-      device->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart(), index, device->GetDescriptorSizeCBVSRVUAV());
+   textureSrvHandleGpu_ = CD3DX12_GPU_DESCRIPTOR_HANDLE(
+      device->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart(), index, device->GetCbvSrvUavDescriptorSize());
 
    // SRVの生成
-   device->GetDevice()->CreateShaderResourceView(textureResource_.Get(), &srvDesc, textureSrvHandleCPU_);
+   device->GetDevice()->CreateShaderResourceView(textureResource_.Get(), &srvDesc, textureSrvHandleCpu_);
 
-   device->IncrementSrvIndex();
+   srvAllocation_ = std::move(allocation);
 
-   return intermediateResource;
+   // コピー完了までは呼び出し元がUPLOADリソースを保持する。
+   return ResourceHelper::UploadTextureData(
+      textureResource_.Get(), mipImages, device->GetDevice(), device->GetCommandList());
 }
 }

@@ -359,14 +359,14 @@ void TrailComponent::DrawInspector() {
 
    const float maxValue = std::numeric_limits<float>::max();
    ImGui::ColorEdit4(LocalizeEditorText("色", "Color"), &color_.x);
-   constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
-   ImGui::DragFloat(LocalizeEditorText("幅 (m)", "Width (m)"), &width_, 0.01f, kMinWidth, maxValue, "%.3f", clamp);
+   constexpr auto kClampFlag = ImGuiSliderFlags_AlwaysClamp;
+   ImGui::DragFloat(LocalizeEditorText("幅 (m)", "Width (m)"), &width_, 0.01f, kMinWidth, maxValue, "%.3f", kClampFlag);
    ImGui::DragFloat(
-      LocalizeEditorText("寿命 (s)", "Lifetime (s)"), &lifetime_, 0.01f, kMinLifetime, maxValue, "%.3f", clamp);
+      LocalizeEditorText("寿命 (s)", "Lifetime (s)"), &lifetime_, 0.01f, kMinLifetime, maxValue, "%.3f", kClampFlag);
    ImGui::DragFloat(LocalizeEditorText("記録間隔 (m)", "Sample Spacing (m)"), &minDistance_, 0.01f, kMinDistance,
-      maxValue, "%.3f", clamp);
+      maxValue, "%.3f", kClampFlag);
    ImGui::DragFloat(LocalizeEditorText("分割距離 (m)", "Break Distance (m)"), &breakDistance_, 0.1f, minDistance_,
-      maxValue, "%.3f", clamp);
+      maxValue, "%.3f", kClampFlag);
    breakDistance_ = std::max(breakDistance_, minDistance_);
 
    for (size_t index = 0; index < offsets_.size(); ++index) {

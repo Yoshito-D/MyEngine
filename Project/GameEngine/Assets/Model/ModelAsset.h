@@ -57,12 +57,12 @@ struct VertexInfluence {
    std::array<int32_t, kNumMaxInfluence> jointIndices; ///< 重みに対応するジョイント番号。
 };
 
-struct WellForGPU {
+struct GpuSkinningPaletteEntry {
    Matrix4x4 skeletonSpaceMatrix;                 ///< ジョイント座標をスケルトン基準へ変換する行列。
    Matrix4x4 skeletonSpaceInverseTransposeMatrix; ///< スキニング後の法線変換に使う逆転置行列。
 };
 
-struct SkinningInformationForGPU {
+struct GpuSkinningConstants {
    uint32_t numVertices = 0; ///< 処理対象の頂点数。Computeの範囲外アクセスを防ぐ上限。
    uint32_t padding[3] = {}; ///< GPU転送データの配置境界を揃える未使用領域。
 };
@@ -71,41 +71,41 @@ struct ModelData;
 
 class SkinCluster {
    static void CreateInputSkinningResourceViews(GraphicsDevice* device, SkinCluster& skinCluster,
-      const std::vector<MeshData>& meshes, const std::vector<ComPtr<ID3D12Resource>>& vertices);
+      const std::vector<MeshData>& meshes, const std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>>& vertices);
    static void CreateOutputSkinningResources(
       GraphicsDevice* device, SkinCluster& skinCluster, const std::vector<MeshData>& meshes);
 
    // 不変な入力はコピー間で共有し、Palette/出力を差し替える際には対応する所有権も置換する。
    /// @brief メッシュごとの入力頂点SRVの共有所有権。
-   std::vector<std::shared_ptr<SrvDescriptorAllocation>> inputVertexDescriptors;
+   std::vector<std::shared_ptr<SrvDescriptorAllocation>> inputVertexDescriptors_;
    /// @brief メッシュごとの頂点ウェイトSRVの共有所有権。
-   std::vector<std::shared_ptr<SrvDescriptorAllocation>> influenceDescriptors;
+   std::vector<std::shared_ptr<SrvDescriptorAllocation>> influenceDescriptors_;
    /// @brief メッシュごとのスキニング出力UAVの共有所有権。
-   std::vector<std::shared_ptr<SrvDescriptorAllocation>> skinnedVertexDescriptors;
-   std::shared_ptr<SrvDescriptorAllocation> paletteDescriptor;             ///< ジョイント行列パレットSRVの共有所有権。
-   std::vector<Matrix4x4> inverseBindPoseMatrices;                         // 逆バインドポーズ行列のリスト
-   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> influenceResources; // メッシュごとの頂点影響リソース
-   std::vector<D3D12_VERTEX_BUFFER_VIEW> influenceBufferViews;             // メッシュごとの頂点バッファ
-   std::vector<VertexInfluence*> mappedInfluenceData;                      // メッシュごとのマップ済み頂点影響データ
+   std::vector<std::shared_ptr<SrvDescriptorAllocation>> skinnedVertexDescriptors_;
+   std::shared_ptr<SrvDescriptorAllocation> paletteDescriptor_;             ///< ジョイント行列パレットSRVの共有所有権。
+   std::vector<Matrix4x4> inverseBindPoseMatrices_;                         // 逆バインドポーズ行列のリスト
+   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> influenceResources_; // メッシュごとの頂点影響リソース
+   std::vector<D3D12_VERTEX_BUFFER_VIEW> influenceBufferViews_;             // メッシュごとの頂点バッファ
+   std::vector<VertexInfluence*> mappedInfluenceData_;                      // メッシュごとのマップ済み頂点影響データ
    /// @brief メッシュごとの入力頂点SRVのCPU/GPUハンドル。
-   std::vector<std::pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>> inputVertexSrvHandles;
+   std::vector<std::pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>> inputVertexSrvHandles_;
    /// @brief メッシュごとの頂点ウェイトSRVのCPU/GPUハンドル。
-   std::vector<std::pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>> influenceSrvHandles;
+   std::vector<std::pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>> influenceSrvHandles_;
    /// @brief インスタンス固有のスキニング済み頂点を保持するGPUバッファ。
-   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> skinnedVertexResources;
+   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> skinnedVertexResources_;
    /// @brief スキニング済み頂点バッファを描画入力に指定するビュー。
-   std::vector<D3D12_VERTEX_BUFFER_VIEW> skinnedVertexBufferViews;
+   std::vector<D3D12_VERTEX_BUFFER_VIEW> skinnedVertexBufferViews_;
    /// @brief スキニング出力先UAVのCPU/GPUハンドル。
-   std::vector<std::pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>> skinnedVertexUavHandles;
+   std::vector<std::pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>> skinnedVertexUavHandles_;
    /// @brief メッシュごとの頂点数をComputeへ渡す定数バッファ。
-   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> skinningInformationResources;
+   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> skinningConstantBuffers_;
    /// @brief 頂点数定数バッファの永続Map先。対応リソースが寿命を管理する。
-   std::vector<SkinningInformationForGPU*> mappedSkinningInformationData;
-   std::vector<D3D12_RESOURCE_STATES> skinnedVertexResourceStates; ///< スキニング出力バッファごとの現在の遷移状態。
-   Microsoft::WRL::ComPtr<ID3D12Resource> paletteResource;         ///< ジョイント行列パレットを格納するGPUリソース。
-   std::span<WellForGPU> mappedPalette; // マップされたスケルトン行列データへのスパン
+   std::vector<GpuSkinningConstants*> mappedSkinningConstants_;
+   std::vector<D3D12_RESOURCE_STATES> skinnedVertexResourceStates_; ///< スキニング出力バッファごとの現在の遷移状態。
+   Microsoft::WRL::ComPtr<ID3D12Resource> paletteResource_;         ///< ジョイント行列パレットを格納するGPUリソース。
+   std::span<GpuSkinningPaletteEntry> mappedPalette_; // マップされたスケルトン行列データへのスパン
    std::pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>
-      paletteSrvHandle; // パレット用のCPU/GPUディスクリプタハンドル
+      paletteSrvHandle_; // パレット用のCPU/GPUディスクリプタハンドル
 
 public:
    /// @brief 未確保のスキニング状態を構築する。
@@ -117,7 +117,7 @@ public:
    /// @param modelData メッシュとジョイントウェイトを含むモデルデータ。
    /// @param vertices 各メッシュの入力頂点リソース。生成結果の利用中は有効に保つ。
    static SkinCluster Create(GraphicsDevice* device, const Skeleton& skeleton, const ModelData& modelData,
-      const std::vector<ComPtr<ID3D12Resource>>& vertices);
+      const std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>>& vertices);
 
    /// @brief 不変な入力を共有し、パレットと出力を個別に確保した描画インスタンスを生成する。
    /// @param device 元クラスタと同じリソースの確保元。
@@ -152,7 +152,7 @@ public:
    bool DispatchSkinning(ID3D12GraphicsCommandList* commands, size_t meshIndex, const std::array<UINT, 5>& slots);
 
    /// @brief パレットのリソースとディスクリプターが利用可能か調べる。
-   bool HasPalette() const { return paletteResource && paletteSrvHandle.second.ptr != 0 && !mappedPalette.empty(); }
+   bool HasPalette() const { return paletteResource_ && paletteSrvHandle_.second.ptr != 0 && !mappedPalette_.empty(); }
 
    /// @brief サブメッシュの頂点数が確保済み出力と一致するか確認する。
    bool CanSkinVertices(size_t meshIndex, size_t count) const;
@@ -255,10 +255,10 @@ private:
    std::string assetId_;                                     ///< このモデルの完全なアセットID。
    ModelData modelData_;                                     ///< 読み込み済みのメッシュ・マテリアル・スキニング情報。
    Collider::AABB localBounds_{};                             ///< 読み込み時に計算した全メッシュの境界。
-   std::vector<ComPtr<ID3D12Resource>> vertexResources_;     // 複数リソース
+   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> vertexResources_;     // 複数リソース
    std::vector<D3D12_VERTEX_BUFFER_VIEW> vertexBufferViews_; // 複数ビュー
    std::vector<Mesh::VertexData*> mappedVertexData_;         // 複数マップデータ
-   std::vector<ComPtr<ID3D12Resource>> indexResources_;      // 複数インデックスバッファ
+   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> indexResources_;      // 複数インデックスバッファ
    std::vector<D3D12_INDEX_BUFFER_VIEW> indexBufferViews_;   // 複数インデックスビュー
    std::vector<uint32_t*> mappedIndexData_;                  // 複数インデックスマップデータ
    std::optional<Skeleton> skeleton_;                        // スケルトン（オプション）

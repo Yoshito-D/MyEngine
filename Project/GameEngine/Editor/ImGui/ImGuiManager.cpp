@@ -1,5 +1,5 @@
-#ifdef USE_IMGUI
 #include "GameEngine/pch.h"
+#ifdef USE_IMGUI
 #include "GameEngine/Utility/Logger.h"
 #include "GameEngine/Editor/ImGui/ImGuiManager.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
@@ -149,13 +149,13 @@ void ImGuiManager::Initialize(HWND hwnd, GraphicsDevice* device) {
 
    // ImGuiのフォントアトラス用SRVを共有ヒープから1枠確保し、バックエンドの寿命中固定する。
    const UINT imguiSrvIndex = device->GetNextSrvIndex();
-   const D3D12_CPU_DESCRIPTOR_HANDLE imguiSrvHandleCPU = CD3DX12_CPU_DESCRIPTOR_HANDLE(
-      device->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart(), imguiSrvIndex, device->GetDescriptorSizeCBVSRVUAV());
-   const D3D12_GPU_DESCRIPTOR_HANDLE imguiSrvHandleGPU = CD3DX12_GPU_DESCRIPTOR_HANDLE(
-      device->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart(), imguiSrvIndex, device->GetDescriptorSizeCBVSRVUAV());
+   const D3D12_CPU_DESCRIPTOR_HANDLE imguiSrvHandleCpu = CD3DX12_CPU_DESCRIPTOR_HANDLE(
+      device->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart(), imguiSrvIndex, device->GetCbvSrvUavDescriptorSize());
+   const D3D12_GPU_DESCRIPTOR_HANDLE imguiSrvHandleGpu = CD3DX12_GPU_DESCRIPTOR_HANDLE(
+      device->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart(), imguiSrvIndex, device->GetCbvSrvUavDescriptorSize());
 
    if (!ImGui_ImplDX12_Init(device->GetDevice(), swapChainDesc.BufferCount, DXGI_FORMAT_R8G8B8A8_UNORM,
-          device->GetSRVHeap(), imguiSrvHandleCPU, imguiSrvHandleGPU)) {
+          device->GetSrvHeap(), imguiSrvHandleCpu, imguiSrvHandleGpu)) {
       Logger::Fail("Cannot initialize editor D3D12 backend", Logger::LogChannel::Editor);
    }
 
@@ -364,7 +364,7 @@ void ImGuiManager::ShowViewport(OffscreenRenderTarget* renderTarget, bool& isSce
       return;
    }
 
-   D3D12_GPU_DESCRIPTOR_HANDLE handle = renderTarget->GetSRVHandleGPU();
+   D3D12_GPU_DESCRIPTOR_HANDLE handle = renderTarget->GetSrvHandleGpu();
 
    // DX12バックエンドではGPUディスクリプタ値をImTextureIDとして渡す。
    ImTextureID texId = (ImTextureID)(handle.ptr);

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "GameEngine/Math/Types/Matrix4x4.h"
-
 namespace GameEngine {
+
+struct Matrix4x4;
 
 /// @brief 4つの浮動小数点成分を持つベクトル。
 /// @details 3次元の同次座標やRGBA色など、4成分をまとめて扱う用途に使用する。

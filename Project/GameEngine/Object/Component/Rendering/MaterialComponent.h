@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Graphics/Resources/Material.h"
 #include <cstddef>
@@ -9,12 +13,19 @@
 #include <vector>
 
 namespace GameEngine {
+class AssetManager;
+class MaterialManager;
+class TextureManager;
 class Material;
 class Texture;
-class PSOManager;
+class PipelineManager;
 
 /// @brief Objectのマテリアルスロットとテクスチャ参照を名前付きで永続化する
-class MaterialComponent final : public IObjectComponent {
+class MaterialComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief マテリアルとテクスチャで使用できるスロット数の上限。有効な添字はこの値未満。
    static constexpr size_t kMaxMaterialSlots = 4096;
@@ -25,40 +36,8 @@ public:
    /// @brief エディタへ表示するローカライズ済み名称
    static constexpr ComponentDisplayName kDisplayName{"マテリアル", "Material"};
 
-   /// @brief 名前から既存マテリアルを解決する関数型
-   using MaterialResolver = std::function<Material*(const std::string&)>;
-
-   /// @brief 名前と初期値からマテリアルを作成する関数型
-   using MaterialCreator = std::function<Material*(const std::string&, uint32_t, int32_t, const Matrix4x4&)>;
-
-   /// @brief 選択可能なマテリアル名一覧を返す関数型
-   using MaterialNamesProvider = std::function<std::vector<std::string>()>;
-
-   /// @brief 名前からテクスチャを解決する関数型
-   using TextureResolver = std::function<Texture*(const std::string&)>;
-
-   /// @brief 名前から環境テクスチャを解決する関数型
-   using EnvironmentTextureResolver = std::function<Texture*(const std::string&)>;
-
-   /// @brief 全MaterialComponentが使用するマテリアル解決関数を設定する
-   /// @param resolver 名前から既存マテリアルを返す関数
-   static void SetMaterialResolver(MaterialResolver resolver);
-
-   /// @brief 全MaterialComponentが使用するマテリアル生成関数を設定する
-   /// @param creator 名前と初期値からマテリアルを生成する関数
-   static void SetMaterialCreator(MaterialCreator creator);
-
-   /// @brief エディタのマテリアル候補供給関数を設定する
-   /// @param provider 名前一覧を返す関数
-   static void SetMaterialNamesProvider(MaterialNamesProvider provider);
-
-   /// @brief 全MaterialComponentが使用するテクスチャ解決関数を設定する
-   /// @param resolver 名前からテクスチャを返す関数
-   static void SetTextureResolver(TextureResolver resolver);
-
-   /// @brief 全MaterialComponentが使用する環境テクスチャ解決関数を設定する
-   /// @param resolver 名前から環境テクスチャを返す関数
-   static void SetEnvironmentTextureResolver(EnvironmentTextureResolver resolver);
+   /// @brief 所有元の材質・画像とPSOを参照する描画コンポーネントを構築する。
+   MaterialComponent(AssetManager& assets, const PipelineManager& pipelines);
 
    /// @brief 名前付きマテリアルを解決し、存在しなければ指定初期値で作成する
    /// @param name 共有マテリアル名
@@ -83,9 +62,6 @@ public:
    /// @param materials 新しいマテリアル一覧
    /// @param materialNames 各スロットの保存名
    void AssignMaterials(const std::vector<Material*>& materials, const std::vector<std::string>& materialNames = {});
-
-   /// @brief API検証とInspectorで使用する共有パイプラインカタログを設定する。
-   static void SetPipelineManager(const PSOManager* manager);
 
    /// @brief 実効スロットマテリアルを取得する。存在しないスロットはスロット0を継承する。
    const Material* GetMaterial(size_t slot = 0) const;
@@ -190,7 +166,7 @@ private:
 
 private:
    void SyncMaterialNamesSize();
-   static const PSOManager* pipelineManager_; ///< 独自マテリアルの描画契約を解決するPSO管理オブジェクトへの参照。
+   const PipelineManager* pipelineManager_; ///< 独自マテリアルの描画契約を解決するPSO管理オブジェクトへの参照。
    std::vector<std::unique_ptr<Material>> overrides_; ///< スロットごとのインスタンス専用マテリアルの所有一覧。
    std::vector<Material*> sharedMaterials_;           ///< スロットごとに割り当てられた共有マテリアルへの非所有参照。
 #ifdef USE_IMGUI
@@ -198,12 +174,8 @@ private:
    bool editShared_ = false;  ///< インスタンス専用値ではなく共有マテリアル自体を編集するかどうか。
 #endif
 
-   static MaterialResolver resolver_;           ///< 論理名から共有マテリアルを解決する外部提供の処理。
-   static MaterialCreator creator_;             ///< 共有マテリアルの生成を委譲する外部提供の処理。
-   static MaterialNamesProvider namesProvider_; ///< 選択可能な共有マテリアル名の一覧を取得する処理。
-   static TextureResolver textureResolver_;     ///< テクスチャ名から読み込み済み実体を解決する外部提供の処理。
-   /// @brief 環境マッピング用のキューブマップ名を解決する処理。
-   static EnvironmentTextureResolver environmentTextureResolver_;
+   MaterialManager& sharedMaterialAssets_;
+   TextureManager& textureAssets_;
    std::vector<std::string> materialNames_; ///< 各マテリアルスロットの保存名。
    std::vector<std::string> textureNames_;  ///< 各マテリアルスロットのテクスチャ名。
    Vector2 textureLeftTop_ = {0.0f, 0.0f};  ///< Spriteなどの矩形描画で使用するテクスチャ左上座標。

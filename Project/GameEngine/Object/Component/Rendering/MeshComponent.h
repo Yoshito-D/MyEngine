@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Assets/Model/ModelAsset.h"
 #include "GameEngine/Math/VectorMath.h"
@@ -14,7 +18,11 @@ class Texture;
 class PrimitiveMeshFactory;
 
 /// @brief モデルファイルまたはエンジン標準プリミティブを選択してメッシュを供給するコンポーネント
-class MeshComponent final : public IObjectComponent {
+class MeshComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "MeshComponent";

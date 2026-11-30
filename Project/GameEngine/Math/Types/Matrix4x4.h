@@ -1,10 +1,5 @@
 #pragma once
 
-#include <DirectXMath.h>
-#include "GameEngine/Math/Types/Vector4.h"
-
-using namespace DirectX;
-
 namespace GameEngine {
 
 /// @brief 4行4列の浮動小数点行列。

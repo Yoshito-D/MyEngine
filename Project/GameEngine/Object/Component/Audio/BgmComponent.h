@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
@@ -10,7 +14,11 @@
 namespace GameEngine {
 
 /// @brief 1シーン分のBGM要求。再生はAudioのBgmPlayerが所有する。
-class BgmComponent final : public IObjectComponent {
+class BgmComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    static constexpr const char* kTypeName = "BgmComponent";          ///< シリアライズで使用する安定した型名。
    static constexpr ComponentDisplayName kDisplayName{"BGM", "BGM"}; ///< エディターに表示する日本語名と英語名。

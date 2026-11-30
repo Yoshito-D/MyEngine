@@ -5,9 +5,6 @@
 
 namespace GameEngine {
 namespace {
-GraphicsDevice* sDevice_ = nullptr;
-bool sIsInitialized_ = false;
-
 bool IsFiniteMatrix(const Matrix4x4& matrix) {
    for (const auto& row : matrix.m) {
       for (float element : row) {
@@ -28,21 +25,14 @@ Matrix4x4 NormalMatrix(const Matrix4x4& world) {
 }
 }
 
-void TransformationMatrix::Initialize(GraphicsDevice* device) {
-   if (sIsInitialized_) return;
-
-   sDevice_ = device;
-   sIsInitialized_ = true;
-}
-
-void TransformationMatrix::Create(const Matrix4x4& wvp, const Matrix4x4& world) {
-   if (!sIsInitialized_) return;
-
+void TransformationMatrix::Create(ID3D12Device& device, const Matrix4x4& wvp, const Matrix4x4& world) {
    transformationMatrixResource_ =
-      ResourceHelper::CreateBufferResource(sDevice_->GetDevice(), sizeof(TransformationMatrixData));
+      ResourceHelper::CreateBufferResource(&device, sizeof(TransformationMatrixData));
 
    // 書き込むためのアドレスを取得
-   transformationMatrixResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData_));
+   ResourceHelper::CheckGraphicsResult(
+      transformationMatrixResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData_)),
+      "Map transform constants", &device);
    *transformationMatrixData_ = {MakeIdentity4x4(), MakeIdentity4x4(), MakeIdentity4x4()};
 
    if (IsFiniteMatrix(wvp) && IsFiniteMatrix(world)) {

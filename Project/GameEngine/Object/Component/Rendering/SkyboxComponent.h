@@ -1,28 +1,32 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/VectorMath.h"
 #include <functional>
 #include <string>
 
 namespace GameEngine {
+class TextureManager;
 class Texture;
 
 /// @brief Skybox固有のキューブマップと色を保持するコンポーネント
-class SkyboxComponent final : public IObjectComponent {
+class SkyboxComponent final : public IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "SkyboxComponent";
    /// @brief エディターに表示する日本語名と英語名。
    static constexpr ComponentDisplayName kDisplayName{"スカイボックス", "Skybox"};
 
-   /// @brief Asset名から非所有のTexture参照を取得するコールバック
-   using TextureResolver = std::function<Texture*(const std::string&)>;
-
-   /// @brief キューブマップ名からテクスチャを解決する関数を設定する
-   /// @param resolver 全インスタンスで共有する名前解決関数。空関数で解決を無効化する
-   /// @note resolverが参照するサービスはSkyboxComponentからの呼出し中、生存している必要がある
-   static void SetTextureResolver(TextureResolver resolver);
+   /// @brief キューブマップを取得するアセット管理を指定する。
+   explicit SkyboxComponent(TextureManager& textures);
 
    /// @brief コンポーネントの型名を取得する
    /// @return SkyboxComponent
@@ -40,7 +44,7 @@ public:
 
    /// @brief 使用中のキューブマップテクスチャを取得する
    /// @return 解決済みテクスチャ。未設定または不正ならnullptr
-   /// @details 未解決のtextureNameがあればTextureResolverを呼び、Cubemapだけをキャッシュする
+   /// @details 未解決のtextureNameがあればアセット管理から解決し、Cubemapだけをキャッシュする
    Texture* GetTexture() const;
 
    /// @brief 使用中のキューブマップ名を取得する
@@ -80,7 +84,7 @@ public:
 private:
    void ReadParameters(const nlohmann::json& data, bool initializeRuntime);
 
-   static TextureResolver textureResolver_; ///< テクスチャ名から読み込み済み実体を解決する外部提供の処理。
+   TextureManager& textures_; ///< キューブマップを解決する所有サービス。
 
    mutable Texture* texture_ = nullptr;       ///< 描画に使用するテクスチャへの非所有参照。
    std::string textureName_;                  ///< 使用中のキューブマップ名。

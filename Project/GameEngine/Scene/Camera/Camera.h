@@ -26,6 +26,12 @@ public:
    /// @brief 透視投影カメラの既定垂直FOV（ラジアン）
    static constexpr float kDefaultFovY = 0.45f;
 
+   /// @brief 透視投影で設定できる最小垂直FOV（度）。
+   static constexpr float kMinFovDegrees = 1.0f;
+
+   /// @brief 透視投影で設定できる最大垂直FOV（度）。
+   static constexpr float kMaxFovDegrees = 179.0f;
+
    /// @brief カメラの既定ニアクリップ距離
    static constexpr float kDefaultNearClip = 0.01f;
 
@@ -33,7 +39,7 @@ public:
    static constexpr float kDefaultFarClip = 100.0f;
 
    /// @brief シェーダーが参照するカメラ定数
-   struct CameraForGPU {
+   struct GpuCameraData {
       Vector3 worldPosition; ///< カメラのワールド位置
    };
 
@@ -43,15 +49,11 @@ public:
       Orthographic ///< 平行投影
    };
 
-   /// @brief 全CameraがGPU定数バッファ生成に使用するデバイスを設定する
-   /// @param device 初期化済みGraphicsDevice
-   static void InitializeGraphicsDevice(GraphicsDevice* device);
-
    /// @brief 初期化
    /// @param transform カメラのトランスフォーム
    /// @param projectionType プロジェクションタイプ
    void Initialize(
-      const Transform& transform = Transform(), ProjectionType projectionType = ProjectionType::Perspective);
+      GraphicsDevice& device, const Transform& transform = Transform(), ProjectionType projectionType = ProjectionType::Perspective);
 
    /// @brief 更新（ビュープロジェクション行列を再計算）
    void Update();
@@ -168,13 +170,13 @@ public:
    Vector3 GetForward() const;
 
    /// @brief カメラ定数を保持するGPUリソースを取得する
-   /// @return CameraForGPU用定数バッファ
+   /// @return GpuCameraData用定数バッファ
    ID3D12Resource* GetCameraResource() const { return cameraResource_.Get(); }
 
    /// @brief 現在のワールド位置をGPU定数バッファへ反映する
 
 private:
-   void SetCameraForGpuData();
+   void UpdateGpuCameraData();
    Transform transform_;                                                      ///< カメラのトランスフォーム。
    float fovY_ = kDefaultFovY;                                                ///< 透視投影の垂直視野角（ラジアン）。
    float aspectRatio_ = 0.0f;                                                 ///< 投影面のアスペクト比。
@@ -189,7 +191,7 @@ private:
 
    /// @brief カメラの位置・投影設定を保持する所有GPUリソース。
    Microsoft::WRL::ComPtr<ID3D12Resource> cameraResource_ = nullptr;
-   CameraForGPU* cameraForGpuData_ = nullptr; ///< カメラ定数バッファの永続Map先。
+   GpuCameraData* gpuCameraData_ = nullptr; ///< カメラ定数バッファの永続Map先。
 };
 
 } // namespace GameEngine

@@ -313,11 +313,11 @@ AudioHandle AudioSourceComponent::GetHandleForTesting(const std::string& name) c
 #endif
 #ifdef USE_IMGUI
 void AudioSourceComponent::DrawInspector() {
-   auto Tr = [](const char* ja, const char* en) { return ImGuiHelper::Localize({ja, en}); };
+   auto tr = [](const char* ja, const char* en) { return ImGuiHelper::Localize({ja, en}); };
 
    if (!GameEngine::DrawParameterInspectorHeader(MakeObjectComponentHeaderLabel(GetTypeName()).c_str())) return;
 
-   if (ImGui::Button(Tr("スロット追加", "Add Slot"))) {
+   if (ImGui::Button(tr("スロット追加", "Add Slot"))) {
       unsigned number = 1;
 
       while (FindSlot("sound" + std::to_string(number)) != slots_.size()) {
@@ -337,14 +337,14 @@ void AudioSourceComponent::DrawInspector() {
          char name[128]{};
          strncpy_s(name, slot.name.c_str(), _TRUNCATE);
 
-         if (ImGui::InputText(Tr("名前", "Name"), name, sizeof(name)) && name[0] &&
+         if (ImGui::InputText(tr("名前", "Name"), name, sizeof(name)) && name[0] &&
              (name == slot.name || FindSlot(name) == slots_.size())) {
             slot.name = name;
          }
 
          std::string clipId = slot.clipAssetId;
 
-         if (EditorUI::AssetReference(Tr("音声", "Clip"), clipId, EditorAssetType::Audio)) {
+         if (EditorUI::AssetReference(tr("音声", "Clip"), clipId, EditorAssetType::Audio)) {
             if (clipId.empty() || EngineContext::GetSoundClip(clipId)) {
                SetClip(slot.name, clipId);
             } else {
@@ -353,12 +353,12 @@ void AudioSourceComponent::DrawInspector() {
          }
 
          if (!slot.clipAssetId.empty() && !runtime_[i].clip) {
-            ImGui::TextUnformatted(Tr("音声が見つかりません", "Unresolved audio asset"));
+            ImGui::TextUnformatted(tr("音声が見つかりません", "Unresolved audio asset"));
          }
 
          std::int32_t bus = slot.bus == AudioBus::Ui ? 1 : 0;
 
-         if (ImGui::Combo(Tr("区分", "Bus"), &bus, "SE\0UI\0")) {
+         if (ImGui::Combo(tr("区分", "Bus"), &bus, "SE\0UI\0")) {
             slot.bus = bus ? AudioBus::Ui : AudioBus::Se;
 
             if (auto* audio = EngineContext::GetAudio()) {
@@ -366,22 +366,22 @@ void AudioSourceComponent::DrawInspector() {
             }
          }
 
-         if (ImGui::SliderFloat(Tr("音量", "Volume"), &slot.volume, 0.0f, 1.0f)) {
+         if (ImGui::SliderFloat(tr("音量", "Volume"), &slot.volume, 0.0f, 1.0f)) {
             if (auto* audio = EngineContext::GetAudio()) {
                audio->SetVolume(runtime_[i].handle, slot.volume);
             }
          }
 
-         if (ImGui::SliderFloat(Tr("ピッチ", "Pitch"), &slot.pitch, 0.1f, 2.0f)) {
+         if (ImGui::SliderFloat(tr("ピッチ", "Pitch"), &slot.pitch, 0.1f, 2.0f)) {
             if (auto* audio = EngineContext::GetAudio()) {
                audio->SetPitch(runtime_[i].handle, slot.pitch);
             }
          }
 
-         ImGui::Checkbox(Tr("ループ", "Loop"), &slot.loop);
-         ImGui::Checkbox(Tr("開始時に再生", "Play On Start"), &slot.playOnStart);
+         ImGui::Checkbox(tr("ループ", "Loop"), &slot.loop);
+         ImGui::Checkbox(tr("開始時に再生", "Play On Start"), &slot.playOnStart);
 
-         if (ImGui::Button(Tr("試聴", "Preview")) && runtime_[i].clip) {
+         if (ImGui::Button(tr("試聴", "Preview")) && runtime_[i].clip) {
             if (auto* audio = EngineContext::GetAudio()) {
                audio->PlayOneShot(runtime_[i].clip, slot.bus, slot.volume, slot.pitch, true);
             }
@@ -389,7 +389,7 @@ void AudioSourceComponent::DrawInspector() {
 
          ImGui::SameLine();
 
-         if (ImGui::Button(Tr("試聴停止", "Stop Preview"))) {
+         if (ImGui::Button(tr("試聴停止", "Stop Preview"))) {
             if (auto* audio = EngineContext::GetAudio()) {
                audio->StopPreviews();
             }
@@ -397,7 +397,7 @@ void AudioSourceComponent::DrawInspector() {
 
          ImGui::SameLine();
 
-         if (ImGui::Button(Tr("削除", "Remove"))) {
+         if (ImGui::Button(tr("削除", "Remove"))) {
             removeName = slot.name;
          }
 

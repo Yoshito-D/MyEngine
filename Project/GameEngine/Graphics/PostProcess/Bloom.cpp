@@ -19,7 +19,7 @@ void Bloom::Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarg
    UpdateConstantBuffer();
 }
 
-void Bloom::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+void Bloom::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
    const bool useBloom = intensity_ > 0.0f && EnsureBlurTarget();
@@ -38,9 +38,9 @@ void Bloom::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
          0, 0, static_cast<LONG>(GetRenderTarget()->GetWidth()), static_cast<LONG>(GetRenderTarget()->GetHeight()));
       commands->RSSetViewports(1, &viewport);
       commands->RSSetScissorRects(1, &scissor);
-      ID3D12DescriptorHeap* heaps[] = {GetDevice()->GetSRVHeap()};
+      ID3D12DescriptorHeap* heaps[] = {GetDevice()->GetSrvHeap()};
       commands->SetDescriptorHeaps(static_cast<UINT>(std::size(heaps)), heaps);
-      DrawPass(Pass::Horizontal, inputSRV);
+      DrawPass(Pass::Horizontal, inputSrv);
 
       barrier = CD3DX12_RESOURCE_BARRIER::Transition(
          blurTexture_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
@@ -49,21 +49,21 @@ void Bloom::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
 
    // 中間画像を確保できない場合も元画像を出力し、後続エフェクトに未描画の面を渡さない。
    GetRenderTarget()->PreDraw(false);
-   DrawPass(useBloom ? Pass::Composite : Pass::Copy, inputSRV);
+   DrawPass(useBloom ? Pass::Composite : Pass::Copy, inputSrv);
    GetRenderTarget()->PostDraw();
 }
 
-void Bloom::DrawPass(Pass pass, D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+void Bloom::DrawPass(Pass pass, D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    auto* commands = GetDevice()->GetCommandList();
    commands->SetPipelineState(GetPipeline()->GetPipelineState());
    commands->SetGraphicsRootSignature(GetRootSignature()->GetRootSignature());
    commands->SetGraphicsRootConstantBufferView(GetConstantBufferRootSlot(),
       constantBuffer_->GetGPUVirtualAddress() + kConstantBufferStride * static_cast<size_t>(pass));
-   commands->SetGraphicsRootDescriptorTable(GetInputTextureRootSlot(), inputSRV);
+   commands->SetGraphicsRootDescriptorTable(GetInputTextureRootSlot(), inputSrv);
 
    // 横パスでは描画中の中間画像をSRVへ束縛せず、未使用スロットにも安全な入力画像を指定する。
    commands->SetGraphicsRootDescriptorTable(
-      GetAuxiliaryTextureRootSlot(), pass == Pass::Composite ? blurSrvHandle_ : inputSRV);
+      GetAuxiliaryTextureRootSlot(), pass == Pass::Composite ? blurSrvHandle_ : inputSrv);
    commands->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
    commands->DrawInstanced(3, 1, 0, 0);
 }
@@ -128,10 +128,10 @@ bool Bloom::EnsureBlurTarget() {
    blurTexture_ = std::move(texture);
    gpu->CreateRenderTargetView(blurTexture_.Get(), nullptr, blurRtvHeap_->GetCPUDescriptorHandleForHeapStart());
    const UINT index = blurSrvAllocation_->GetIndex();
-   const UINT stride = GetDevice()->GetDescriptorSizeCBVSRVUAV();
-   auto cpuHandle = GetDevice()->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart();
+   const UINT stride = GetDevice()->GetCbvSrvUavDescriptorSize();
+   auto cpuHandle = GetDevice()->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart();
    cpuHandle.ptr += static_cast<SIZE_T>(index) * stride;
-   blurSrvHandle_ = GetDevice()->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart();
+   blurSrvHandle_ = GetDevice()->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart();
    blurSrvHandle_.ptr += static_cast<UINT64>(index) * stride;
 
    D3D12_SHADER_RESOURCE_VIEW_DESC srv{};

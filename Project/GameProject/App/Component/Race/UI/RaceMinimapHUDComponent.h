@@ -1,8 +1,13 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Graphics/Renderer/Pass/SphereMapRenderer.h"
 #include "GameEngine/Math/Types/Quaternion.h"
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
+#include "GameProject/App/Component/Camera/ICameraViewInputCapture.h"
 #include <optional>
 
 namespace App {
@@ -13,7 +18,11 @@ class RaceManagerComponent;
 class VehicleInputComponent;
 
 /// @brief プレイヤー周辺の回転可能な円形ミニマップとゴール直線距離を管理する。
-class RaceMinimapHUDComponent final : public GameEngine::IObjectComponent {
+class RaceMinimapHUDComponent final : public GameEngine::IObjectComponent, public ICameraViewInputCapture
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    static constexpr const char* kTypeName = "RaceMinimapHUDComponent"; ///< 保存用の型名。
    static constexpr const char* kObjectId = "Object:RaceMinimapHUD";    ///< 各コースに置くHUDの安定ID。
@@ -49,7 +58,7 @@ public:
 
    /// @brief 地図の表示中に対象プレイヤーの視点入力を受け持つかを返す。
    /// @param player 視点入力を使うプレイヤー。
-   bool HandlesViewInputFor(const GameEngine::Object& player) const;
+   bool HandlesViewInputFor(const GameEngine::Object& player) const override;
 
    /// @brief チュートリアルの進行に応じて地図と距離の表示を許可する。
    /// @param enabled 表示を許可する場合true。

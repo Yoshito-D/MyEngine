@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Math/Types/Transform.h"
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameProject/App/Component/Vehicle/VehicleEvents.h"
@@ -39,7 +43,11 @@ struct VehicleEffectBinding {
 };
 
 /// @brief 車両イベントに応じてパーティクルを操作し、飛行中に煙またはトレイルを放出する。
-class VehicleEffectController final : public GameEngine::IObjectComponent {
+class VehicleEffectController final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 車両の操作とイベント状態が確定した後に演出を適用する。
    GameEngine::ObjectUpdatePhase GetUpdatePhase() const override { return GameEngine::ObjectUpdatePhase::Presentation; }

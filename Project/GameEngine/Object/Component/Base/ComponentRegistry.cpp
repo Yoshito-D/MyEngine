@@ -10,10 +10,14 @@ namespace GameEngine {
 bool ComponentRegistry::RegisterFactory(const std::string& typeName, Factory factory, ComponentDisplayName displayName,
    ObjectTypeMask supportedObjectTypes) {
    if (typeName.empty() || !factory || supportedObjectTypes == 0) {
+      registrationErrors_.push_back("Invalid component registration: " + typeName);
       return false;
    }
 
-   registrations_[typeName] = Registration{std::move(factory), supportedObjectTypes};
+   if (!registrations_.try_emplace(typeName, Registration{std::move(factory), supportedObjectTypes}).second) {
+      registrationErrors_.push_back("Duplicate component type: " + typeName);
+      return false;
+   }
 #ifdef USE_IMGUI
    if ((displayName.japanese && displayName.japanese[0] != '\0') ||
        (displayName.english && displayName.english[0] != '\0')) {
@@ -21,6 +25,18 @@ bool ComponentRegistry::RegisterFactory(const std::string& typeName, Factory fac
    }
 #endif
    return true;
+}
+
+void ComponentRegistry::ValidateRegistrations() const {
+   if (registrationErrors_.empty()) return;
+
+   std::string message = "Component registration failed";
+
+   for (const auto& error : registrationErrors_) {
+      message += "\n" + error;
+   }
+
+   Logger::Fail(message);
 }
 
 IObjectComponent* ComponentRegistry::CreateComponent(Object& owner, const std::string& typeName) const {

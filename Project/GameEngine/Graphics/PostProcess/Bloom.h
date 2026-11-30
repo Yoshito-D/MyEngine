@@ -18,8 +18,8 @@ public:
    void Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarget) override;
 
    /// @brief エフェクトを適用
-   /// @param inputSRV 入力SRV
-   void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) override;
+   /// @param inputSrv 入力SRV
+   void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
 #ifdef USE_IMGUI
    /// @brief ブルームのしきい値・強度・ぼかし半径を編集する。
@@ -98,6 +98,6 @@ private:
    void CreateConstantBuffer();
    void UpdateConstantBuffer();
    bool EnsureBlurTarget();
-   void DrawPass(Pass pass, D3D12_GPU_DESCRIPTOR_HANDLE inputSRV);
+   void DrawPass(Pass pass, D3D12_GPU_DESCRIPTOR_HANDLE inputSrv);
 };
 }

@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include <string>
 
@@ -10,7 +14,11 @@ class RaceManagerComponent;
 class VehicleInputComponent;
 
 /// @brief 接続状態に応じたゲームパッドまたはキーボードの操作ガイドをリザルト以外でUITextへ表示する。
-class GamepadGuideTextComponent final : public GameEngine::IObjectComponent {
+class GamepadGuideTextComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "GamepadGuideTextComponent";

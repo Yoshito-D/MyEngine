@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector3.h"
 #include "GameEngine/Math/Types/Quaternion.h"
@@ -14,7 +18,11 @@ class GravityBody;
 /// - 入力による加速・反転は即時反映
 /// - 入力を弱めるか離すと angularDamping に従って指数的に減衰
 /// - 着地した瞬間に角速度をリセットする（VehicleMover から呼ばれる）
-class VehicleAirController final : public GameEngine::IObjectComponent {
+class VehicleAirController final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "VehicleAirController";

@@ -8,8 +8,6 @@
 #include <vector>
 #include <d3d12shader.h>
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 /// @brief シェーダータイプ
 enum class ShaderType {
@@ -69,7 +67,7 @@ struct ShaderReflectionInfo {
 
 /// @brief コンパイル済みシェーダー
 struct CompiledShader {
-   ComPtr<IDxcBlob> blob;           ///< コンパイル済みシェーダーの所有バイトコード。
+   Microsoft::WRL::ComPtr<IDxcBlob> blob;           ///< コンパイル済みシェーダーの所有バイトコード。
    ShaderType type;                 ///< コンパイル済みバイトコードのシェーダーステージ。
    std::string name;                ///< ファイル名から取得するシェーダーの識別名。
    std::wstring filePath;           ///< 再読み込みに使う生成済みバイナリのパス。
@@ -151,7 +149,7 @@ public:
    bool ReloadAllShaders();
 
 private:
-   ComPtr<IDxcUtils> dxcUtils_;   ///< バイナリ読み込みとリフレクションに使うDXCユーティリティ。
+   Microsoft::WRL::ComPtr<IDxcUtils> dxcUtils_;   ///< バイナリ読み込みとリフレクションに使うDXCユーティリティ。
    std::wstring shaderDirectory_; ///< 再走査に使う生成済みバイナリのディレクトリ。
    std::unordered_map<std::string, CompiledShader> shaders_; ///< 識別名とステージで引くシェーダー。
 

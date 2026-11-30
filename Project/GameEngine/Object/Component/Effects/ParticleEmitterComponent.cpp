@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Object/Component/Effects/ParticleEmitterComponent.h"
@@ -654,7 +655,15 @@ bool ParticleEmitterComponent::LoadSlot(EmitterSlot& slot) {
    std::unique_ptr<ParticleSystem> ps = std::move(slot.particleSystem);
 
    if (!ps) {
-      ps = std::make_unique<ParticleSystem>();
+      auto* world = HasOwner() ? GetOwner().GetWorld() : nullptr;
+      auto* device = world ? &world->GetGraphicsDevice() : EngineContext::GetGraphicsDevice();
+
+      if (!device) {
+         Logger::Error("Cannot load particle slot without a graphics device: " + slot.jsonPath);
+         return false;
+      }
+
+      ps = std::make_unique<ParticleSystem>(*device);
    } else {
       ps->Stop();
    }
@@ -865,15 +874,15 @@ void ParticleEmitterComponent::ReadParameters(const nlohmann::json& data, [[mayb
 
 #ifdef USE_IMGUI
 void ParticleEmitterComponent::DrawInspector() {
-   auto Tr = [](const char* japanese, const char* english) { return ImGuiHelper::Localize({japanese, english}); };
+   auto tr = [](const char* japanese, const char* english) { return ImGuiHelper::Localize({japanese, english}); };
 
    const std::string componentHeader = MakeObjectComponentHeaderLabel(GetTypeName());
 
    if (!GameEngine::DrawParameterInspectorHeader(componentHeader.c_str())) return;
 
    // ── コンポーネント共通設定 ─────────────────────
-   ImGui::DragFloat(Tr("カリング距離", "Cull Distance"), &maxCullDistance, 1.0f, 0.0f, 10000.0f);
-   ImGui::Checkbox(Tr("アタッチ先をデバッグ描画", "Debug Draw Attachments"), &debugDrawAttachments);
+   ImGui::DragFloat(tr("カリング距離", "Cull Distance"), &maxCullDistance, 1.0f, 0.0f, 10000.0f);
+   ImGui::Checkbox(tr("アタッチ先をデバッグ描画", "Debug Draw Attachments"), &debugDrawAttachments);
 
    const Skeleton* ownerSkeleton = nullptr;
 
@@ -884,40 +893,40 @@ void ParticleEmitterComponent::DrawInspector() {
    }
 
    // ── 全スロット一括制御 ────────────────────────
-   ImGui::SeparatorText(Tr("全体制御", "Global Control"));
+   ImGui::SeparatorText(tr("全体制御", "Global Control"));
 
-   if (ImGui::Button(Tr("全て再生", "Play All"))) {
+   if (ImGui::Button(tr("全て再生", "Play All"))) {
       Play();
    }
 
    ImGui::SameLine();
 
-   if (ImGui::Button(Tr("全て停止", "Stop All"))) {
+   if (ImGui::Button(tr("全て停止", "Stop All"))) {
       Stop();
    }
 
    ImGui::SameLine();
 
-   if (ImGui::Button(Tr("全て一時停止", "Pause All"))) {
+   if (ImGui::Button(tr("全て一時停止", "Pause All"))) {
       Pause();
    }
 
    ImGui::SameLine();
 
-   if (ImGui::Button(Tr("全て再開", "Resume All"))) {
+   if (ImGui::Button(tr("全て再開", "Resume All"))) {
       Resume();
    }
 
    ImGui::SameLine();
 
-   if (ImGui::Button(Tr("全て再スタート", "Restart All"))) {
+   if (ImGui::Button(tr("全て再スタート", "Restart All"))) {
       Restart();
    }
 
    // ── スロット追加 ──────────────────────────────
-   ImGui::SeparatorText(Tr("スロット", "Slots"));
+   ImGui::SeparatorText(tr("スロット", "Slots"));
 
-   if (ImGui::Button(Tr("+ スロット追加", "+ Add Slot"))) {
+   if (ImGui::Button(tr("+ スロット追加", "+ Add Slot"))) {
       AddSlot("");
    }
 
@@ -928,12 +937,12 @@ void ParticleEmitterComponent::DrawInspector() {
       EmitterSlot& slot = slots_[i];
 
       ImGui::PushID(i);
-      const std::string header = std::string(Tr("スロット", "Slot")) + " " + std::to_string(i) +
+      const std::string header = std::string(tr("スロット", "Slot")) + " " + std::to_string(i) +
                                  (slot.jsonPath.empty() ? "" : " [" + slot.jsonPath + "]") + "###ParticleEmitterSlot";
       const bool open = ImGui::CollapsingHeader(header.c_str());
 
       if (ImGui::BeginPopupContextItem("SlotContext")) {
-         if (ImGui::MenuItem(Tr("スロットを削除", "Remove Slot"))) {
+         if (ImGui::MenuItem(tr("スロットを削除", "Remove Slot"))) {
             removeIdx = i;
          }
 
@@ -943,7 +952,7 @@ void ParticleEmitterComponent::DrawInspector() {
       if (open) {
          std::string nextPath = slot.jsonPath;
 
-         if (EditorUI::AssetFileReference(Tr("パーティクル", "Particle"), nextPath, EditorAssetType::Particle)) {
+         if (EditorUI::AssetFileReference(tr("パーティクル", "Particle"), nextPath, EditorAssetType::Particle)) {
             const std::string previousPath = slot.jsonPath;
             auto previousSystem = std::move(slot.particleSystem);
             slot.jsonPath = nextPath;
@@ -959,7 +968,7 @@ void ParticleEmitterComponent::DrawInspector() {
             }
          }
 
-         if (ImGui::Button(Tr("再読み込み", "Reload"))) {
+         if (ImGui::Button(tr("再読み込み", "Reload"))) {
             if (slot.particleSystem && !slot.jsonPath.empty()) {
                slot.particleSystem->LoadFromJson(slot.jsonPath);
                {
@@ -972,11 +981,11 @@ void ParticleEmitterComponent::DrawInspector() {
          }
 
          // 再生制御
-         ImGui::SeparatorText(Tr("再生制御", "Playback"));
+         ImGui::SeparatorText(tr("再生制御", "Playback"));
          const bool playing = IsPlaying(i);
          ImGui::BeginDisabled(playing);
 
-         if (ImGui::Button(Tr("再生", "Play"))) {
+         if (ImGui::Button(tr("再生", "Play"))) {
             Play(i);
          }
 
@@ -984,68 +993,68 @@ void ParticleEmitterComponent::DrawInspector() {
          ImGui::SameLine();
          ImGui::BeginDisabled(!playing);
 
-         if (ImGui::Button(Tr("停止", "Stop"))) {
+         if (ImGui::Button(tr("停止", "Stop"))) {
             Stop(i);
          }
 
          ImGui::SameLine();
 
-         if (ImGui::Button(Tr("一時停止", "Pause"))) {
+         if (ImGui::Button(tr("一時停止", "Pause"))) {
             Pause(i);
          }
 
          ImGui::SameLine();
 
-         if (ImGui::Button(Tr("再開", "Resume"))) {
+         if (ImGui::Button(tr("再開", "Resume"))) {
             Resume(i);
          }
 
          ImGui::EndDisabled();
          ImGui::SameLine();
 
-         if (ImGui::Button(Tr("再スタート", "Restart"))) {
+         if (ImGui::Button(tr("再スタート", "Restart"))) {
             Restart(i);
          }
 
-         const char* statusStr = Tr("停止中", "Stopped");
+         const char* statusStr = tr("停止中", "Stopped");
 
          if (slot.particleSystem) {
             if (slot.particleSystem->IsPlaying()) {
-               statusStr = Tr("再生中", "Playing");
+               statusStr = tr("再生中", "Playing");
             } else if (IsFinished(i)) {
-               statusStr = Tr("完了", "Finished");
+               statusStr = tr("完了", "Finished");
             }
          }
 
-         ImGui::Text("%s: %s", Tr("状態", "Status"), statusStr);
+         ImGui::Text("%s: %s", tr("状態", "Status"), statusStr);
 
-         ImGui::Checkbox(Tr("自動再生", "Auto Play"), &slot.autoPlay);
+         ImGui::Checkbox(tr("自動再生", "Auto Play"), &slot.autoPlay);
          ImGui::SameLine();
-         ImGui::Checkbox(Tr("ループ", "Loop"), &slot.loop);
+         ImGui::Checkbox(tr("ループ", "Loop"), &slot.loop);
          ImGui::SameLine();
-         ImGui::Checkbox(Tr("1回再生して破棄", "Once & Destroy"), &slot.playOnceAndDestroy);
+         ImGui::Checkbox(tr("1回再生して破棄", "Once & Destroy"), &slot.playOnceAndDestroy);
 
          // 追従設定
-         ImGui::SeparatorText(Tr("追従設定", "Attachment"));
-         ImGui::Checkbox(Tr("位置", "Pos"), &slot.attachConfig.followPosition);
+         ImGui::SeparatorText(tr("追従設定", "Attachment"));
+         ImGui::Checkbox(tr("位置", "Pos"), &slot.attachConfig.followPosition);
          ImGui::SameLine();
-         ImGui::Checkbox(Tr("回転", "Rot"), &slot.attachConfig.followRotation);
+         ImGui::Checkbox(tr("回転", "Rot"), &slot.attachConfig.followRotation);
          ImGui::SameLine();
-         ImGui::Checkbox(Tr("スケール", "Scale"), &slot.attachConfig.followScale);
-         ImGui::DragFloat3(Tr("位置オフセット", "Pos Offset"), &slot.attachConfig.positionOffset.x, 0.05f);
+         ImGui::Checkbox(tr("スケール", "Scale"), &slot.attachConfig.followScale);
+         ImGui::DragFloat3(tr("位置オフセット", "Pos Offset"), &slot.attachConfig.positionOffset.x, 0.05f);
          Vector3 rotationOffsetDegrees = ImGuiHelper::RadiansToDegrees(slot.attachConfig.rotationOffset);
 
-         if (ImGui::DragFloat3(Tr("回転オフセット (deg)", "Rot Offset (deg)"), &rotationOffsetDegrees.x, 0.1f)) {
+         if (ImGui::DragFloat3(tr("回転オフセット (deg)", "Rot Offset (deg)"), &rotationOffsetDegrees.x, 0.1f)) {
             slot.attachConfig.rotationOffset = ImGuiHelper::DegreesToRadians(rotationOffsetDegrees);
          }
 
          ImGui::DragFloat3(
-            Tr("スケールオフセット", "Scale Offset"), &slot.attachConfig.scaleOffset.x, 0.01f, 0.001f, 100.0f);
+            tr("スケールオフセット", "Scale Offset"), &slot.attachConfig.scaleOffset.x, 0.01f, 0.001f, 100.0f);
 
-         const char* spaceItems[] = {Tr("ワールド", "World"), Tr("ローカル", "Local")};
+         const char* spaceItems[] = {tr("ワールド", "World"), tr("ローカル", "Local")};
          std::int32_t spaceIdx = (slot.attachConfig.simulationSpace == AttachmentConfig::Space::Local) ? 1 : 0;
 
-         if (ImGui::Combo(Tr("シミュレーション空間", "Sim Space"), &spaceIdx, spaceItems, 2)) {
+         if (ImGui::Combo(tr("シミュレーション空間", "Sim Space"), &spaceIdx, spaceItems, 2)) {
             slot.attachConfig.simulationSpace =
                (spaceIdx == 1) ? AttachmentConfig::Space::Local : AttachmentConfig::Space::World;
             SyncSimulationSpace(slot.particleSystem.get(), slot.attachConfig.simulationSpace);
@@ -1053,17 +1062,17 @@ void ParticleEmitterComponent::DrawInspector() {
 
          bool hasSelectedJoint = slot.attachConfig.boneName.empty() ||
                                  (ownerSkeleton && ownerSkeleton->GetJointMap().contains(slot.attachConfig.boneName));
-         std::string jointPreview = slot.attachConfig.boneName.empty() ? Tr("<ルートTransform>", "<Root Transform>")
+         std::string jointPreview = slot.attachConfig.boneName.empty() ? tr("<ルートTransform>", "<Root Transform>")
                                                                        : slot.attachConfig.boneName;
 
          if (!hasSelectedJoint) {
-            jointPreview += Tr(" (見つかりません)", " (Not Found)");
+            jointPreview += tr(" (見つかりません)", " (Not Found)");
          }
 
-         if (ImGui::BeginCombo(Tr("アタッチ先ジョイント", "Attachment Joint"), jointPreview.c_str())) {
+         if (ImGui::BeginCombo(tr("アタッチ先ジョイント", "Attachment Joint"), jointPreview.c_str())) {
             const bool usesRootTransform = slot.attachConfig.boneName.empty();
 
-            if (ImGui::Selectable(Tr("<ルートTransform>", "<Root Transform>"), usesRootTransform)) {
+            if (ImGui::Selectable(tr("<ルートTransform>", "<Root Transform>"), usesRootTransform)) {
                slot.attachConfig.boneName.clear();
                hasSelectedJoint = true;
             }
@@ -1104,24 +1113,24 @@ void ParticleEmitterComponent::DrawInspector() {
                   ImGui::PopID();
                }
             } else {
-               ImGui::TextDisabled("%s", Tr("スケルトンを持つモデルが必要です", "A model with a skeleton is required"));
+               ImGui::TextDisabled("%s", tr("スケルトンを持つモデルが必要です", "A model with a skeleton is required"));
             }
 
             ImGui::EndCombo();
          }
 
          if (ownerSkeleton) {
-            ImGui::TextDisabled("%s: %zu", Tr("ジョイント数", "Joint Count"), ownerSkeleton->GetJoints().size());
+            ImGui::TextDisabled("%s: %zu", tr("ジョイント数", "Joint Count"), ownerSkeleton->GetJoints().size());
          }
 
          if (!hasSelectedJoint) {
             ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.25f, 1.0f), "%s",
-               Tr("選択中のジョイントは現在のモデルに存在しません",
+               tr("選択中のジョイントは現在のモデルに存在しません",
                   "The selected joint does not exist in the current model"));
          }
 
          if (slot.particleSystem) {
-            ImGui::SeparatorText(Tr("パーティクルシステム (実行中)", "ParticleSystem (Live)"));
+            ImGui::SeparatorText(tr("パーティクルシステム (実行中)", "ParticleSystem (Live)"));
          }
       }
 

@@ -14,10 +14,10 @@ void Vignette::Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderT
    UpdateConstantBuffer();
 }
 
-void Vignette::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSRV) {
+void Vignette::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
    if (!GetPipeline() || !GetRootSignature()) return;
 
-   DrawFullscreen(inputSRV, constantBuffer_.Get());
+   DrawFullscreen(inputSrv, constantBuffer_.Get());
 }
 
 void Vignette::CreateConstantBuffer() {

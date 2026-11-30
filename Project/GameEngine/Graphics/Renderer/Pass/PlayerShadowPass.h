@@ -72,19 +72,25 @@ public:
    /// @brief 保存した借用参照を破棄し、影対象なしへ戻す。
    void ClearFrameData();
 
+   /// @brief 前フレームから持ち越した影対象の参照を解除する。
+   void BeginFrame() override { ClearFrameData(); }
+
    /// @brief マスク生成と影合成を実行し、成功・失敗のどちらでも今フレームの参照を解除する。
    /// @param ctx 通常描画と共有するフレームコンテキスト
    void Execute(FrameContext& ctx) override;
 
    /// @brief デバッグ表示でこのレンダーパスを識別する名前を返す。
    /// @return 「PlayerShadowPass」を表す固定文字列。
-   std::string_view GetName() const override { return "PlayerShadowPass"; }
+   std::string_view GetName() const override { return kName; }
+
+   /// @brief ゲーム側が登録済みの影パスを検索するための名前。
+   static constexpr std::string_view kName = "PlayerShadowPass";
 
    /// @brief 不透明シーンへの追加描画として分類する。実行順はRendererの登録順で決まる。
    RenderPassType GetPassType() const override { return RenderPassType::Opaque; }
 
    /// @brief デバッグ表示用のマスクSRVを返す。初回のマスク描画前は未定義画像を読ませないためptrが0。
-   D3D12_GPU_DESCRIPTOR_HANDLE GetMaskSRVHandleGPU() const;
+   D3D12_GPU_DESCRIPTOR_HANDLE GetMaskSrvHandleGpu() const;
 
 private:
    // PlayerShadow.hlsliと同じ配列順・サイズ。CBVの確保サイズは別途256バイトへ切り上げる。

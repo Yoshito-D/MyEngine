@@ -19,36 +19,11 @@ std::string BuildAutoModelMaterialName() {
    return "ModelMaterial_" + std::to_string(++sAutoModelMaterialCounter);
 }
 
-std::string BuildDefaultModelName(const std::vector<GameEngine::Model*>& registeredModels) {
-   // シーン内で参照しやすい表示名を付けるため、現在生存しているモデルとの重複だけを調べる。
-   // 削除済み番号は再利用できるため、単調増加カウンターより不要な番号の肥大化を避けられる。
-   auto exists = [&registeredModels](const std::string& name) {
-      for (const auto* model : registeredModels) {
-         if (model && model->GetObjectName() == name) {
-            return true;
-         }
-      }
-
-      return false;
-   };
-
-   uint32_t index = 1;
-
-   while (true) {
-      const std::string candidate = "Model_" + std::to_string(index++);
-
-      if (!exists(candidate)) {
-         return candidate;
-      }
-   }
-}
 }
 
 namespace GameEngine {
 
-std::vector<Model*> Model::sRegisteredModels_{};
-
-Model::Model() {
+Model::Model(AssetManager& assets, const PipelineManager& pipelines) {
    // Model が描画可能であるという前提をどの生成経路でも満たすよう、
    // 変換・マテリアル・メッシュ・描画の必須コンポーネントをコンストラクタで揃える。
    auto* transformComponent = AddComponent<TransformComponent>();
@@ -58,18 +33,12 @@ Model::Model() {
       transformComponent->ApplyLocalPose(pose);
    }
 
-   if (auto* materialComponent = AddComponent<MaterialComponent>()) {
+   if (auto* materialComponent = AddComponent<MaterialComponent>(assets, pipelines)) {
       materialComponent->EnsureMaterial(BuildAutoModelMaterialName());
    }
 
    AddComponent<MeshComponent>();
    AddComponent<RenderComponent>();
-   SetObjectName(BuildDefaultModelName(sRegisteredModels_));
-   sRegisteredModels_.push_back(this);
-}
-
-Model::~Model() {
-   UnregisterModel(this);
 }
 
 nlohmann::json Model::SerializeObjectData() const {
@@ -83,25 +52,6 @@ nlohmann::json Model::SerializeObjectData() const {
    }
 
    return nlohmann::json{{"assetId", assetId}};
-}
-
-void Model::OnRemovedFromScene() {
-   UnregisterModel(this);
-}
-
-void Model::UnregisterModel(Model* model) {
-   if (!model) return;
-
-   // 登録はコンストラクタで一度だけ行うため、最初の一致を消せば一覧の整合性を回復できる。
-   auto it = std::find(sRegisteredModels_.begin(), sRegisteredModels_.end(), model);
-
-   if (it != sRegisteredModels_.end()) {
-      sRegisteredModels_.erase(it);
-   }
-}
-
-const std::vector<Model*>& Model::GetRegisteredModels() {
-   return sRegisteredModels_;
 }
 
 Model& Model::SetModelAsset(const std::shared_ptr<ModelAsset>& modelAsset) {

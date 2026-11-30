@@ -33,10 +33,6 @@ public:
       float padding2;   // パディング
    };
 
-   /// @brief デバイスを取得して初期化
-   /// @param device デバイス
-   static void Initialize(GraphicsDevice* device);
-
    /// @brief エリアライトを作成
    /// @param position 中心座標
    /// @param normal 照射方向
@@ -44,7 +40,7 @@ public:
    /// @param size 幅と高さ
    /// @param color 光の色
    /// @param intensity 強度
-   void Create(const Vector3& position = {0.0f, 0.0f, 0.0f}, const Vector3& normal = {0.0f, 0.0f, -1.0f},
+   void Create(ID3D12Device& device, const Vector3& position = {0.0f, 0.0f, 0.0f}, const Vector3& normal = {0.0f, 0.0f, -1.0f},
       const Vector3& tangent = {1.0f, 0.0f, 0.0f}, const Vector2& size = {1.0f, 1.0f},
       const Vector3& color = {1.0f, 1.0f, 1.0f}, float intensity = 1.0f);
 

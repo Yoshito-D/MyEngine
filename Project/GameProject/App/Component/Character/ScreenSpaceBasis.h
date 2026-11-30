@@ -1,16 +1,25 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector3.h"
-#include "GameEngine/Scene/Camera/Camera.h"
-#include "GameEngine/Scene/Camera/Components/OrbitalBody.h"
-#include "GameProject/App/Component/Camera/GravityFollowCamera.h"
-#include "GameProject/App/Component/Camera/PlanetLeashCamera.h"
+
+namespace GameEngine {
+class Camera;
+class OrbitalBody;
+}
 
 namespace App {
 
 /// @brief スクリーン基準の前後左右を重力平面に投影して移動基底を提供するコンポーネント
-class ScreenSpaceBasis final : public GameEngine::IObjectComponent {
+class ScreenSpaceBasis final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief コンポーネント種別名
    static constexpr const char* kTypeName = "ScreenSpaceBasis";
@@ -34,12 +43,6 @@ public:
 
    /// @brief OrbitalBody 参照を設定する
    void SetOrbitalBody(GameEngine::OrbitalBody* body) { orbitalBody_ = body; }
-
-   /// @brief GravityFollowCamera 参照を設定する
-   void SetGravityFollowCamera(GravityFollowCamera* cam) { gravityFollowCamera_ = cam; }
-
-   /// @brief PlanetLeashCamera 参照を設定する
-   void SetPlanetLeashCamera(PlanetLeashCamera* cam) { planetLeashCamera_ = cam; }
 
    /// @brief キャッシュ済み前方を取得する
    GameEngine::Vector3 GetCachedForward() const { return cachedForward_; }
@@ -69,12 +72,6 @@ private:
 
    /// @brief Orbit系カメラ成分
    GameEngine::OrbitalBody* orbitalBody_ = nullptr;
-
-   /// @brief 重力追従カメラ成分
-   GravityFollowCamera* gravityFollowCamera_ = nullptr;
-
-   /// @brief レアッシュカメラ成分
-   PlanetLeashCamera* planetLeashCamera_ = nullptr;
 
    /// @brief キャッシュされた前方基底
    mutable GameEngine::Vector3 cachedForward_ = {0.0f, 0.0f, 1.0f};

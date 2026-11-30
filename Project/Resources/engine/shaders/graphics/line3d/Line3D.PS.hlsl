@@ -1,4 +1,4 @@
-#include "Line3d.hlsli"
+#include "Line3DTypes.hlsli"
 
 struct PixelShaderOutput {
    float4 color : SV_TARGET0; ///< 表示色のRGBA成分。

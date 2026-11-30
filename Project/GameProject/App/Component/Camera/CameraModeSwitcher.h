@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include <cstddef>
 #include <string>
@@ -11,10 +15,12 @@ class VirtualCamera;
 
 namespace App {
 
-class RaceMinimapHUDComponent;
-
 /// @brief 入力に応じてJSON定義された仮想カメラの優先度を切り替える
-class CameraModeSwitcher final : public GameEngine::IObjectComponent {
+class CameraModeSwitcher final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    static constexpr const char* kTypeName = "CameraModeSwitcher"; ///< コンポーネント型名。
    /// @brief エディターに表示する日本語名と英語名。
@@ -28,7 +34,7 @@ public:
    /// @param sceneWorld 所属するシーンワールド
    void OnSceneLoaded(GameEngine::SceneWorld& sceneWorld) override;
 
-   /// @brief 保存されたID順に仮想カメラ参照を再解決し、選択中カメラと車両制御の接続を更新する。
+   /// @brief 保存順に仮想カメラを解決し、視点入力を共有するオブジェクトを探す。
    /// @param sceneWorld 参照の解決先となる現在のシーンワールド。
    void OnReferencesChanged(GameEngine::SceneWorld& sceneWorld) override;
 
@@ -73,9 +79,11 @@ private:
 
    void ApplyMode();
 
+   bool IsViewInputCaptured() const;
+
    std::vector<std::string> cameraIds_;              ///< 切り替え候補の仮想カメラIDを順番に保持する一覧。
    std::vector<GameEngine::VirtualCamera*> cameras_; ///< 安定IDから解決した切り替え候補の非所有カメラ参照。
-   const RaceMinimapHUDComponent* minimap_ = nullptr; ///< 視点入力を共有するミニマップの非所有参照。
+   std::vector<std::string> viewInputCaptureIds_;    ///< 視点入力を共有するオブジェクトの安定ID。
    size_t initialIndex_ = 0;                         ///< 開始時に選択するカメラの候補番号。
    size_t currentIndex_ = 0;                         ///< 現在選択中インデックス。
 };

@@ -7,29 +7,33 @@
 #include <cstdint>
 #include "Externals/DirectXTex/DirectXTex.h"
 
-using namespace Microsoft::WRL;
-
 namespace GameEngine {
 namespace ResourceHelper {
+
+/// @brief Direct3D操作の失敗をHRESULTと利用可能なデバイス消失理由付きで報告し、例外を送出する。
+/// @param result APIが返した結果。
+/// @param operation 失敗時のログに記録する操作名と対象。
+/// @param device デバイス消失理由の確認先。不要な場合はnullptr。
+void CheckGraphicsResult(HRESULT result, const char* operation, ID3D12Device* device = nullptr);
 
 /// @brief バッファリソースを作成する
 /// @param device デバイス
 /// @param sizeInBytes バッファのサイズ（バイト単位）
 /// @return バッファリソース
-ComPtr<ID3D12Resource> CreateBufferResource(ID3D12Device* device, size_t sizeInBytes);
+Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(ID3D12Device* device, size_t sizeInBytes);
 
 /// @brief テクスチャリソースを作成する
 /// @param device デバイス
 /// @param metadata テクスチャのメタデータ
 /// @return テクスチャリソース
-ComPtr<ID3D12Resource> CreateTextureResource(ID3D12Device* device, const DirectX::TexMetadata& metadata);
+Microsoft::WRL::ComPtr<ID3D12Resource> CreateTextureResource(ID3D12Device* device, const DirectX::TexMetadata& metadata);
 
 /// @brief 深度ステンシルテクスチャリソースを作成する
 /// @param device デバイス
 /// @param width 幅
 /// @param height 高さ
 /// @return 深度ステンシルテクスチャリソース
-ComPtr<ID3D12Resource> CreateDepthStencilTextureResource(ID3D12Device* device, int32_t width, int32_t height);
+Microsoft::WRL::ComPtr<ID3D12Resource> CreateDepthStencilTextureResource(ID3D12Device* device, int32_t width, int32_t height);
 
 /// @brief テクスチャのデータをアップロードする
 /// @param texture テクスチャリソース
@@ -37,7 +41,7 @@ ComPtr<ID3D12Resource> CreateDepthStencilTextureResource(ID3D12Device* device, i
 /// @param device デバイス
 /// @param commandList コマンドリスト
 /// @return アップロードされたテクスチャリソース
-[[nodiscard]] ComPtr<ID3D12Resource> UploadTextureData(ID3D12Resource* texture, const DirectX::ScratchImage& mipImages,
+[[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Resource> UploadTextureData(ID3D12Resource* texture, const DirectX::ScratchImage& mipImages,
    ID3D12Device* device, ID3D12GraphicsCommandList* commandList);
 }
 }

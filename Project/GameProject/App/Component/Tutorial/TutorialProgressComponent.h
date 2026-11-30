@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameProject/App/Component/Tutorial/TutorialGuidePresenter.h"
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
@@ -29,7 +33,11 @@ class VehicleInputComponent;
 class VehicleLandingBoost;
 
 /// @brief 決定ボタンで説明を進め、ドリフト・ジャンプ・惑星移動からゴールまでを案内する。
-class TutorialProgressComponent final : public GameEngine::IObjectComponent {
+class TutorialProgressComponent final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 課題ごとの開始処理・達成判定・遷移規則を登録する。実行は最初のUpdateで開始する。
    TutorialProgressComponent();

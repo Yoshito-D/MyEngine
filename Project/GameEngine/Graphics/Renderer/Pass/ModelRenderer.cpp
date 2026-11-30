@@ -5,7 +5,7 @@
 #include "GameEngine/Graphics/Resources/TransformationMatrix.h"
 #include "GameEngine/Object/Model/Model.h"
 #include "GameEngine/Graphics/Resources/Material.h"
-#include "GameEngine/Graphics/Pipeline/PSOManager.h"
+#include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Graphics/Renderer/Light/LightManager.h"
 #include "GameEngine/Scene/Light/DirectionalLight.h"
 #include "GameEngine/Scene/Light/PointLight.h"
@@ -24,11 +24,11 @@ constexpr const char* kSkinningComputePipelineName = "SkinningCompute";
 
 }
 
-void ModelRenderer::Initialize(GraphicsDevice* device, const PSOManager* psoManager, AssetManager* assetManager) {
+void ModelRenderer::Initialize(
+   GraphicsDevice* device, const PipelineManager* pipelineManager, AssetManager* assetManager) {
    device_ = device;
-   psoManager_ = psoManager;
+   pipelineManager_ = pipelineManager;
    assetManager_ = assetManager;
-   MaterialComponent::SetPipelineManager(psoManager);
 
    // 型付きのnullキューブは0を返すため、ピクセルシェーダーが環境マップを宣言していても
    // 欠落した環境マップを安全に扱える。0のデスクリプターハンドルはバインドしない。
@@ -37,9 +37,9 @@ void ModelRenderer::Initialize(GraphicsDevice* device, const PSOManager* psoMana
    if (nullCubeAllocation_) {
       const UINT index = nullCubeAllocation_->GetIndex();
       CD3DX12_CPU_DESCRIPTOR_HANDLE cpu(
-         device_->GetSRVHeap()->GetCPUDescriptorHandleForHeapStart(), index, device_->GetDescriptorSizeCBVSRVUAV());
+         device_->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart(), index, device_->GetCbvSrvUavDescriptorSize());
       nullCubeHandle_ = CD3DX12_GPU_DESCRIPTOR_HANDLE(
-         device_->GetSRVHeap()->GetGPUDescriptorHandleForHeapStart(), index, device_->GetDescriptorSizeCBVSRVUAV());
+         device_->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart(), index, device_->GetCbvSrvUavDescriptorSize());
       D3D12_SHADER_RESOURCE_VIEW_DESC desc{};
       desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
       desc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURECUBE;
@@ -53,7 +53,7 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
    std::function<void(const std::string&, BlendMode)> setPipelineFunc) {
    Model* model = modelData.model;
 
-   if (!model || !device_ || !psoManager_) return;
+   if (!model || !device_ || !pipelineManager_) return;
 
    auto* materialComponent = model->GetComponent<MaterialComponent>();
 
@@ -83,9 +83,10 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
    SkinCluster* skinCluster = meshComponent ? meshComponent->GetSkinCluster() : nullptr;
    const bool useSkinning = asset && skinningEnabled && skinCluster;
    const auto* skinningComputePipeline =
-      psoManager_ ? psoManager_->GetComputePipeline(kSkinningComputePipelineName) : nullptr;
-   auto* skinningComputeRootSignature = (psoManager_ && skinningComputePipeline)
-                                           ? psoManager_->GetRootSignature(skinningComputePipeline->rootSignatureName)
+      pipelineManager_ ? pipelineManager_->GetComputePipeline(kSkinningComputePipelineName) : nullptr;
+   auto* skinningComputeRootSignature = (pipelineManager_ && skinningComputePipeline)
+                                           ? pipelineManager_->GetRootSignature(
+                                                skinningComputePipeline->rootSignatureName)
                                            : nullptr;
    if (useSkinning && (!skinningComputePipeline || !skinningComputePipeline->pipelineState ||
                          !skinningComputeRootSignature || !skinCluster->HasPalette())) {
@@ -97,7 +98,7 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
    if (useSkinning) {
       // ルートスロットをJSONの意味名から解決し、Computeルート定義の並び替えをC++から隠蔽する。
       const auto resolveComputeSlot = [this](const char* semantic) -> std::optional<UINT> {
-         auto resolved = psoManager_->ResolvePipelineRootParameter(kSkinningComputePipelineName, semantic);
+         auto resolved = pipelineManager_->ResolvePipelineRootParameter(kSkinningComputePipelineName, semantic);
 
          if (!resolved.has_value()) {
             Logger::Error("[ModelRenderer] Failed to resolve compute root slot: pipeline=" +
@@ -137,7 +138,7 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
          material = defaultMaterial;
       }
 
-      if (!material || !psoManager_) {
+      if (!material || !pipelineManager_) {
          return false;
       }
 
@@ -150,7 +151,7 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
                             ", pipeline=" + name + ": " + reason);
          }
       };
-      const auto* contract = psoManager_->GetModelPipeline(name);
+      const auto* contract = pipelineManager_->GetModelPipeline(name);
 
       if (!contract) {
          Logger::Fail("Unavailable model pipeline " + name + " for " + model->GetObjectName());
@@ -162,10 +163,10 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
       }
 
       const BlendMode blend =
-         psoManager_->ResolveModelBlendMode(name, material->GetBlendMode().value_or(modelData.blendMode));
+         pipelineManager_->ResolveModelBlendMode(name, material->GetBlendMode().value_or(modelData.blendMode));
       const std::string variant =
-         meshComponent->IsReverseFaces() ? PSOManager::MakeReversedFacePipelineName(name) : name;
-      auto* pipeline = psoManager_->GetPipeline(variant, blend);
+         meshComponent->IsReverseFaces() ? PipelineManager::MakeReversedFacePipelineName(name) : name;
+      auto* pipeline = pipelineManager_->GetPipeline(variant, blend);
 
       if (!pipeline || !pipeline->GetPipelineState()) {
          report("missing PSO; draw skipped");
@@ -180,7 +181,7 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
          auto* overrideTexture = materialComponent->GetTexture(slot);
 
          if (overrideTexture && !overrideTexture->GetMetadata().IsCubemap()) {
-            texture = overrideTexture->GetTextureSrvHandleGPU();
+            texture = overrideTexture->GetTextureSrvHandleGpu();
          } else {
             Logger::Fail("Missing or non-2D texture " + materialComponent->GetTextureName(slot) + " for " +
                          model->GetObjectName());

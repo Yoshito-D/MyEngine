@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include <cmath>
 #include <algorithm>
 #include "GameEngine/Math/Functions/MathConstants.h"
@@ -16,7 +20,11 @@ namespace App {
 /// - ステアリング入力で yaw 回転
 /// - (gravityUp, flatForward) から姿勢を完全再構築
 /// - 姿勢候補を返し、最終適用はVehicleMoverに委ねる
-class VehicleGroundMover final : public GameEngine::IObjectComponent {
+class VehicleGroundMover final : public GameEngine::IObjectComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief シーン保存とファクトリ検索で使うコンポーネント型名。
    static constexpr const char* kTypeName = "VehicleGroundMover";

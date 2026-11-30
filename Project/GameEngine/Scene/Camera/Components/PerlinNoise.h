@@ -1,12 +1,20 @@
 #pragma once
 
+#ifdef USE_IMGUI
+#include "GameEngine/Editor/IEditorInspectable.h"
+#endif
+
 #include "GameEngine/Scene/Camera/Core/ICinemachineComponent.h"
 #include "GameEngine/Math/Types/Vector3.h"
 
 namespace GameEngine {
 
 /// @brief パーリンノイズベースのカメラシェイク
-class PerlinNoise : public ICinemachineComponent {
+class PerlinNoise : public ICinemachineComponent
+#ifdef USE_IMGUI
+   , public GameEngine::IEditorInspectable
+#endif
+{
 public:
    /// @brief 停止状態のノイズコンポーネントを生成する
    PerlinNoise() = default;

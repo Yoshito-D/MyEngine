@@ -77,9 +77,6 @@ SceneCatalog* EngineContext::GetSceneCatalog() {
 #ifdef USE_IMGUI
 void EngineContext::SetEditorSceneSession(EditorSceneSession* session) {
    sEditorSceneSession_ = session;
-   if (sRenderer_) {
-      sRenderer_->SetEditorSceneSession(session);
-   }
 }
 
 EditorSceneSession* EngineContext::GetEditorSceneSession() {
@@ -222,23 +219,23 @@ int32_t EngineContext::GetMouseWheelDelta() {
    return CanReadMouseInput() ? sInput_->GetMouseWheelDelta() : 0;
 }
 
-bool EngineContext::IsGamePadConnected(uint32_t index) {
+bool EngineContext::IsGamepadConnected(uint32_t index) {
    if (!sInput_) {
       return false;
    }
 
-   return sInput_->IsGamePadConnected(index);
+   return sInput_->IsGamepadConnected(index);
 }
 
-uint32_t EngineContext::GetConnectedGamePadCount() {
+uint32_t EngineContext::GetConnectedGamepadCount() {
    if (!sInput_) {
       return 0;
    }
 
-   return sInput_->GetConnectedGamePadCount();
+   return sInput_->GetConnectedGamepadCount();
 }
 
-bool EngineContext::IsGamePadButtonNotPressed(WORD button, uint32_t index) {
+bool EngineContext::IsGamepadButtonNotPressed(WORD button, uint32_t index) {
    if (!sInput_) {
       return false;
    }
@@ -246,10 +243,10 @@ bool EngineContext::IsGamePadButtonNotPressed(WORD button, uint32_t index) {
       return true;
    }
 
-   return sInput_->IsGamePadButtonNotPressed(button, index);
+   return sInput_->IsGamepadButtonNotPressed(button, index);
 }
 
-bool EngineContext::IsGamePadButtonNotPressed(GamePadButton button, uint32_t index) {
+bool EngineContext::IsGamepadButtonNotPressed(GamepadButton button, uint32_t index) {
    if (!sInput_) {
       return false;
    }
@@ -257,55 +254,55 @@ bool EngineContext::IsGamePadButtonNotPressed(GamePadButton button, uint32_t ind
       return true;
    }
 
-   return sInput_->IsGamePadButtonNotPressed(static_cast<WORD>(button), index);
+   return sInput_->IsGamepadButtonNotPressed(static_cast<WORD>(button), index);
 }
 
-bool EngineContext::IsGamePadButtonPressed(WORD button, uint32_t index) {
+bool EngineContext::IsGamepadButtonPressed(WORD button, uint32_t index) {
    if (!sInput_ || (sGameplayInputBlocked_ && !sEditorInputAccess_)) {
       return false;
    }
 
-   return sInput_->IsGamePadButtonPressed(button, index);
+   return sInput_->IsGamepadButtonPressed(button, index);
 }
 
-bool EngineContext::IsGamePadButtonPressed(GamePadButton button, uint32_t index) {
+bool EngineContext::IsGamepadButtonPressed(GamepadButton button, uint32_t index) {
    if (!sInput_ || (sGameplayInputBlocked_ && !sEditorInputAccess_)) {
       return false;
    }
 
-   return sInput_->IsGamePadButtonPressed(static_cast<WORD>(button), index);
+   return sInput_->IsGamepadButtonPressed(static_cast<WORD>(button), index);
 }
 
-bool EngineContext::IsGamePadButtonTriggered(WORD button, uint32_t index) {
+bool EngineContext::IsGamepadButtonTriggered(WORD button, uint32_t index) {
    if (!sInput_ || (sGameplayInputBlocked_ && !sEditorInputAccess_)) {
       return false;
    }
 
-   return sInput_->IsGamePadButtonTriggered(button, index);
+   return sInput_->IsGamepadButtonTriggered(button, index);
 }
 
-bool EngineContext::IsGamePadButtonTriggered(GamePadButton button, uint32_t index) {
+bool EngineContext::IsGamepadButtonTriggered(GamepadButton button, uint32_t index) {
    if (!sInput_ || (sGameplayInputBlocked_ && !sEditorInputAccess_)) {
       return false;
    }
 
-   return sInput_->IsGamePadButtonTriggered(static_cast<WORD>(button), index);
+   return sInput_->IsGamepadButtonTriggered(static_cast<WORD>(button), index);
 }
 
-bool EngineContext::IsGamePadButtonReleased(WORD button, uint32_t index) {
+bool EngineContext::IsGamepadButtonReleased(WORD button, uint32_t index) {
    if (!sInput_ || (sGameplayInputBlocked_ && !sEditorInputAccess_)) {
       return false;
    }
 
-   return sInput_->IsGamePadButtonReleased(button, index);
+   return sInput_->IsGamepadButtonReleased(button, index);
 }
 
-bool EngineContext::IsGamePadButtonReleased(GamePadButton button, uint32_t index) {
+bool EngineContext::IsGamepadButtonReleased(GamepadButton button, uint32_t index) {
    if (!sInput_ || (sGameplayInputBlocked_ && !sEditorInputAccess_)) {
       return false;
    }
 
-   return sInput_->IsGamePadButtonReleased(static_cast<WORD>(button), index);
+   return sInput_->IsGamepadButtonReleased(static_cast<WORD>(button), index);
 }
 
 Vector2 EngineContext::GetLeftStick(uint32_t index, float deadZone) {
@@ -368,7 +365,7 @@ std::string EngineContext::DescribeInputActionBindings(
       return {};
    }
 
-   if (IsGamePadConnected(playerSlot)) {
+   if (IsGamepadConnected(playerSlot)) {
       auto description = sInputActionService_->DescribeActionBindings(actionMap, actionId, true);
 
       if (!description.empty()) {
@@ -910,16 +907,6 @@ nlohmann::json EngineContext::SerializeLightingSceneState() {
 
 bool EngineContext::ApplyLightingSceneState(const nlohmann::json& state) {
    return sLightManager_ && sLightManager_->ApplySceneState(state);
-}
-
-bool EngineContext::SetPlayerShadowFrameData(const PlayerShadowFrameData& frameData) {
-   return sRenderer_ && sRenderer_->SetPlayerShadowFrameData(frameData);
-}
-
-void EngineContext::ClearPlayerShadowFrameData() {
-   if (sRenderer_) {
-      sRenderer_->ClearPlayerShadowFrameData();
-   }
 }
 
 void EngineContext::SubmitSphereMap(const SphereMapFrame& frame) {

@@ -55,7 +55,7 @@ public:
 #ifdef USE_IMGUI
 
    /// @brief 寿命に応じたサイズ変化とサイズ倍率の設定とモジュールの有効状態を表示・編集する。
-   void DrawInspector() override;
+   void DrawInspector();
 #endif
 
 private:
