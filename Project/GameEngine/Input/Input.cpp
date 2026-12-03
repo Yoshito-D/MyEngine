@@ -102,6 +102,7 @@ void Input::Initialize(HINSTANCE hInstance, HWND hwnd) {
    ConfigureInputBuffer(keyboard_.Get());
    ConfigureInputBuffer(mouse_.Get());
    hwnd_ = hwnd;
+   Logger::Debug("DirectInput keyboard and mouse initialized");
 }
 
 void Input::Update() {
@@ -192,8 +193,14 @@ void Input::GamepadUpdate() {
       prevGamepadState_[i] = gamepadState_[i];
 
       XINPUT_STATE state{};
-      gamepadConnected_[i] = XInputGetState(i, &state) == ERROR_SUCCESS;
-      gamepadState_[i] = gamepadConnected_[i] ? state : XINPUT_STATE{};
+      const bool wasConnected = gamepadConnected_[i];
+      const bool connected = XInputGetState(i, &state) == ERROR_SUCCESS;
+      gamepadConnected_[i] = connected;
+      gamepadState_[i] = connected ? state : XINPUT_STATE{};
+
+      if (connected != wasConnected) {
+         Logger::Info(std::format("Gamepad {}: {}", i + 1, connected ? "connected" : "disconnected"));
+      }
    }
 }
 

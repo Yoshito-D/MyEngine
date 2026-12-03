@@ -209,6 +209,7 @@ void TutorialProgressComponent::RegisterPhase(
       }
 
       ApplyPhaseSettings();
+      Logger::GameInfo(std::string("Tutorial phase: ") + GetPhaseName());
    };
    phaseMachine_.AddState(phase, std::move(state));
 }
@@ -338,6 +339,7 @@ void TutorialProgressComponent::UpdateComplete(float deltaTime) {
 
    if (request == SceneRequestStatus::Accepted) {
       completionTransitionRequested_ = true;
+      Logger::GameInfo("Tutorial completed; next scene: " + nextScene_);
    } else if (request != SceneRequestStatus::Busy) {
       const auto* manager = GameEngine::EngineContext::GetSceneManager();
       const auto reason = manager ? manager->GetLastRequestError() : "scene manager is unavailable";

@@ -214,6 +214,8 @@ void InputActionService::LoadDefinitions(const std::filesystem::path& path, bool
    if (rebindSession_.IsActive()) {
       rebindSession_.Cancel();
    }
+
+   Logger::Debug("Loaded " + std::to_string(appliedCount) + " input actions: " + path.generic_string());
 }
 
 void InputActionService::Update() {
@@ -441,6 +443,7 @@ bool InputActionService::ApplyBinding(const std::string& actionMap, const std::s
    }
 
    target->bindings[bindingIndex] = resolvedTargetBinding;
+   Logger::Info("Input binding changed: " + actionMap + "/" + actionId + " -> " + resolvedTargetBinding.Describe());
    return true;
 }
 

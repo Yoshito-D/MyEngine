@@ -11,7 +11,8 @@ namespace {
 
 constexpr std::uint32_t kSamplesPerUiPixel = 2;
 constexpr std::array<float, 4> kNoEmission{};
-constexpr GameEngine::Vector4 kApertureItem{0.f, 0.f, 0.f, -1.f}; ///< 負の半径は円周を描く。
+constexpr GameEngine::Vector4 kApertureItem{0.f, 0.f, 0.f, -1.f}; ///< 半径欄の-1は円周を描く。
+constexpr float kArrowItem = -2.f; ///< 半径欄の-2は立体矢印を描く。
 constexpr char kPipeline[] = "SphereMap";
 
 GameEngine::Vector2 ProjectSphereAxis(float axis, float depth, float radius, float denominator) {
@@ -129,11 +130,11 @@ D3D12_GPU_DESCRIPTOR_HANDLE SphereMapRenderer::Render(
    const float xToClip = 2.f / static_cast<float>(frame_.width);
    const float yToClip = 2.f / static_cast<float>(frame_.height);
 
-   const auto draw = [&](Vector2 center, Vector2 halfSize, Vector4 sphere, Vector4 color,
-      Vector3 axisX, Vector3 axisY, float intensity) {
+   const auto drawQuad = [&](Vector2 center, Vector2 halfSize, Vector4 sphere, Vector4 color, Vector3 axisX,
+                            Vector3 axisY, float intensity, Vector4 arrowAxisZAndScale = {}) {
       const auto rayCenter = (center - frame_.projectionCenter) / frame_.focalLength;
       const auto rayHalfSize = halfSize / frame_.focalLength;
-      // 仮想画面の点を補間して、ピクセル単位で球面との交点を求める。
+      // 仮想画面の点を補間して、ピクセル単位で球面や矢印の形状との交点を求める。
       const std::array constants{
          center.x * xToClip - 1.f, 1.f - center.y * yToClip, halfSize.x * xToClip, halfSize.y * yToClip,
          rayCenter.x, rayCenter.y, rayHalfSize.x, rayHalfSize.y,
@@ -142,6 +143,7 @@ D3D12_GPU_DESCRIPTOR_HANDLE SphereMapRenderer::Render(
          axisX.x, axisX.y, axisX.z, intensity,
          axisY.x, axisY.y, axisY.z, static_cast<float>(kSamplesPerUiPixel),
          frame_.projectionCenter.x, frame_.projectionCenter.y, frame_.apertureRadius, frame_.nearDepth,
+         arrowAxisZAndScale.x, arrowAxisZAndScale.y, arrowAxisZAndScale.z, arrowAxisZAndScale.w,
       };
       list->SetGraphicsRoot32BitConstants(*itemSlot, static_cast<UINT>(constants.size()), constants.data(), 0);
       constexpr UINT kQuadVertexCount = 6;
@@ -153,13 +155,11 @@ D3D12_GPU_DESCRIPTOR_HANDLE SphereMapRenderer::Render(
    const auto apertureMin = mapCenter - apertureHalfSize;
    const auto apertureMax = mapCenter + apertureHalfSize;
    const Vector2 panelHalfSize{static_cast<float>(frame_.width) * 0.5f, static_cast<float>(frame_.height) * 0.5f};
-   draw(panelHalfSize, panelHalfSize, kApertureItem, frame_.apertureColor, {}, {}, 1.f);
+   drawQuad(panelHalfSize, panelHalfSize, kApertureItem, frame_.apertureColor, {}, {}, 1.f);
 
-   for (const auto& sphere : frame_.spheres) {
-      const auto& center = sphere.center;
-      const float radius = sphere.radius;
-
-      if (center.z + radius <= frame_.nearDepth) continue;
+   const auto drawProjected = [&](Vector3 center, float radius, float item, Vector4 color, Vector3 axisX, Vector3 axisY,
+                                  float intensity, Vector4 arrowAxisZAndScale = {}) {
+      if (center.z + radius <= frame_.nearDepth) return;
 
       auto minimum = apertureMin;
       auto maximum = apertureMax;
@@ -177,14 +177,34 @@ D3D12_GPU_DESCRIPTOR_HANDLE SphereMapRenderer::Render(
             std::min(apertureMax.y, projectedCenter.y + halfSize.y)};
       }
 
-      if (minimum.x >= maximum.x || minimum.y >= maximum.y) continue;
+      if (minimum.x >= maximum.x || minimum.y >= maximum.y) return;
 
-      draw((minimum + maximum) * 0.5f, (maximum - minimum) * 0.5f, {center.x, center.y, center.z, radius}, sphere.color,
-         sphere.axisX, sphere.axisY, sphere.emphasis);
+      drawQuad((minimum + maximum) * 0.5f, (maximum - minimum) * 0.5f, {center.x, center.y, center.z, item}, color, axisX,
+         axisY, intensity, arrowAxisZAndScale);
+   };
+
+   for (const auto& sphere : frame_.spheres) {
+      drawProjected(sphere.center, sphere.radius, sphere.radius, sphere.color, sphere.axisX, sphere.axisY, sphere.emphasis);
    }
 
    for (const auto& point : frame_.points) {
-      draw(point.center, {point.radius, point.radius}, {}, point.color, {}, {}, point.intensity);
+      drawQuad(point.center, {point.radius, point.radius}, {}, point.color, {}, {}, point.intensity);
+   }
+
+   if (const auto& arrow = frame_.arrow) {
+      if (!std::isfinite(arrow->scale) || arrow->scale <= 0.f) {
+         Logger::Fail("SphereMap: invalid scale for the 3D arrow");
+      }
+
+      if (!std::isfinite(arrow->center.LengthSquared()) || arrow->center.z - arrow->scale <= frame_.nearDepth ||
+          !std::isfinite(arrow->axisX.LengthSquared()) || !std::isfinite(arrow->axisY.LengthSquared()) ||
+          !std::isfinite(arrow->axisZ.LengthSquared())) {
+         Logger::Fail("SphereMap: invalid position or axes for the 3D arrow");
+      }
+
+      // 矢印を包む球の投影に描画を絞り、各ピクセルの可視面はシェーダーで決める。
+      drawProjected(arrow->center, arrow->scale, kArrowItem, arrow->color, arrow->axisX, arrow->axisY, arrow->intensity,
+         {arrow->axisZ.x, arrow->axisZ.y, arrow->axisZ.z, arrow->scale});
    }
 
    const auto toTexture = CD3DX12_RESOURCE_BARRIER::Transition(

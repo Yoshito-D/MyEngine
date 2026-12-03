@@ -8,6 +8,7 @@ cbuffer MapItem : register(b0) {
    float4 axisX;
    float4 axisY;
    float4 aperture;
+   float4 arrowAxisZAndScale;
 };
 
 MapVertex main(uint index : SV_VertexID) {
@@ -17,12 +18,13 @@ MapVertex main(uint index : SV_VertexID) {
    };
    MapVertex output;
    const float2 corner = kCorners[index];
-   output.local = sphere.w > 0.0f ? rays.xy + rays.zw * corner : corner;
+   output.local = sphere.w > 0.0f || sphere.w == kArrowItem ? rays.xy + rays.zw * corner : corner;
    output.position = float4(placement.xy + placement.zw * corner * float2(1.0f, -1.0f), 0.0f, 1.0f);
    output.sphere = sphere;
    output.tint = tint;
    output.axisX = axisX;
    output.axisY = axisY;
    output.aperture = aperture;
+   output.arrowAxisZAndScale = arrowAxisZAndScale;
    return output;
 }

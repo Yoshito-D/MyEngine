@@ -64,24 +64,28 @@ public:
    /// @param enabled 表示を許可する場合true。
    void SetGuidanceEnabled(bool enabled) { guidanceEnabled_ = enabled; }
 
-   /// @brief プレイヤー等の参照ID、フォントID、初期視点の見下ろし角（rad）を保存する。
+   /// @brief 参照ID、距離表示フォント、初期見下ろし角（rad）、矢印の向きの設定を保存する。
    nlohmann::json Serialize() const override;
 
-   /// @brief シーン固有の参照と見下ろし角（rad）を検証して読み込む。
+   /// @brief シーン固有の参照、見下ろし角（rad）、矢印の向きの設定を検証して読み込む。
    /// @param data ミニマップの設定JSON。
    void Deserialize(const nlohmann::json& data) override;
 
 #ifdef USE_IMGUI
-   /// @brief ミニマップの参照先、距離表示フォントと初期角度を編集する。
+   /// @brief ミニマップの参照先、距離表示フォント、初期角度、矢印の向きの設定を編集する。
    void DrawInspector() override;
 #endif
 
 private:
+   static constexpr bool kDefaultUseTravelDirection = true; ///< 省略時は移動方向を矢印の前方にする。
+
    bool ShouldShow() const;
    RaceGoalDirectionHUDComponent* FindHudArrow() const;
    GameEngine::Vector3 ToView(const GameEngine::Vector3& worldPosition) const;
    GameEngine::Vector3 ToViewDirection(const GameEngine::Vector3& worldDirection) const;
+   GameEngine::Quaternion GetPlayerArrowRotation() const;
    void AddGoalPoint(const GameEngine::Vector3& viewPosition);
+   bool IsCovered(const GameEngine::Vector3& viewPosition) const;
 
    std::string playerId_;
    std::string goalId_;
@@ -101,6 +105,7 @@ private:
    const VehicleInputComponent* vehicleInput_ = nullptr;
    bool guidanceEnabled_ = true;
    bool fontValidated_ = false;
+   bool useTravelDirection_ = kDefaultUseTravelDirection; ///< trueならワールド速度、falseなら車体姿勢を使う。
    GameEngine::Vector3 viewCenter_{}; ///< 軌道の中心となるプレイヤーのワールド座標（m）。
    GameEngine::SphereMapFrame frame_{};
 };

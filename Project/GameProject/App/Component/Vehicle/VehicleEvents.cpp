@@ -3,6 +3,7 @@
 #include "GameProject/App/Component/Vehicle/VehicleDrift.h"
 #include "GameProject/App/Component/Vehicle/VehicleGroundMover.h"
 #include "GameEngine/Object/Object.h"
+#include "GameEngine/Utility/Logger.h"
 
 namespace App {
 
@@ -58,6 +59,7 @@ void VehicleEvents::PublishTakeoff(const SurfaceContact& contact) {
    snapshot_.isAirborne = true;
    snapshot_.isGrounded = false;
    ++snapshot_.takeoffCount;
+   Logger::Trace("Vehicle takeoff", Logger::LogChannel::Game);
 }
 
 void VehicleEvents::PublishLanding(const SurfaceContact& contact) {
@@ -66,6 +68,7 @@ void VehicleEvents::PublishLanding(const SurfaceContact& contact) {
    snapshot_.hasLandingContact = true;
    snapshot_.landingResult = landingResult_;
    ++snapshot_.landingCount;
+   Logger::Trace("Vehicle landed", Logger::LogChannel::Game);
 }
 
 void VehicleEvents::PublishDriftEnd(bool miniTurboFired) {
@@ -73,6 +76,7 @@ void VehicleEvents::PublishDriftEnd(bool miniTurboFired) {
 
    if (miniTurboFired) {
       ++snapshot_.miniTurboCount;
+      Logger::Debug("Vehicle mini-turbo fired", Logger::LogChannel::Game);
    }
 }
 

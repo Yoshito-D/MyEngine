@@ -3,6 +3,7 @@
 #include "GameEngine/Audio/Audio.h"
 #include "GameEngine/Graphics/Renderer/Renderer.h"
 #include "GameEngine/Object/Component/Audio/AudioSceneLifecycle.h"
+#include "GameEngine/Utility/Logger.h"
 #include <fstream>
 #include <utility>
 
@@ -61,6 +62,7 @@ void SceneManager::UpdateFade(float deltaTime, bool fadingOut) {
    renderer_.SetSceneTransitionOpacity(opacity_);
 
    if (progress >= 1.0f) {
+      Logger::Debug(fadingOut ? "Scene fade-out complete" : "Scene fade-in complete");
       transitionMachine_.RequestState(fadingOut ? TransitionState::WaitingForCommit : TransitionState::Idle);
    }
 }
@@ -89,9 +91,12 @@ SceneLoadResult SceneManager::Report(SceneLoadStatus status, std::string message
    lastRequestError_.clear();
    lastResult_ = {status, std::move(message)};
 
-   if (status != SceneLoadStatus::Succeeded) {
+   if (status == SceneLoadStatus::Succeeded) {
+      Logger::Info(lastResult_.message);
+   } else {
       Logger::Error(lastResult_.message);
    }
+
    return lastResult_;
 }
 
@@ -105,6 +110,8 @@ bool SceneManager::ReadScene(const std::string& name, SceneSnapshot& snapshot, s
       if (!definition) {
          throw std::runtime_error("Scene is not registered: " + name);
       }
+
+      Logger::Debug("Reading scene " + name + ": " + definition->filePath.generic_string());
       std::ifstream file(definition->filePath);
 
       if (!file) {
@@ -157,6 +164,7 @@ SceneRequestStatus SceneManager::RequestSceneChange(const std::string& name) {
    // 予約時に読込と検証を済ませ、暗転後のフレーム境界では確定済みスナップショットを適用する。
    pending_ = std::move(snapshot);
    lastRequestError_.clear();
+   Logger::Info("Scene change queued: " + GetCurrentSceneName() + " -> " + name);
    return SceneRequestStatus::Accepted;
 }
 
@@ -188,6 +196,7 @@ SceneLoadResult SceneManager::Replace(const SceneSnapshot& snapshot) {
    nlohmann::json previousRenderSettings;
 
    try {
+      Logger::Debug("Preparing scene assets and world: " + snapshot.definition.name);
       // 構築・参照解決が失敗しても、現在のワールドとカメラは接続したままにする。
       if (!Scene::PrepareAssets(snapshot.data, assets_) || !candidate->Initialize(snapshot.data)) {
          return Report(failureStatus, "Could not prepare scene: " + snapshot.definition.name);
@@ -209,6 +218,7 @@ SceneLoadResult SceneManager::Replace(const SceneSnapshot& snapshot) {
    renderer_.SetOverlayBackgroundBlur(0.0f);
 
    try {
+      Logger::Debug("Activating scene: " + snapshot.definition.name);
       currentScene_->Activate();
    } catch (const std::exception& error) {
       currentScene_.reset();
@@ -283,6 +293,7 @@ void SceneManager::CommitPendingSceneChange() {
    if (transitionMachine_.GetCurrentState() == TransitionState::PreparingFadeIn) {
       transitionMachine_.RequestState(TransitionState::FadingIn);
       transitionMachine_.ResolveRequests();
+      Logger::Debug("Scene fade-in started: " + GetCurrentSceneName());
    }
 
    // 暗転完了と予約の両方が揃ったフレーム境界でのみ、シーンの実体を入れ替える。
@@ -298,6 +309,7 @@ void SceneManager::CommitPendingSceneChange() {
    } else if (pending_ && transitionMachine_.GetCurrentState() == TransitionState::Idle) {
       transitionMachine_.RequestState(TransitionState::FadingOut);
       transitionMachine_.ResolveRequests();
+      Logger::Debug("Scene fade-out started: " + GetCurrentSceneName());
    }
 }
 

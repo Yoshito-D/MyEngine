@@ -26,8 +26,8 @@ std::string FormatLocalTimeForLogLine() {
    SYSTEMTIME localTime{};
    GetLocalTime(&localTime);
 
-   return std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", localTime.wYear, localTime.wMonth, localTime.wDay,
-      localTime.wHour, localTime.wMinute, localTime.wSecond);
+   return std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03}", localTime.wYear, localTime.wMonth, localTime.wDay,
+      localTime.wHour, localTime.wMinute, localTime.wSecond, localTime.wMilliseconds);
 }
 
 std::string ExtractSourceFileName(const char* sourceFilePath) {
@@ -54,6 +54,25 @@ Logger& Logger::GetInstance() {
 void Logger::Initialize() {
    GetInstance().InitializeInternal();
 }
+
+#ifdef USE_IMGUI
+void Logger::RefreshLogHistory(std::uint64_t& revision, std::vector<LogEntry>& entries) {
+   auto& instance = GetInstance();
+   std::lock_guard<std::mutex> lock(instance.logMutex_);
+
+   if (revision == instance.logHistoryRevision_) return;
+
+   entries.assign(instance.logHistory_.begin(), instance.logHistory_.end());
+   revision = instance.logHistoryRevision_;
+}
+
+void Logger::ClearLogHistory() {
+   auto& instance = GetInstance();
+   std::lock_guard<std::mutex> lock(instance.logMutex_);
+   instance.logHistory_.clear();
+   ++instance.logHistoryRevision_;
+}
+#endif
 
 void Logger::WriteLogEntry(
    const std::string& message, LogLevel level, LogChannel channel, std::source_location location) {
@@ -100,6 +119,11 @@ void Logger::InitializeInternal() {
 
    // 現在のストリーム確立後に世代整理し、起動中のディレクトリを削除候補から除外する。
    CleanOldLogFiles(kLogRootDirectory);
+
+#ifdef USE_IMGUI
+   logHistory_.clear();
+   ++logHistoryRevision_;
+#endif
 
    isInitialized_ = true;
 }
@@ -197,13 +221,26 @@ void Logger::WriteLog(const std::wstring& message, LogLevel level, LogChannel ch
       throw std::runtime_error("Logger::Initialize() が呼び出されていません。");
    }
 
-   // 表示とファイルで時刻・重大度・呼び出し元がずれないよう、整形結果を一度だけ作って分配する。
-   std::wstring logMessage = FormatLogMessage(message, level, channel, location);
-   std::string narrowLogMessage = ConvertString(logMessage);
+   // 時刻・重大度・出力元は全出力先で共有し、エディターでは本文を先に表示する。
+   const auto prefix = std::format(L"[{}] [{}] [{}]", ConvertString(FormatLocalTimeForLogLine()),
+      GetLogLevelString(level), GetLogChannelString(channel));
+   const auto source = ConvertString(GetSourceLocationString(location));
+   const auto logMessage = std::format(L"{} [{}] {}\n", prefix, source, message);
+   const auto narrowLogMessage = ConvertString(logMessage);
 
    OutputDebugStringW(logMessage.c_str());
    WriteToFile(GetLogChannelStream(channel), narrowLogMessage);
    WriteToFile(allLogStream_, narrowLogMessage);
+
+#ifdef USE_IMGUI
+   logHistory_.push_back({level, channel, ConvertString(std::format(L"{} {}  [{}]", prefix, message, source))});
+
+   if (logHistory_.size() > kLogHistoryCapacity) {
+      logHistory_.pop_front();
+   }
+
+   ++logHistoryRevision_;
+#endif
 }
 
 size_t Logger::GetLogChannelIndex(LogChannel channel) const {
@@ -221,17 +258,6 @@ size_t Logger::GetLogChannelIndex(LogChannel channel) const {
 
 std::ofstream& Logger::GetLogChannelStream(LogChannel channel) {
    return channelStreams_[GetLogChannelIndex(channel)];
-}
-
-std::wstring Logger::FormatLogMessage(
-   const std::wstring& message, LogLevel level, LogChannel channel, std::source_location location) {
-   std::string timestamp = FormatLocalTimeForLogLine();
-
-   std::wstring logMessage = L"[" + ConvertString(timestamp) + L"] " + L"[" + GetLogLevelString(level) + L"] " + L"[" +
-                             GetLogChannelString(channel) + L"] " + L"[" +
-                             ConvertString(GetSourceLocationString(location)) + L"] " + message + L"\n";
-
-   return logMessage;
 }
 
 std::string Logger::GetSourceLocationString(std::source_location location) const {

@@ -7,6 +7,7 @@
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Scene/SceneManager.h"
 #include "GameEngine/Scene/Scene.h"
+#include "GameEngine/Utility/Logger.h"
 
 #ifdef USE_IMGUI
 #include "GameEngine/Editor/EditorSceneContext.h"
@@ -217,6 +218,7 @@ void PlayModeController::ProcessRequests(SceneManager& sceneManager, float realD
    // 毎フレーム既定値を「更新しない/時間0」に戻し、PlayingまたはStepが成立した場合だけ有効化する。
    shouldRunRuntimeUpdate_ = false;
    gameDeltaTime_ = 0.0f;
+   const auto previousMode = mode_;
 
    // Stopは同フレームのPlay/Pause/Resumeより優先し、Snapshot復元後に別状態へ遷移しないようにする。
    if (stopRequested_) {
@@ -244,6 +246,11 @@ void PlayModeController::ProcessRequests(SceneManager& sceneManager, float realD
    const bool consumeStep = stepRequested_ && mode_ == PlayMode::Paused;
    ClearTransitionRequests();
 
+   if (mode_ != previousMode) {
+      Logger::Info(std::string("Playback mode: ") + ToString(previousMode) + " -> " + ToString(mode_) + " (" +
+         sceneManager.GetCurrentSceneName() + ")", Logger::LogChannel::Editor);
+   }
+
    if (mode_ == PlayMode::Playing) {
       // 通常再生は実フレーム時間、Stepは再現性のある固定時間を使い、どちらもtimeScaleを最後に適用する。
       gameDeltaTime_ = realDeltaTime * timeScale_;
@@ -251,6 +258,7 @@ void PlayModeController::ProcessRequests(SceneManager& sceneManager, float realD
    } else if (consumeStep) {
       gameDeltaTime_ = stepDeltaTime_ * timeScale_;
       shouldRunRuntimeUpdate_ = true;
+      Logger::Debug("Playback advanced one frame: " + sceneManager.GetCurrentSceneName(), Logger::LogChannel::Editor);
    }
 }
 
