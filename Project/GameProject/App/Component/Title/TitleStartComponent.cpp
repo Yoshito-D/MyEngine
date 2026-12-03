@@ -7,6 +7,7 @@
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Scene/SceneWorld.h"
+#include "GameEngine/Utility/Logger.h"
 #include <Windows.h>
 #include <cstddef>
 
@@ -112,7 +113,9 @@ void TitleStartComponent::UpdateMainMenu() {
 
    if (ReadMenuInput(*animation) != MenuInput::Confirm || !ConfirmSelection(*animation)) return;
 
-   stateMachine_.RequestState(kActions[navigation_.GetSelectedIndex()]);
+   const auto index = navigation_.GetSelectedIndex();
+   Logger::GameInfo(std::string("Title menu selected: ") + kMainMenuLabels[index]);
+   stateMachine_.RequestState(kActions[index]);
 }
 
 void TitleStartComponent::UpdateStartSelection() {
@@ -136,6 +139,7 @@ void TitleStartComponent::UpdateStartSelection() {
    if (selectedScene.empty() || !ConfirmSelection(*animation)) return;
 
    if (GameEngine::EngineContext::RequestSceneChange(selectedScene) == GameEngine::SceneRequestStatus::Accepted) {
+      Logger::GameInfo("Title start selected: " + selectedScene);
       stateMachine_.RequestState(State::StartingScene);
    } else {
       RevealMenu(*animation);

@@ -2,6 +2,7 @@
 #include "GameEngine/UI/UISystem.h"
 #include "GameEngine/Scene/SceneManager.h"
 #include <chrono>
+#include <format>
 #include "GameEngine/Framework/Framework.h"
 #include "GameEngine/Utility/ExportDump.h"
 #include "GameEngine/Utility/D3DResourceLeakChecker.h"
@@ -32,15 +33,19 @@ void Framework::InitializeEngine(const wchar_t* windowTitle, bool gameplayMouseI
 
    // ロガーの初期化
    Logger::Initialize();
+   Logger::Info(std::format(L"Engine initialization started: {}", windowTitle));
    ComponentRegistry::GetInstance().ValidateRegistrations();
+   Logger::Debug("Component registrations validated");
 
    // ウィンドウの初期化
    window_ = std::make_unique<Window>();
    window_->CreateGameWindow(
       windowTitle, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
+   Logger::Debug("Game window created");
 
    // WICを利用するためWindowでCOMを初期化した後、GPUリソースの準備より先に生成する。
    PrepareStartupTextureCache();
+   Logger::Debug("Startup texture cache ready");
 
    // デバイスの初期化
    device_ = std::make_unique<GraphicsDevice>();
@@ -49,10 +54,12 @@ void Framework::InitializeEngine(const wchar_t* windowTitle, bool gameplayMouseI
    // オーディオシステムの初期化（アセットマネージャーより前に初期化）
    audio_ = std::make_unique<Audio>();
    audio_->Initialize();
+   Logger::Debug("Audio system initialized");
 
    // アセットマネージャーの初期化
    assetManager_ = std::make_unique<AssetManager>();
    assetManager_->Initialize(device_.get());
+   Logger::Debug("Asset managers initialized");
 
    // CameraManagerとLightManagerのインスタンスを生成
    cameraManager_ = std::make_unique<CameraManager>();
@@ -61,6 +68,7 @@ void Framework::InitializeEngine(const wchar_t* windowTitle, bool gameplayMouseI
    // 描画システムの初期化 (カメラ/ライトマネージャ、アセットマネージャを渡す)
    renderer_ = std::make_unique<Renderer>();
    renderer_->Initialize(device_.get(), window_.get(), cameraManager_.get(), lightManager_.get(), assetManager_.get());
+   Logger::Debug("Renderer initialized");
 
 #ifdef USE_IMGUI
    editorController_.Initialize(assetManager_.get());
@@ -109,6 +117,7 @@ void Framework::InitializeEngine(const wchar_t* windowTitle, bool gameplayMouseI
    EngineContextInitializer initializer;
    initializer.Initialize(device_.get(), input_.get(), inputActionService_.get(), audio_.get(), renderer_.get(),
       assetManager_.get(), timeProfiler_.get(), cameraManager_.get(), lightManager_.get(), gameplayMouseInputEnabled);
+   Logger::Info("Engine initialization complete");
 }
 
 void Framework::BeginFrame() {
@@ -261,6 +270,8 @@ void Framework::Run() {
       throw;
    }
 
+   Logger::Info("Application shutdown started");
    Finalize();
+   Logger::Info("Application shutdown complete");
 }
 }

@@ -91,6 +91,7 @@ void PauseMenuComponent::LoadAudioSettings(GameEngine::Audio& audio) {
       audio.SetMasterVolume(master);
       audio.SetBusVolume(GameEngine::AudioBus::Bgm, bgm);
       SetSoundEffectVolume(audio, se);
+      Logger::Debug("Loaded user audio settings: " + file.generic_string(), Logger::LogChannel::Game);
    } catch (const std::exception& exception) {
       Logger::Fail("Audio settings could not be loaded: " + file.generic_string() + ": " + exception.what(),
          Logger::LogChannel::Game);
@@ -103,6 +104,7 @@ bool PauseMenuComponent::SaveAudioSettings(const GameEngine::Audio& audio) {
       {"bgm", audio.GetBusVolume(GameEngine::AudioBus::Bgm)}, {"se", audio.GetBusVolume(GameEngine::AudioBus::Se)}};
 
    if (GameEngine::SaveJsonFileAtomically(file, settings)) {
+      Logger::Debug("Saved user audio settings: " + file.generic_string(), Logger::LogChannel::Game);
       return true;
    }
 
@@ -184,6 +186,7 @@ void PauseMenuComponent::Update(float deltaTime) {
 
    if (ui.Push(pauseScreenId_)) {
       PlayUISound(kDecisionSoundAsset);
+      Logger::GameInfo("Pause menu opened");
    }
 }
 
@@ -209,7 +212,7 @@ bool PauseMenuComponent::CreatePauseScreen() {
    pauseScreenId_ = ui.InstantiateScreen(kPauseScreenAsset);
 
    if (pauseScreenId_.empty()) {
-      Logger::Error("Pause menu could not be created: " + ui.GetLastError());
+      Logger::Error("Pause menu could not be created: " + ui.GetLastError(), Logger::LogChannel::Game);
       return false;
    }
 
@@ -251,7 +254,7 @@ bool PauseMenuComponent::OpenSettings() {
       settingsScreenId_ = ui.InstantiateScreen(kSettingsScreenAsset);
 
       if (settingsScreenId_.empty()) {
-         Logger::Error("Audio settings could not be created: " + ui.GetLastError());
+         Logger::Error("Audio settings could not be created: " + ui.GetLastError(), Logger::LogChannel::Game);
          return false;
       }
 
@@ -274,7 +277,12 @@ bool PauseMenuComponent::OpenSettings() {
          [audio](float value) { SetSoundEffectVolume(*audio, value); });
    }
 
-   return ui.Push(settingsScreenId_);
+   if (!ui.Push(settingsScreenId_)) {
+      return false;
+   }
+
+   Logger::GameInfo("Audio settings opened");
+   return true;
 }
 
 void PauseMenuComponent::BindVolumeSlider(const char* key, float volume, std::function<void(float)> callback) {
@@ -325,6 +333,7 @@ void PauseMenuComponent::CloseTopScreen() {
 
    PlayUISound(kDecisionSoundAsset);
    world_->GetUI().Pop();
+   Logger::GameInfo("Pause or settings screen close requested");
 }
 
 void PauseMenuComponent::RequestSceneChange(bool restart) {
@@ -337,6 +346,7 @@ void PauseMenuComponent::RequestSceneChange(bool restart) {
 
    if (request == GameEngine::SceneRequestStatus::Accepted) {
       PlayUISound(kDecisionSoundAsset);
+      Logger::GameInfo(restart ? "Pause menu selected restart" : "Pause menu selected return to title");
    }
 }
 

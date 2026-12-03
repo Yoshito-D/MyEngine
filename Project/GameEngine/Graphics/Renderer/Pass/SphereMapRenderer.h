@@ -3,6 +3,7 @@
 #include "GameEngine/UI/Text/TextTypes.h"
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 #include <wrl.h>
 
@@ -22,11 +23,22 @@ struct SphereMapSphere {
    Vector3 axisY;   ///< カメラ空間での惑星ローカルY方向。極を指す単位ベクトル。
 };
 
-/// @brief 球の発光に重ねる発光点の描画情報。
+/// @brief 球の発光に重ねる光点の描画情報。
 struct SphereMapPoint {
    Vector2 center;  ///< 描画領域の左上からの位置（UIピクセル）。
-   float radius;    ///< 発光点の描画半径（UIピクセル）。
+   float radius;    ///< 描画領域の半幅（UIピクセル）。
    float intensity; ///< 発光の強さ（0〜1）。
+   Vector4 color;   ///< 線形RGBA色。
+};
+
+/// @brief 球の発光に重ねる立体矢印の描画情報。
+struct SphereMapArrow {
+   Vector3 center;  ///< カメラ空間での位置（m）。
+   Vector3 axisX;   ///< カメラ空間へ変換したローカル右方向の単位ベクトル。
+   Vector3 axisY;   ///< カメラ空間へ変換したローカル上方向の単位ベクトル。
+   Vector3 axisZ;   ///< カメラ空間へ変換したローカル前方向の単位ベクトル。
+   float scale;     ///< 形状の単位寸法に対応する長さ（m）。すべての頂点が近クリップ面より奥に収まるように指定する。
+   float intensity; ///< 遮蔽を反映した発光強度（0〜1）。
    Vector4 color;   ///< 線形RGBA色。
 };
 
@@ -44,6 +56,7 @@ struct SphereMapFrame {
    float nearDepth;          ///< カメラから手前側のクリップ面までの距離（m）。
    std::vector<SphereMapSphere> spheres; ///< 球の一覧。
    std::vector<SphereMapPoint> points;   ///< 球の発光に重ねる光点。
+   std::optional<SphereMapArrow> arrow;  ///< カメラ空間の姿勢から透視投影する立体矢印。
    std::string caption;      ///< マップ下部に中央揃えで表示する文字列。
    TextStyle captionStyle;   ///< 文字設定。位置とピボットは描画領域から求める。
 
@@ -60,7 +73,7 @@ public:
    void BeginFrame();
 
    /// @brief 今フレームに描くマップを値で保持する。
-   /// @param frame カメラ空間の球、投影設定および配置済みの発光点。
+   /// @param frame カメラ空間の球、投影設定および配置済みのマーカー。
    void Submit(const SphereMapFrame& frame);
 
    /// @brief 今フレームの描画情報を取得する。未提出ならnullptr。

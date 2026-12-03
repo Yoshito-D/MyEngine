@@ -7,8 +7,11 @@
 #include "imgui_impl_dx12.h"
 #include "imgui_impl_win32.h"
 #include "GameEngine/Editor/ImGui/ImGuiHelper.h"
+#include "GameEngine/Utility/Logger.h"
+#include <cstdint>
 #include <functional>
 #include <map>
+#include <vector>
 
 namespace GameEngine {
 class GraphicsDevice;
@@ -67,6 +70,9 @@ public:
    /// @param isDockSpaceVisible ドッキングスペース表示フラグの参照
    void ShowEngineSettings(bool& isDockSpaceVisible);
 
+   /// @brief エンジン・ゲーム・エディターの最近のログを表示し、条件による絞り込みを受け付ける。
+   void ShowLogWindow();
+
    /// @brief ドッキングスペースが表示されているかを取得
    /// @return ドッキングスペース表示状態
    bool IsDockSpaceVisible() const { return isDockSpaceVisible_; }
@@ -94,6 +100,12 @@ private:
    };
 
    std::map<std::string, EditorWindowState> editorWindows_; ///< 登録名に対応するエディターウィンドウの表示状態。
+   std::vector<Logger::LogEntry> logEntries_; ///< 描画時にログ出力側をロックしないための履歴のコピー。
+   std::uint64_t logHistoryRevision_ = 0;     ///< 最後に取得したログ履歴の更新番号。
+   ImGuiTextFilter logTextFilter_;           ///< ログ本文や出力元に適用する文字列フィルター。
+   std::int32_t logLevelFilter_ = 0;         ///< レベル選択。0はすべてのレベルを表示する。
+   std::int32_t logChannelFilter_ = 0;       ///< チャンネル選択。0はすべてのチャンネルを表示する。
+   bool logAutoScroll_ = true;               ///< 末尾を表示中に新着ログへ追従するか。
    bool isDockSpaceVisible_ = true;   // ドッキングスペース表示フラグ
    bool multiViewportEnabled_ = true; // マルチビューポート有効フラグ
    bool resetLayoutRequested_ = false; ///< 次のフレームでドッキング配置を初期化する要求。

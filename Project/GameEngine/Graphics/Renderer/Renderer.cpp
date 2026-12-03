@@ -671,6 +671,7 @@ void Renderer::EndFrame(SceneWorld* world, bool editing, [[maybe_unused]] bool p
       DrawFullscreenTriangle(offscreenRenderTarget_->GetSrvHandleGpu());
    }
 
+   imGuiManager_->ShowLogWindow();
    imGuiManager_->EndFrame(device_->GetCommandList());
 #else
    DrawFullscreenTriangle(offscreenRenderTarget_->GetSrvHandleGpu());

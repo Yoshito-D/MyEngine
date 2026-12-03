@@ -4199,6 +4199,7 @@
                   "goalObjectId": "Model:Goal",
                   "playerObjectId": "Model:Player",
                   "raceManagerId": "Object:RaceManager",
+                  "useTravelDirection": true,
                   "viewPitch": 0.7330383
                },
                "enabled": true,

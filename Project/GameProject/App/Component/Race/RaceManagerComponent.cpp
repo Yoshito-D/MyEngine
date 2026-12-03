@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <format>
 #include <utility>
 
 #ifdef USE_IMGUI
@@ -48,11 +49,13 @@ void RaceManagerComponent::ConfigureStates() {
       presentation_.SetCameraMotionPaused(
          GameEngine::EngineContext::GetActiveBrain(), false, startCameraBlendSeconds_, startCameraBlendEasing_);
       presentation_.SetPlayerLocked(false);
+      Logger::GameInfo("Race waiting for start gate: " + recordKey_);
    }});
    stateMachine_.AddState(State::Intro,
       {.onEnter =
             [this]() {
                presentation_.BeginIntro(GameEngine::EngineContext::GetActiveBrain(), introSettings_);
+               Logger::GameInfo("Race intro started: " + recordKey_);
 
                if (HasOwner()) {
                   if (auto* source = GetOwner().GetComponent<GameEngine::AudioSourceComponent>()) {
@@ -175,6 +178,7 @@ void RaceManagerComponent::UpdateFinished(float deltaTime) {
 
    if (request == SceneRequestStatus::Accepted) {
       autoSceneChangeRequested_ = true;
+      Logger::GameInfo("Race advancing to next scene: " + nextScene_);
    } else if (request != SceneRequestStatus::Busy) {
       const auto* manager = GameEngine::EngineContext::GetSceneManager();
       const auto reason = manager ? manager->GetLastRequestError() : "scene manager is unavailable";
@@ -233,6 +237,7 @@ void RaceManagerComponent::ApplyGateEvents(State previousState) {
       for (const auto index : gateEvents_.checkpoints) {
          if (index == nextCheckpointIndex_ && index < checkpointCount_) {
             ++nextCheckpointIndex_;
+            Logger::GameInfo(std::format("Race {} checkpoint {}/{}", recordKey_, nextCheckpointIndex_, checkpointCount_));
          }
       }
       startGateExited_ = startGateExited_ || gateEvents_.startExit;
@@ -253,6 +258,7 @@ void RaceManagerComponent::EnterFinished() {
    }
 
    presentation_.ShowFinish(finishCameraId_);
+   Logger::GameInfo(std::format("Race finished: {} ({:.3f} s)", recordKey_, elapsedTime_));
 }
 
 void RaceManagerComponent::NotifyStartFinish() {
@@ -304,6 +310,11 @@ bool RaceManagerComponent::RequestRestart() {
 
    restartRequested_ =
       GameEngine::EngineContext::RequestSceneChange(restartScene_) == GameEngine::SceneRequestStatus::Accepted;
+
+   if (restartRequested_) {
+      Logger::GameInfo("Race restart queued: " + restartScene_);
+   }
+
    return restartRequested_;
 }
 
@@ -453,6 +464,8 @@ void RaceManagerComponent::EnterCountdown() {
          source->Restart("countdown");
       }
    }
+
+   Logger::GameInfo(std::format("Race countdown started: {} ({:.3f} s)", recordKey_, countdownRemaining_));
 }
 
 void RaceManagerComponent::EnterRunning() {
@@ -472,6 +485,7 @@ void RaceManagerComponent::EnterRunning() {
    startGateExited_ = false;
    gateEvents_ = {};
    presentation_.SetPlayerLocked(false);
+   Logger::GameInfo("Race timer started: " + recordKey_);
 }
 
 void RaceManagerComponent::StopRaceAudio() {

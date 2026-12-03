@@ -3,12 +3,15 @@
 #include <array>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
 #include <ostream>
 #include <source_location>
 #include <string>
+#include <vector>
 #include <Windows.h>
 
 class Logger final {
@@ -33,6 +36,23 @@ public:
       Game,
       Editor
    };
+
+#ifdef USE_IMGUI
+   /// @brief エディターで表示するログ1件分の情報。
+   struct LogEntry {
+      LogLevel level;     ///< ログの重要度。
+      LogChannel channel; ///< ログの出力チャンネル。
+      std::string text;   ///< 時刻、本文、出力元を含むUTF-8文字列。
+   };
+
+   /// @brief 履歴が更新された場合だけ、最近のログを古い順にコピーする。
+   /// @param revision 呼び出し側が保持する履歴の更新番号。初回は0を渡す。
+   /// @param entries 呼び出し側が保持する履歴。更新番号が同じ場合は変更しない。
+   static void RefreshLogHistory(std::uint64_t& revision, std::vector<LogEntry>& entries);
+
+   /// @brief エディター表示用の履歴を空にする。ログファイルには変更を加えない。
+   static void ClearLogHistory();
+#endif
 
    /// @brief インスタンスの生成
    /// @return インスタンス
@@ -181,6 +201,12 @@ private:
    std::mutex logMutex_;                       ///< 複数スレッドからのログ出力を直列化する排他ロック。
    bool isInitialized_ = false;                ///< 共有リソースの初期化が完了したかどうか。
 
+#ifdef USE_IMGUI
+   static constexpr size_t kLogHistoryCapacity = 2048; ///< エディターで保持する最近のログ件数の上限。
+   std::deque<LogEntry> logHistory_;                    ///< 古いログから順に並ぶ表示用の履歴。
+   std::uint64_t logHistoryRevision_ = 0;               ///< 履歴が変わるたびに進む更新番号。
+#endif
+
 private:
    Logger() = default;
    ~Logger() = default;
@@ -204,8 +230,6 @@ private:
    void WriteLog(const std::wstring& message, LogLevel level, LogChannel channel, std::source_location location);
    size_t GetLogChannelIndex(LogChannel channel) const;
    std::ofstream& GetLogChannelStream(LogChannel channel);
-   std::wstring FormatLogMessage(
-      const std::wstring& message, LogLevel level, LogChannel channel, std::source_location location);
    std::string GetSourceLocationString(std::source_location location) const;
 
    /// @brief ログレベルを文字列に変換

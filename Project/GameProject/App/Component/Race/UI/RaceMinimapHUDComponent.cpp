@@ -9,7 +9,9 @@
 #include "GameProject/App/Component/Gravity/SphericalGravityAttractor.h"
 #include "GameProject/App/Component/Race/RaceGoalDirectionWorldComponent.h"
 #include "GameEngine/Scene/SceneWorld.h"
+#include "GameEngine/Utility/JsonValue.h"
 #include "GameEngine/Utility/Logger.h"
+#include "GameProject/App/Component/Gravity/GravityBody.h"
 #include "GameProject/App/Component/Gravity/PlanetSwitcher.h"
 #include "GameProject/App/Component/Race/UI/RaceGoalDirectionHUDComponent.h"
 #include "GameProject/App/Component/Race/RaceManagerComponent.h"
@@ -39,22 +41,24 @@ constexpr float kScreenMargin = 24.f;
 constexpr float kMapRadius = 112.f;   ///< 円形表示の半径（UIピクセル）。
 constexpr float kMapTop = 12.f;       ///< 円の上端とパネル上端の間隔（UIピクセル）。
 constexpr std::uint32_t kCaptionFontSize = 20;
-constexpr float kPlayerPointRadius = 10.f;
+constexpr float kPlayerArrowSize = 12.5f; ///< 矢印の単位寸法を中心の深度で投影した長さ（UIピクセル）。
 constexpr float kGoalPointRadius = 12.f;
 constexpr float kViewTurnRate = GameEngine::MathConstants::kHalfPi;  ///< 最大旋回速度（rad/s）。
 constexpr float kViewResponseRate = 10.f;                            ///< 旋回速度の追従率（1/s）。
 constexpr float kPitchLimit = GameEngine::MathConstants::kPi * 0.48f; ///< 極付近を避ける傾きの上限（rad）。
 constexpr float kPitchBrakeRange = 20.f * kDegreesToRadians;        ///< 傾きの上限に近づく際の減速幅（rad）。
 constexpr float kVerticalFov = 42.f * kDegreesToRadians;             ///< ミニマップの垂直画角（rad）。
-constexpr float kOrbitDistance = 270.f;                             ///< プレイヤーからカメラまでの距離（m）。
+constexpr float kOrbitDistance = 300.f;                              ///< プレイヤーからカメラまでの距離（m）。
 constexpr float kNearDepth = 0.1f;                                  ///< 透視カメラの手前側のクリップ距離（m）。
 constexpr float kMinGoalBearing = 0.001f;                           ///< ゴールの方角を求める平面距離の下限（m）。
-constexpr float kCoveredPointIntensity = 0.67f;
+constexpr float kMinArrowTravelSpeed = 0.01f;                       ///< これ未満の速度（m/s）は停止とみなす。
+constexpr float kCoveredGoalIntensity = 0.67f;
+constexpr float kCoveredPlayerIntensity = 0.56f;
 constexpr float kOcclusionTolerance = 0.2f;                         ///< 光点の遮蔽判定に使う深度の許容差（m）。
 constexpr Vector2 kMapCenter{kPanelWidth * 0.5f, kMapTop + kMapRadius};
 constexpr Vector4 kPlanetColor{0.07f, 0.46f, 1.f, 1.f};
 constexpr Vector4 kCurrentPlanetColor{0.16f, 0.63f, 1.f, 1.f};
-constexpr Vector4 kPlayerColor{0.12f, 0.72f, 1.f, 1.f};
+constexpr Vector4 kPlayerColor{0.20f, 1.f, 0.32f, 1.f};
 constexpr Vector4 kApertureColor{0.08f, 0.35f, 1.f, 0.62f};
 constexpr Vector4 kBackgroundColor{0.008f, 0.018f, 0.055f, 0.88f};
 constexpr Vector4 kGoalColor{1.f, 0.56f, 0.14f, 1.f};
@@ -243,7 +247,19 @@ void RaceMinimapHUDComponent::PrepareDraw(const GameEngine::SceneDrawContext& co
 
    frame_.points.clear();
    AddGoalPoint(ToView(goalPosition));
-   frame_.points.push_back({frame_.projectionCenter, kPlayerPointRadius, 1.f, kPlayerColor});
+
+   // 矢印の三軸を惑星と同じ視点へ変換して、ピッチとロールを投影に反映する。
+   const auto arrowRotation = GetPlayerArrowRotation();
+   const auto playerCenter = ToView(playerPosition);
+   frame_.arrow = GameEngine::SphereMapArrow{
+      playerCenter,
+      ToViewDirection(GameEngine::RotateVector({1.f, 0.f, 0.f}, arrowRotation)),
+      ToViewDirection(GameEngine::RotateVector({0.f, 1.f, 0.f}, arrowRotation)),
+      ToViewDirection(GameEngine::RotateVector({0.f, 0.f, 1.f}, arrowRotation)),
+      kPlayerArrowSize * playerCenter.z / frame_.focalLength,
+      IsCovered(playerCenter) ? kCoveredPlayerIntensity : 1.f,
+      kPlayerColor,
+   };
    frame_.caption = std::format("{:.0f}m", distance);
 
    if (goalDirection) {
@@ -290,6 +306,35 @@ Vector3 RaceMinimapHUDComponent::ToViewDirection(const Vector3& worldDirection) 
       -direction.y * cosPitch - forward * sinPitch, forward * cosPitch - direction.y * sinPitch};
 }
 
+GameEngine::Quaternion RaceMinimapHUDComponent::GetPlayerArrowRotation() const {
+   const auto vehicleRotation = player_->GetWorldRotation();
+
+   if (!useTravelDirection_) {
+      return vehicleRotation;
+   }
+
+   const auto* body = player_->GetComponent<GravityBody>();
+
+   if (!body) {
+      Logger::Fail("RaceMinimap: missing GravityBody for travel direction: " + playerId_, Logger::LogChannel::Game);
+   }
+
+   const auto velocity = body->GetVelocity();
+   const float speedSquared = velocity.LengthSquared();
+
+   if (!std::isfinite(speedSquared)) {
+      Logger::Fail("RaceMinimap: non-finite velocity for " + playerId_, Logger::LogChannel::Game);
+   }
+
+   if (!body->IsEnabled() || speedSquared < kMinArrowTravelSpeed * kMinArrowTravelSpeed) {
+      return vehicleRotation;
+   }
+
+   // 速度の三成分を使うと、ドリフトの横滑りやジャンプの上下移動も示せる。上方向は車体姿勢を基準に取る。
+   const auto vehicleUp = GameEngine::RotateVector({0.f, 1.f, 0.f}, vehicleRotation);
+   return GameEngine::LookRotation(velocity, vehicleUp);
+}
+
 void RaceMinimapHUDComponent::AddGoalPoint(const Vector3& viewPosition) {
    const Vector2 bearing{viewPosition.x, viewPosition.y};
    const float bearingLength = bearing.Length();
@@ -305,11 +350,16 @@ void RaceMinimapHUDComponent::AddGoalPoint(const Vector3& viewPosition) {
    }
 
    const auto point = frame_.projectionCenter + bearing * (frame_.focalLength / viewPosition.z);
+   frame_.points.push_back(
+      {point, kGoalPointRadius, IsCovered(viewPosition) ? kCoveredGoalIntensity : 1.f, kGoalColor});
+}
+
+bool RaceMinimapHUDComponent::IsCovered(const Vector3& viewPosition) const {
    // 円内の光点は、カメラから光点へ向かう視線と手前の球面との交点で遮蔽を判定する。
    const float distance = viewPosition.Length();
    const auto ray = viewPosition.Normalize();
    const float nearDistance = frame_.nearDepth / ray.z;
-   const bool covered = std::any_of(frame_.spheres.begin(), frame_.spheres.end(), [&](const auto& planet) {
+   return std::any_of(frame_.spheres.begin(), frame_.spheres.end(), [&](const auto& planet) {
       const float alongRay = planet.center.Dot(ray);
       const float offsetSquared = (planet.center - ray * alongRay).LengthSquared();
       const float intersect = planet.radius * planet.radius - offsetSquared;
@@ -323,12 +373,12 @@ void RaceMinimapHUDComponent::AddGoalPoint(const Vector3& viewPosition) {
       const float firstVisible = entry >= nearDistance ? entry : alongRay + halfChord;
       return firstVisible >= nearDistance && firstVisible + kOcclusionTolerance < distance;
    });
-   frame_.points.push_back({point, kGoalPointRadius, covered ? kCoveredPointIntensity : 1.f, kGoalColor});
 }
 
 nlohmann::json RaceMinimapHUDComponent::Serialize() const {
    return {{"playerObjectId", playerId_}, {"goalObjectId", goalId_}, {"raceManagerId", raceManagerId_},
-      {"goalDirectionObjectId", goalDirectionId_}, {"fontId", frame_.captionStyle.fontId}, {"viewPitch", initialPitch_}};
+      {"goalDirectionObjectId", goalDirectionId_}, {"fontId", frame_.captionStyle.fontId}, {"viewPitch", initialPitch_},
+      {"useTravelDirection", useTravelDirection_}};
 }
 
 void RaceMinimapHUDComponent::Deserialize(const nlohmann::json& data) {
@@ -339,6 +389,8 @@ void RaceMinimapHUDComponent::Deserialize(const nlohmann::json& data) {
       auto goalDirectionId = data.value("goalDirectionObjectId", std::string{});
       auto fontId = data.at("fontId").get<std::string>();
       const float pitch = data.at("viewPitch").get<float>();
+      const bool useTravelDirection =
+         GameEngine::JsonValue::ReadBool(data, "useTravelDirection", kDefaultUseTravelDirection);
 
       if (playerId.empty() || goalId.empty() || fontId.empty() || !std::isfinite(pitch) ||
           std::abs(pitch) > kPitchLimit) {
@@ -351,6 +403,7 @@ void RaceMinimapHUDComponent::Deserialize(const nlohmann::json& data) {
       goalDirectionId_ = std::move(goalDirectionId);
       frame_.captionStyle.fontId = std::move(fontId);
       initialPitch_ = pitch;
+      useTravelDirection_ = useTravelDirection;
    } catch (const nlohmann::json::exception& error) {
       Logger::Fail(std::string("RaceMinimap: invalid scene configuration: ") + error.what(), Logger::LogChannel::Game);
    }
@@ -374,6 +427,7 @@ void RaceMinimapHUDComponent::DrawInspector() {
       Localize({"レース管理", "Race Manager"}), raceManagerId_, RaceManagerComponent::kTypeName);
    GameEngine::EditorUI::ObjectReference(
       Localize({"距離表示の矢印", "Distance Arrow"}), goalDirectionId_, RaceGoalDirectionHUDComponent::kTypeName);
+   ImGui::Checkbox(Localize({"矢印を移動方向に合わせる", "Align Arrow to Movement"}), &useTravelDirection_);
    constexpr float kPitchLimitDegrees = kPitchLimit * GameEngine::MathConstants::kRadiansToDegrees;
    float pitch = initialPitch_;
 

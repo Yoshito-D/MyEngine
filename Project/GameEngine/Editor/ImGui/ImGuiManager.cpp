@@ -22,6 +22,10 @@ constexpr float kMaxToolbarDockFraction = 0.25f;
 constexpr float kProjectDockFraction = 0.32f;
 constexpr float kHierarchyDockFraction = 0.18f;
 constexpr float kInspectorDockFraction = 0.28f;
+constexpr char kLogWindowId[] = "Log";
+constexpr ImGuiHelper::LocalizedText kLogWindowLabel{"ログ", "Log"};
+constexpr ImVec2 kLogWindowSize{760.0f, 300.0f};
+constexpr float kLogFilterWidth = 105.0f;
 
 void ApplyEditorStyle(ImGuiStyle& style) {
    constexpr ImVec4 workspace{0.07f, 0.08f, 0.09f, 1.0f};
@@ -87,6 +91,21 @@ const char* Tr(const char* japanese, const char* english) {
 std::string StableWindowLabel(const char* visibleLabel, const char* stableId) {
    // 表示言語が変わっても###以降のIDを固定し、Docking配置を別ウィンドウとして失わない。
    return std::string(visibleLabel) + "###" + stableId;
+}
+
+ImVec4 GetLogTextColor(Logger::LogLevel level) {
+   switch (level) {
+      case Logger::LogLevel::Trace:
+      case Logger::LogLevel::Debug:
+         return ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
+      case Logger::LogLevel::Warning:
+         return {1.0f, 0.79f, 0.38f, 1.0f};
+      case Logger::LogLevel::Error:
+      case Logger::LogLevel::Critical:
+         return {1.0f, 0.51f, 0.50f, 1.0f};
+      default:
+         return ImGui::GetStyleColorVec4(ImGuiCol_Text);
+   }
 }
 
 }
@@ -160,6 +179,8 @@ void ImGuiManager::Initialize(HWND hwnd, GraphicsDevice* device) {
    }
 
    device->IncrementSrvIndex();
+   GetEditorWindowVisibility(kLogWindowId, kLogWindowLabel, false);
+   Logger::Debug("ImGui editor initialized", Logger::LogChannel::Editor);
 }
 
 void ImGuiManager::SetLanguage(ImGuiHelper::EditorLanguage language) {
@@ -326,6 +347,7 @@ void ImGuiManager::ShowDockSpace() {
       ImGui::DockBuilderDockWindow("Toolbar###PlayModeToolbar", toolbar);
       ImGui::DockBuilderDockWindow("Hierarchy###Hierarchy", hierarchy);
       ImGui::DockBuilderDockWindow("Project###Assets", project);
+      ImGui::DockBuilderDockWindow(StableWindowLabel(kLogWindowLabel.english, kLogWindowId).c_str(), project);
       ImGui::DockBuilderDockWindow("Engine Settings###EngineSettings", inspector);
       ImGui::DockBuilderDockWindow("Inspector###Inspector", inspector);
       ImGui::DockBuilderDockWindow("Game###Game", center);
@@ -406,6 +428,77 @@ void ImGuiManager::ShowViewport(OffscreenRenderTarget* renderTarget, bool& isSce
       overlayCallback(imageMin.x, imageMin.y, imageSize.x, imageSize.y);
    }
 
+   ImGui::End();
+}
+
+void ImGuiManager::ShowLogWindow() {
+   bool visible = GetEditorWindowVisibility(kLogWindowId, kLogWindowLabel, false);
+
+   if (!visible) return;
+
+   const auto label = StableWindowLabel(ImGuiHelper::Localize(kLogWindowLabel), kLogWindowId);
+   ImGui::SetNextWindowSize({kLogWindowSize.x * uiScale_, kLogWindowSize.y * uiScale_}, ImGuiCond_FirstUseEver);
+   const bool drawContents = ImGui::Begin(label.c_str(), &visible);
+   SetEditorWindowVisibility(kLogWindowId, visible);
+
+   if (!drawContents) {
+      ImGui::End();
+      return;
+   }
+
+   const char* all = Tr("すべて", "All");
+   const char* levels[] = {all, "Trace", "Debug", "Info", "Warning", "Error", "Critical"};
+   const char* channels[] = {all, "Engine", "Game", "Editor"};
+   ImGui::SetNextItemWidth(kLogFilterWidth * uiScale_);
+   ImGui::Combo(Tr("レベル", "Level"), &logLevelFilter_, levels, IM_ARRAYSIZE(levels));
+   ImGui::SameLine();
+   ImGui::SetNextItemWidth(kLogFilterWidth * uiScale_);
+   ImGui::Combo(Tr("チャンネル", "Channel"), &logChannelFilter_, channels, IM_ARRAYSIZE(channels));
+
+   const bool scrollToEnd = ImGui::Checkbox(Tr("自動スクロール", "Auto-scroll"), &logAutoScroll_) && logAutoScroll_;
+   ImGui::SameLine();
+
+   if (ImGui::Button(Tr("表示を消去", "Clear View"))) {
+      Logger::ClearLogHistory();
+   }
+
+   ImGui::SetNextItemWidth(-FLT_MIN);
+
+   if (ImGui::InputTextWithHint("##LogSearch", Tr("ログを検索", "Search logs"), logTextFilter_.InputBuf,
+          sizeof(logTextFilter_.InputBuf))) {
+      logTextFilter_.Build();
+   }
+
+   Logger::RefreshLogHistory(logHistoryRevision_, logEntries_);
+
+   if (ImGui::BeginChild("LogEntries", {}, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar)) {
+      // 末尾から離れて過去のログを読んでいる間は、新着によるスクロールを抑える。
+      const bool wasAtEnd = ImGui::GetScrollY() >= ImGui::GetScrollMaxY();
+      bool hasMatches = false;
+
+      for (const auto& entry : logEntries_) {
+         if ((logLevelFilter_ != 0 && entry.level != static_cast<Logger::LogLevel>(logLevelFilter_ - 1)) ||
+             (logChannelFilter_ != 0 && entry.channel != static_cast<Logger::LogChannel>(logChannelFilter_ - 1)) ||
+             !logTextFilter_.PassFilter(entry.text.c_str())) {
+            continue;
+         }
+
+         hasMatches = true;
+         ImGui::PushStyleColor(ImGuiCol_Text, GetLogTextColor(entry.level));
+         ImGui::TextUnformatted(entry.text.c_str());
+         ImGui::PopStyleColor();
+      }
+
+      if (!hasMatches) {
+         ImGui::TextDisabled("%s", Tr("表示できるログがありません", "No matching logs"));
+      }
+
+      if (scrollToEnd || (logAutoScroll_ && wasAtEnd)) {
+         ImGui::SetScrollHereY(1.0f);
+      }
+   }
+
+   ImGui::EndChild();
    ImGui::End();
 }
 

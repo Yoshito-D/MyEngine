@@ -8,6 +8,7 @@
 void Game::Initialize() {
    // ランタイムの操作はキーボードとゲームパッドで受け付ける。
    InitializeEngine(L"GALAXY RACING", false, {"Resources/game/config/input_actions.json", "Saved/input_actions.json"});
+   Logger::GameInfo("GALAXY RACING initialization started");
 
    // ゲーム固有の影は、不透明描画の後に登録してからシーンを読み込む。
    auto shadowPass = std::make_unique<GameEngine::PlayerShadowPass>();
@@ -34,8 +35,10 @@ void Game::Initialize() {
    editor_.emplace(*sceneManager_, GetAudioService(), "Resources/game/editor/session_state.json");
    initialSceneName = editor_->ResolveInitialScene();
 #endif
+   Logger::GameInfo("Opening initial scene: " + initialSceneName);
    sceneManager_->LoadInitialScene(initialSceneName);
    CheckSceneFailure();
+   Logger::GameInfo("GALAXY RACING initialization complete");
 }
 
 void Game::CheckSceneFailure() {
