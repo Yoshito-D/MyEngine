@@ -19,7 +19,7 @@
 #include "GameProject/App/Component/Gravity/SphericalGravityAttractor.h"
 #include "GameProject/App/Component/Race/RaceGoalDirectionWorldComponent.h"
 #include "GameProject/App/Component/Race/UI/RaceMinimapHUDComponent.h"
-#include "GameProject/App/Component/Vehicle/VehicleController.h"
+#include "GameProject/App/Component/Gravity/MotionStop.h"
 #include "GameProject/App/Component/Vehicle/VehicleDrift.h"
 #include "GameProject/App/Component/Vehicle/VehicleInputComponent.h"
 #include "GameProject/App/Component/Vehicle/VehicleLandingBoost.h"
@@ -51,7 +51,7 @@ void TutorialProgressComponent::OnReferencesChanged(GameEngine::SceneWorld& scen
    characterLanding_ = playerObject_ ? playerObject_->GetComponent<CharacterLanding>() : nullptr;
    gravityBody_ = playerObject_ ? playerObject_->GetComponent<GravityBody>() : nullptr;
    planetSwitcher_ = playerObject_ ? playerObject_->GetComponent<PlanetSwitcher>() : nullptr;
-   vehicleController_ = playerObject_ ? playerObject_->GetComponent<VehicleController>() : nullptr;
+   motionStop_ = playerObject_ ? playerObject_->GetComponent<MotionStop>() : nullptr;
    vehicleInput_ = playerObject_ ? playerObject_->GetComponent<VehicleInputComponent>() : nullptr;
    vehicleDrift_ = playerObject_ ? playerObject_->GetComponent<VehicleDrift>() : nullptr;
    vehicleEvents_ = playerObject_ ? playerObject_->GetComponent<VehicleEvents>() : nullptr;
@@ -74,31 +74,37 @@ void TutorialProgressComponent::OnSceneLoaded(GameEngine::SceneWorld& sceneWorld
    ReleasePlayerRestrictions(sceneWorld);
    phaseMachine_.Stop();
    OnReferencesChanged(sceneWorld);
-   miniTurboCount_ = 0;
-   lastMiniTurboFireCount_ = vehicleEvents_ ? vehicleEvents_->GetSnapshot().miniTurboCount : 0;
-   eventCursor_.Reset(vehicleEvents_ ? vehicleEvents_->GetSnapshot() : VehicleEventSnapshot{});
-   jumpStarted_ = false;
-   airControlStartUp_ = {};
-   airControlInputReceived_ = false;
-   airRotationPerformed_ = false;
-   completionTransitionRequested_ = false;
-   completionElapsed_ = 0.0f;
-   phaseSettings_ = {};
-   frameInput_ = {};
-   guidePresenter_.Reset(
-      guideText_ ? guideText_->GetStyle().color.w : 1.0f, feedbackText_ ? feedbackText_->GetStyle().color.w : 1.0f);
-   SetTargetPlanetEnabled(false);
-   SetGoalGuidanceEnabled(false);
-   UpdatePresentation(0.0f);
-
    if (!HasRequiredReferences()) {
       Logger::Warning("Tutorial player, planet, goal, or HUD references are missing.", Logger::LogChannel::Game);
    }
 }
 
+void TutorialProgressComponent::PrepareGameplayFrame() {
+   if (!HasRequiredReferences()) {
+      Logger::Fail("Tutorial player, planet, goal, or HUD references are missing.", Logger::LogChannel::Game);
+   }
+   if (phaseMachine_.GetCurrentState()) return;
+
+   // 編集シーンの保存値を保ち、初回のプレイフレームで表示・物理・入力を同時に開始する。
+   miniTurboCount_ = 0;
+   lastMiniTurboFireCount_ = vehicleEvents_->GetSnapshot().miniTurboCount;
+   eventCursor_.Reset(vehicleEvents_->GetSnapshot());
+   jumpStarted_ = false;
+   airControlStartUp_ = {};
+   airControlInputReceived_ = false;
+   airRotationPerformed_ = false;
+   frameInput_ = {};
+   guidePresenter_.Reset(guideText_->GetStyle().color.w, feedbackText_->GetStyle().color.w);
+   SetTargetPlanetEnabled(false);
+   phaseMachine_.Start(Phase::DrivingIntro);
+   UpdatePresentation(0.0f);
+}
+
 void TutorialProgressComponent::UpdatePresentation(float deltaTime) {
    TutorialGuideState state;
    state.phase = GetPhase();
+   state.transitionFailed =
+      completionTransition_ && completionTransition_->status == GameEngine::SceneLoadStatus::Rejected;
    state.controls = VehicleInputComponent::DescribeControlLabels(vehicleInput_);
    state.miniTurboCount = miniTurboCount_;
    state.requiredMiniTurbos = kRequiredMiniTurbos;
@@ -118,7 +124,7 @@ void TutorialProgressComponent::UpdatePresentation(float deltaTime) {
 
 bool TutorialProgressComponent::HasRequiredReferences() const {
    return guideText_ && feedbackText_ && promptText_ && playerObject_ && targetPlanet_ && goalObject_ &&
-          characterJump_ && characterLanding_ && gravityBody_ && planetSwitcher_ && vehicleController_ &&
+          characterJump_ && characterLanding_ && gravityBody_ && planetSwitcher_ && motionStop_ &&
           vehicleInput_ && vehicleDrift_ && vehicleEvents_ && landingBoost_ && minimap_ &&
           playerObject_->GetComponent<GameEngine::TransformComponent>() &&
           targetPlanet_->GetComponent<GameEngine::TransformComponent>() &&
@@ -182,7 +188,7 @@ void TutorialProgressComponent::ConfigurePhases() {
       {.onEnter =
             [this]() {
                completionElapsed_ = 0.0f;
-               completionTransitionRequested_ = false;
+               completionTransition_.reset();
             },
          .onUpdate = [this](float deltaTime) { UpdateComplete(deltaTime); }});
 
@@ -218,17 +224,6 @@ void TutorialProgressComponent::ApplyPhaseSettings() {
    // 説明中も自動走行を続け、ゴール到達後のクリア表示で停止する。
    ApplyPlayerRestrictions();
    SetGoalGuidanceEnabled(phaseSettings_.goalGuidanceEnabled);
-}
-
-void TutorialProgressComponent::PrepareGameplayFrame() {
-   if (!HasRequiredReferences()) {
-      Logger::Fail("Tutorial player, planet, goal, or HUD references are missing.", Logger::LogChannel::Game);
-   }
-
-   if (!phaseMachine_.GetCurrentState()) {
-      // 編集用のシーンに実行時の有効状態の変更を混入させない。
-      phaseMachine_.Start(Phase::DrivingIntro);
-   }
 }
 
 void TutorialProgressComponent::Update(float deltaTime) {
@@ -330,26 +325,23 @@ void TutorialProgressComponent::UpdateGoalApproach() {
 void TutorialProgressComponent::UpdateComplete(float deltaTime) {
    completionElapsed_ += deltaTime;
 
-   // クリア文を読む時間を確保し、遷移予約が受理された後は要求を繰り返さない。
-   if (completionTransitionRequested_ || nextScene_.empty() || completionElapsed_ < completionDelay_ ||
+   if (nextScene_.empty() || completionElapsed_ < completionDelay_ ||
        GameEngine::EngineContext::IsSceneTransitioning()) return;
 
-   using GameEngine::SceneRequestStatus;
-   const auto request = GameEngine::EngineContext::RequestSceneChange(nextScene_);
+   // 初回だけ自動で進む。旧シーンへ復帰した場合は次の決定入力で再試行する。
+   if (completionTransition_ &&
+       (completionTransition_->status != GameEngine::SceneLoadStatus::Rejected || !frameInput_.confirm)) return;
 
-   if (request == SceneRequestStatus::Accepted) {
-      completionTransitionRequested_ = true;
-      Logger::GameInfo("Tutorial completed; next scene: " + nextScene_);
-   } else if (request != SceneRequestStatus::Busy) {
-      const auto* manager = GameEngine::EngineContext::GetSceneManager();
-      const auto reason = manager ? manager->GetLastRequestError() : "scene manager is unavailable";
-      Logger::Fail("Cannot start the tutorial's nextScene " + nextScene_ + ": " + reason, Logger::LogChannel::Game);
+   auto* manager = GameEngine::EngineContext::GetSceneManager();
+   if (!manager) {
+      Logger::Fail("Scene manager unavailable for tutorial transition to " + nextScene_, Logger::LogChannel::Game);
    }
+   completionTransition_ = manager->RequestTrackedSceneChange(nextScene_);
 }
 
 void TutorialProgressComponent::ApplyPlayerRestrictions() {
-   if (vehicleController_) {
-      vehicleController_->SetMotionStopped(this, phaseSettings_.playerPaused);
+   if (motionStop_) {
+      motionStop_->SetStopped(this, phaseSettings_.playerPaused);
    }
    if (vehicleInput_) {
       vehicleInput_->SetJumpBlocked(*this, !phaseSettings_.jumpEnabled);
@@ -371,8 +363,8 @@ void TutorialProgressComponent::OnDisable() {
 void TutorialProgressComponent::ReleasePlayerRestrictions(GameEngine::SceneWorld& world) {
    // 破棄・再読込時は、古いプレイヤーへの非所有ポインターを使わずに解除する。
    if (auto* player = world.FindObjectById(boundPlayerId_)) {
-      if (auto* controller = player->GetComponent<VehicleController>()) {
-         controller->SetMotionStopped(this, false);
+      if (auto* motionStop = player->GetComponent<MotionStop>()) {
+         motionStop->SetStopped(this, false);
       }
       if (auto* input = player->GetComponent<VehicleInputComponent>()) {
          input->SetJumpBlocked(*this, false);

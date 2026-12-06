@@ -2,6 +2,7 @@
 #include <cstdint>
 #include "GameEngine/Scene/Camera/Core/CinemachineBrain.h"
 #include "GameEngine/Scene/Camera/Camera.h"
+#include "GameEngine/Utility/Logger.h"
 #include <algorithm>
 #include <cmath>
 
@@ -166,13 +167,17 @@ void CinemachineBrain::ApplyStateToOutputCamera() {
    outputCamera_->ApplyState(currentState_);
 }
 
-void CinemachineBrain::RegisterVirtualCamera(VirtualCamera* vcam) {
+void CinemachineBrain::RegisterVirtualCamera(VirtualCamera* vcam, std::optional<size_t> position) {
    if (vcam == nullptr) return;
+
+   if (position && *position > virtualCameras_.size()) {
+      Logger::Fail("Invalid virtual camera registration position: " + vcam->GetId());
+   }
 
    auto it = std::find(virtualCameras_.begin(), virtualCameras_.end(), vcam);
 
    if (it == virtualCameras_.end()) {
-      virtualCameras_.push_back(vcam);
+      virtualCameras_.insert(virtualCameras_.begin() + position.value_or(virtualCameras_.size()), vcam);
    }
 }
 

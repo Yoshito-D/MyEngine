@@ -46,9 +46,15 @@ public:
    /// @details 生成と同じスレッドから呼び出す。部分初期化後や解放済みの状態でも呼び出せる。
    void DestroyGameWindow();
 
-   /// @brief メッセージ
-   /// @return ループするか否か
-   bool ProcessMessage();
+   /// @brief ウィンドウの終了要求と、既に確定したスレッド終了を区別する。
+   enum class MessageResult {
+      Continue,
+      CloseRequested,
+      Quit
+   };
+
+   /// @brief キューを処理し、閉じる操作を受けた場合は終了判断を呼び出し元に委ねる。
+   MessageResult ProcessMessage();
 
    /// @brief ウィンドウハンドルを取得
    /// @return ウィンドウハンドル
@@ -69,6 +75,7 @@ public:
 
 private:
    HWND hwnd_ = nullptr;                // ウィンドウハンドル
+   bool closeRequested_ = false;        ///< 閉じる操作を次のフレーム境界へ渡す要求。
    WNDCLASSEX wndClass_{};              // ウィンドウクラス
    bool comInitialized_ = false;        ///< このスレッドでCoUninitializeが必要か。
    bool windowClassRegistered_ = false; ///< このインスタンスがウィンドウクラスを登録したか。

@@ -1,5 +1,5 @@
 #include "GameProject/App/Component/Camera/VehicleCameraEffects.h"
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 #include "GameEngine/Scene/Camera/Components/PerlinNoise.h"
 #include "GameEngine/Scene/Camera/Core/VirtualCamera.h"
 #include <algorithm>
@@ -67,7 +67,7 @@ void VehicleCameraEffects::Update(const VehicleCameraEffectsSettings& settings, 
 
       if (settings.enableLandingShake && changes.landed) {
          if (auto* noise = GetOrAddShakeNoise(component)) {
-            const auto direction = RearCameraMath::NormalizeOrFallback(camera->GetVehicleCameraUp(), gravityUp);
+            const auto direction = CameraMath::NormalizeOrFallback(camera->GetVehicleCameraUp(), gravityUp);
             noise->ShakeDirectional(direction, settings.landingShakeAmplitude, settings.landingShakeFrequency,
                settings.landingShakeDuration);
          }

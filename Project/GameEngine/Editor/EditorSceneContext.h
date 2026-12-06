@@ -18,6 +18,7 @@
 
 namespace GameEngine {
 
+struct CameraState;
 class Object;
 class ParticleSystem;
 
@@ -236,6 +237,13 @@ public:
    /// @return カメラの保存JSON。解決できない場合は空オブジェクト。
    nlohmann::json GetCameraSnapshot(const std::string& id) const;
 
+   /// @brief 現在のビューを初期構図としてカメラを作成し、Undo履歴に登録する。
+   /// @return 作成したカメラ。登録に失敗した場合はnullptr。
+   VirtualCamera* CreateCamera(const CameraState& state);
+
+   /// @brief シーン所有のカメラを削除し、同じID・設定・参照で復元できるよう履歴に記録する。
+   bool DeleteCamera(const std::string& id);
+
    /// @brief 適用済み仮想カメラ編集を既存のUndo/Redo履歴へ一操作として取り込む。
    /// @param id シーン所有の仮想カメラの安定ID。
    /// @param before 操作開始時点の保存状態。
@@ -264,7 +272,13 @@ public:
    size_t GetEditRevision() const { return editRevision_; }
 
    /// @brief Undo/Redo内に古いアセットIDを保持する履歴があるか調べる。
-   bool HasEditHistory() const { return commandStack_.CanUndo() || commandStack_.CanRedo(); }
+   bool HasEditHistory() const { return CanUndo() || CanRedo(); }
+
+   /// @brief 確定済みまたはプレビュー中の取り消せる編集があればtrueを返す。
+   bool CanUndo() const { return commandStack_.CanUndo() || !parameterEditId_.empty(); }
+
+   /// @brief やり直しできる編集があればtrueを返す。
+   bool CanRedo() const { return parameterEditId_.empty() && commandStack_.CanRedo(); }
 
    /// @brief UI画面または部品を選択中の親へ作成する。
    void CreateUIElement(CreateObjectCommand::Kind kind);
@@ -302,6 +316,17 @@ public:
    /// @brief 削除された対象の選択を解除し、音声プレビューを停止する。
    void FinishEditingFrame();
 
+   /// @brief 反映済みの共有設定編集を、連続操作中は一つにまとめて記録する。
+   /// @param id 編集した共有設定アセットID。
+   /// @param before この更新の直前にアセットが保持していた値。
+   /// @param after この更新でアセットに反映した値。
+   /// @param active ドラッグや入力が継続している場合はtrue。
+   void RecordParameterEdit(
+      const std::string& id, const nlohmann::json& before, const nlohmann::json& after, bool active);
+
+   /// @brief 編集中の共有設定を一つのUndo操作として確定する。
+   void FinishParameterEdit();
+
    /// @brief アセット候補を再走査する。
    void RefreshAssets();
 
@@ -316,6 +341,9 @@ private:
       /// @param particle 粒子システムを調べる場合はtrue、Objectの場合はfalse。
       /// @return 現在のシーン内に有効な対象があればtrue。
       bool Contains(const std::string& id, bool particle) const override;
+
+      /// @brief 編集対象の共有設定をアセットストアで検証して反映する。
+      bool ApplyParameterAsset(const std::string& id, const nlohmann::json& data) override;
 
       /// @brief 指定IDのObjectまたは粒子システムから、安定IDを含む保存状態を取得する。
       /// @param id 対象の安定ID。
@@ -352,6 +380,10 @@ private:
       /// @param particle 粒子システムを変更する場合はtrue、Objectの場合はfalse。
       /// @return 対象を解決し、保存状態を適用できた場合はtrue。
       bool ApplySnapshot(const std::string& id, const nlohmann::json& snapshot, bool particle) override;
+
+      /// @brief カメラを復元または削除し、同じフレーム内にゲーム側の参照を再接続する。
+      bool SetCameraPresent(
+         const nlohmann::json& snapshot, bool present, std::optional<VirtualCameraPosition>& position) override;
 
       /// @brief シーンが所有する安定ID付き仮想カメラの生存を確認する。
       bool ContainsCamera(const std::string& id) const override;
@@ -418,6 +450,9 @@ private:
    const SceneObjectStore& Store() const { return world_->GetObjectStore(); }
 
    EditorCommandStack commandStack_; ///< 編集操作のUndo・Redo履歴。
+   std::string parameterEditId_; ///< 確定前の共有設定アセットID。
+   nlohmann::json parameterEditBefore_; ///< 共有設定編集の開始値。
+   nlohmann::json parameterEditAfter_; ///< 共有設定編集の最新の適用値。
    size_t editRevision_ = 0;         ///< 入れ子の編集をInspectorから二重記録しないため、成功した履歴変更の番号。
    std::vector<std::string> hierarchyOrder_; ///< ヒエラルキー表示順に並べた安定Entity ID。
 };

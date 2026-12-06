@@ -1,11 +1,11 @@
 #include "GameProject/App/Component/Camera/LandingPrediction.h"
 #include "GameEngine/Math/Functions/CollisionGeometry.h"
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 #include "GameProject/App/Component/Gravity/GravityBody.h"
 #include <algorithm>
 
 namespace App {
-using RearCameraMath::NormalizeOrFallback;
+using CameraMath::NormalizeOrFallback;
 
 namespace {
 constexpr float kLandingPredictionStepSeconds = 1.0f / 60.0f;

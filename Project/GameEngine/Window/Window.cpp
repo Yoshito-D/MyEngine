@@ -65,9 +65,8 @@ void Window::CreateGameWindow(const wchar_t* title, UINT windowStyle, int32_t cl
       Logger::Fail(std::format("AdjustWindowRect failed for game window: Win32={}", GetLastError()));
    }
 
-
    hwnd_ = CreateWindow(wndClass_.lpszClassName, title, windowStyle_, CW_USEDEFAULT, CW_USEDEFAULT,
-      wrc.right - wrc.left, wrc.bottom - wrc.top, nullptr, nullptr, wndClass_.hInstance, nullptr);
+      wrc.right - wrc.left, wrc.bottom - wrc.top, nullptr, nullptr, wndClass_.hInstance, this);
 
    if (!hwnd_) {
       Logger::Fail(std::format("CreateWindow failed for game window: Win32={}", GetLastError()));
@@ -104,7 +103,7 @@ void Window::DestroyGameWindow() {
    }
 }
 
-bool Window::ProcessMessage() {
+Window::MessageResult Window::ProcessMessage() {
    MSG msg{};
 
    // キューを空になるまで処理し、入力やリサイズを残したまま次フレームへ進めない。
@@ -113,11 +112,15 @@ bool Window::ProcessMessage() {
       DispatchMessage(&msg);
 
       if (msg.message == WM_QUIT) {
-         return true;
+         return MessageResult::Quit;
       }
    }
 
-   return false;
+   if (closeRequested_) {
+      closeRequested_ = false;
+      return MessageResult::CloseRequested;
+   }
+   return MessageResult::Continue;
 }
 
 void Window::ToggleFullscreen() {
@@ -169,6 +172,10 @@ LRESULT CALLBACK Window::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM l
 #endif
 
    switch (msg) {
+      case WM_NCCREATE:
+         SetWindowLongPtr(hwnd, GWLP_USERDATA,
+            reinterpret_cast<LONG_PTR>(reinterpret_cast<const CREATESTRUCT*>(lparam)->lpCreateParams));
+         break;
       case WM_SYSKEYDOWN:
          // Alt+Enterの既定システム動作だけを抑え、フルスクリーン切替は上位の入力処理へ委ねる。
          if (wparam == VK_RETURN && (lparam & (1 << 29))) {
@@ -183,8 +190,10 @@ LRESULT CALLBACK Window::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM l
 
          break;
       case WM_CLOSE:
-         // HWNDを参照する入力・描画などの終了処理が済むまで、実際の破棄はDestroyGameWindowへ遅延する。
-         PostQuitMessage(0);
+         // 終了判断と入力・描画の終了処理が済むまではHWNDを維持する。
+         if (auto* window = reinterpret_cast<Window*>(GetWindowLongPtr(hwnd, GWLP_USERDATA))) {
+            window->closeRequested_ = true;
+         }
          return 0;
       case WM_DESTROY:
          // 破棄済みHWNDへの参照をUI Automationのイベントマップに残さない。

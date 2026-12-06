@@ -21,11 +21,6 @@ public:
    /// @param inputSrv 入力SRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-   /// @brief ブルームのしきい値・強度・ぼかし半径を編集する。
-   void ImGuiEdit() override;
-#endif
-
    /// @brief エフェクトの表示名を取得する。
    const char* GetEffectName() const override { return "Bloom"; }
 
@@ -51,6 +46,7 @@ public:
    void SetSoftThreshold(float softThreshold);
 
 private:
+   friend class PostProcessInspector;
    // Bloom.PS.hlslのパス番号・重み配列と一致させる。
    enum class Pass : std::uint32_t {
       Copy,

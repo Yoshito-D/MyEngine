@@ -1,9 +1,14 @@
 #include "GameProject/App/Component/Camera/RearFollow/RearCameraSpeedEffects.h"
 #include <cstdint>
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 
 namespace App {
-using namespace RearCameraMath;
+using namespace CameraMath;
+
+namespace {
+// 旧ターボ係数が最大になっていた速度差を統合後も基準として使う。
+constexpr float kSpeedDeltaForMaxKick = 5.0f;
+}
 
 /// @brief 通常FOVと演出による追加FOVを合成し state.fov へ反映する
 /// @details 通常FOVの編集は直接反映し、速度・空中演出の追加量だけを補間する。

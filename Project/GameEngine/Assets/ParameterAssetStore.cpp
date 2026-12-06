@@ -125,60 +125,21 @@ const ParameterAsset* ParameterAssetStore::Load(
    return asset;
 }
 
-bool ParameterAssetStore::Update(const std::string& id, const nlohmann::json& data, bool editing) {
+bool ParameterAssetStore::Update(const std::string& id, const nlohmann::json& data) {
    auto it = assets_.find(id);
+
    if (it == assets_.end() || !Validate(it->second.data, data)) {
       return Fail("Invalid edited settings: " + id);
    }
+
    auto& asset = it->second;
+
    if (asset.data != data) {
-      if (!asset.editing) {
-         asset.undo.push_back(asset.data);
-      }
-      asset.redo.clear();
       asset.data = data;
       ++asset.revision;
-      asset.editing = editing;
-   } else if (!editing) {
-      // 押下だけで値が変わらないフレームでは履歴グループを開始しない。
-      asset.editing = false;
    }
+
    lastError_.clear();
-   return true;
-}
-
-void ParameterAssetStore::EndEdit(const std::string& id) {
-   const auto it = assets_.find(id);
-   if (it != assets_.end()) {
-      it->second.editing = false;
-   }
-}
-
-bool ParameterAssetStore::Undo(const std::string& id) {
-   auto it = assets_.find(id);
-   if (it == assets_.end() || it->second.undo.empty()) {
-      return false;
-   }
-   auto& asset = it->second;
-   asset.redo.push_back(asset.data);
-   asset.data = std::move(asset.undo.back());
-   asset.undo.pop_back();
-   asset.editing = false;
-   ++asset.revision;
-   return true;
-}
-
-bool ParameterAssetStore::Redo(const std::string& id) {
-   auto it = assets_.find(id);
-   if (it == assets_.end() || it->second.redo.empty()) {
-      return false;
-   }
-   auto& asset = it->second;
-   asset.undo.push_back(asset.data);
-   asset.data = std::move(asset.redo.back());
-   asset.redo.pop_back();
-   asset.editing = false;
-   ++asset.revision;
    return true;
 }
 
@@ -236,7 +197,6 @@ bool ParameterAssetStore::Save(const std::string& id) {
    }
    asset.savedData = asset.data;
    asset.saved = true;
-   asset.editing = false;
    lastError_.clear();
    return true;
 }

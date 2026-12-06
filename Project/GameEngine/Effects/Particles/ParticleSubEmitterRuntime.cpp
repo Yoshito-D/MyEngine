@@ -46,7 +46,7 @@ void ParticleSubEmitterRuntime::ProcessPending() {
          break;
       }
 
-      auto child = std::make_unique<ParticleSystem>(world_.GetGraphicsDevice());
+      auto child = std::make_unique<ParticleSystem>(world_.GetGraphicsDevice(), world_.GetAssets());
       child->SetWorld(&world_);
 
       if (!child->LoadFromJson(event.effectPath)) {

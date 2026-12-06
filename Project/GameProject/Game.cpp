@@ -1,6 +1,7 @@
 #include "GameProject/Game.h"
 #include "GameEngine/Framework/EngineContext.h"
-#include "GameEngine/Graphics/Renderer/Pass/PlayerShadowPass.h"
+#include "GameProject/App/Component/Rendering/PlayerShadowPass.h"
+#include "GameProject/App/Component/Race/UI/SphereMapRenderer.h"
 #include "GameEngine/UI/UISystem.h"
 #include "GameEngine/Utility/Logger.h"
 #include "GameProject/App/Component/UI/PauseMenuComponent.h"
@@ -10,9 +11,13 @@ void Game::Initialize() {
    InitializeEngine(L"GALAXY RACING", false, {"Resources/game/config/input_actions.json", "Saved/input_actions.json"});
    Logger::GameInfo("GALAXY RACING initialization started");
 
+   if (!GetRenderer().LoadPipelineDefinitions("Resources/game/pipelines")) {
+      Logger::Fail("Cannot load pipeline definitions in Resources/game/pipelines", Logger::LogChannel::Game);
+   }
+
    // ゲーム固有の影は、不透明描画の後に登録してからシーンを読み込む。
-   auto shadowPass = std::make_unique<GameEngine::PlayerShadowPass>();
-   GameEngine::PlayerShadowSettings shadowSettings;
+   auto shadowPass = std::make_unique<App::PlayerShadowPass>();
+   App::PlayerShadowSettings shadowSettings;
    shadowSettings.opacity = 0.7f;
    shadowSettings.receiverRange = 10.0f;
 
@@ -21,6 +26,7 @@ void Game::Initialize() {
    }
 
    GetRenderer().AddPass(std::move(shadowPass));
+   GetRenderer().AddPass(std::make_unique<App::SphereMapRenderer>());
 
    // シーンの音声を開始する前に、前回保存したユーザー音量を復元する。
    App::PauseMenuComponent::LoadAudioSettings(GetAudioService());
@@ -121,7 +127,7 @@ void Game::Finalize() {
    if (sceneManager_) {
 #ifdef USE_IMGUI
       if (editor_) {
-         editor_->SaveCurrentScene();
+         editor_->SaveLastSceneName();
       }
 #endif
       sceneManager_->Finalize();

@@ -91,14 +91,14 @@ void ParticleCommandFactory::Submit(const ParticleDrawRequest& request, const Dr
    // CPU粒子が尽きた直後も、前フレームのGPU粒子をFreeListへ戻すため最後のCompute更新が必要。
    if (activeCount == 0 && !needsGpuCleanup) return;
 
-   particle.UpdateMatrix(&request.camera);
+   particle.UpdateMatrix(&request.camera, request.simulate);
    const auto* material = particle.GetMaterial();
    const bool requiresBloomPass = material && material->GetBrightness() > 1.0f;
 
    // 発光値はBloom前のHDRシーンへ書く。粒子のブレンド自体は実行時にParticleRendererが解決する。
    const RenderPass renderPass =
       particle.GetUsePostProcess() || requiresBloomPass ? RenderPass::Transparent : RenderPass::PostProcess;
-   context.queue.Enqueue(DrawCommand(renderPass, ParticleDrawData{&particle, &request.camera}));
+   context.queue.Enqueue(DrawCommand(renderPass, ParticleDrawData{&particle, &request.camera, request.simulate}));
 }
 
 void UICommandFactory::Submit(const UIDrawRequest& request, const DrawSubmissionContext& context) {

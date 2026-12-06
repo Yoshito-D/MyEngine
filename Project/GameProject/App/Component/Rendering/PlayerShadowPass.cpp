@@ -1,5 +1,5 @@
 #include "GameEngine/pch.h"
-#include "GameEngine/Graphics/Renderer/Pass/PlayerShadowPass.h"
+#include "GameProject/App/Component/Rendering/PlayerShadowPass.h"
 #include "GameEngine/Graphics/Renderer/Pass/FrameContext.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Device/OffscreenRenderTarget.h"
@@ -16,7 +16,9 @@
 #include <limits>
 #include <stdexcept>
 
-namespace GameEngine {
+namespace App {
+using namespace GameEngine;
+
 namespace {
 constexpr float kDirectionEpsilon = 1e-8f;
 constexpr const char* kSkinningPipeline = "SkinningCompute";
@@ -629,12 +631,12 @@ void PlayerShadowPass::Execute(FrameContext& ctx) {
    ClearFrameData();
 }
 
-} // namespace GameEngine
+} // namespace App
 
-namespace GameEngine {
+namespace App {
 
 D3D12_GPU_DESCRIPTOR_HANDLE PlayerShadowPass::GetMaskSrvHandleGpu() const {
    return maskReady_ ? maskSrvHandle_ : D3D12_GPU_DESCRIPTOR_HANDLE{};
 }
 
-} // namespace GameEngine
+} // namespace App

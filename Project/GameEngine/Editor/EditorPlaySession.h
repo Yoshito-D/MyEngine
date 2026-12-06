@@ -36,7 +36,7 @@ public:
    std::string ResolveInitialScene();
 
    /// @brief 次回の編集開始用に、現在シーンの名前を保存する。
-   void SaveCurrentScene() const;
+   void SaveLastSceneName() const;
 
    /// @brief 保留中のプレイ・停止・ステップ要求を処理し、各更新の時間を返す。
    /// @param realSeconds フレームの実時間（秒）。

@@ -2,9 +2,6 @@
 #include "GameEngine/Graphics/PostProcess/ChromaticAberration.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#endif
 
 namespace GameEngine {
 
@@ -38,28 +35,6 @@ void ChromaticAberration::UpdateConstantBuffer() {
    }
 }
 
-#ifdef USE_IMGUI
-void ChromaticAberration::ImGuiEdit() {
-   ImGui::PushID(GetImGuiID());
-
-   if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_None, "%s",
-          LocalizeEditorText("色収差のパラメータ", "Chromatic Aberration Parameters"))) {
-
-      bool changed = false;
-      changed |= ImGui::SliderFloat(LocalizeEditorText("ピクセルずれ", "Pixel Shift"), &pixelShift_, 0.0f, 20.0f);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("中心 X", "Center X"), &centerX_, 0.0f, 1.0f);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("中心 Y", "Center Y"), &centerY_, 0.0f, 1.0f);
-
-      if (changed) {
-         UpdateConstantBuffer();
-      }
-
-      ImGui::TreePop();
-   }
-
-   ImGui::PopID();
-}
-#endif
 
 }
 

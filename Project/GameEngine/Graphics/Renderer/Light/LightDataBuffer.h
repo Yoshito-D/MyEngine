@@ -148,12 +148,12 @@ private:
    uint32_t currentSpotLightCount_ = 0;        ///< 現在GPUバッファへ転送しているスポット光源の数。
    uint32_t currentAreaLightCount_ = 0;        ///< 現在GPUバッファへ転送している矩形光源の数。
 
-   /// @brief 構造化バッファとSRVを作成
+   /// @brief 構造化バッファのSRVを作成
    /// @param buffer バッファのポインタ
    /// @param srvHandle SRVハンドルの参照
    /// @param elementSize 要素のサイズ
    /// @param elementCount 要素数
-   void CreateStructuredBuffer(Microsoft::WRL::ComPtr<ID3D12Resource>& buffer, D3D12_GPU_DESCRIPTOR_HANDLE& srvHandle,
+   void CreateStructuredBufferView(ID3D12Resource* buffer, D3D12_GPU_DESCRIPTOR_HANDLE& srvHandle,
       uint32_t elementSize, uint32_t elementCount);
 };
 }

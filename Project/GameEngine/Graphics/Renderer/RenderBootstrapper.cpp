@@ -57,7 +57,8 @@ bool RenderBootstrapper::Initialize(const RenderBootstrapContext& context) const
    context.uiRenderer->Initialize(
       context.device, context.pipelineManager, context.uiCamera, context.spriteRenderer, context.lightManager);
 
-   context.postProcessManager->Initialize(context.device, context.offscreenRenderTarget, context.pipelineManager);
+   context.postProcessManager->Initialize(
+      context.device, context.offscreenRenderTarget, context.pipelineManager, *context.assetManager->GetTextureManager());
 
    // ポストプロセスはPSOと中間ターゲットの両方を必要とするため、共通描画基盤の後にレジストリを読む。
    if (!context.postProcessManager->LoadEffectsFromJson(L"resources/engine/postprocess/postprocess_registry.json")) {

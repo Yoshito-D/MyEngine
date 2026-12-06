@@ -28,6 +28,25 @@ bool DrawParameterInspectorHeader(const char* label, std::int32_t flags) {
    return open;
 }
 
+void RecordParameterAssetPreview(ParameterComponent& component, const nlohmann::json& before) {
+   const auto& id = component.GetParameterAssetId();
+
+   if (id.empty() || before == component.GetSharedParameters()) return;
+
+   auto& store = EngineContext::GetParameterAssetStore();
+   const auto* asset = store.Find(id);
+
+   if (!asset) return;
+
+   const auto previous = asset->data;
+
+   if (component.ApplyParameterPreview(before)) {
+      if (auto* context = EngineContext::GetEditorSceneContext()) {
+         context->RecordParameterEdit(id, previous, asset->data, ImGui::IsAnyItemActive());
+      }
+   }
+}
+
 void DrawParameterAssetControls(ParameterComponent& component) {
    if (component.GetSharedParameters().empty()) return;
 
@@ -80,22 +99,11 @@ void DrawParameterAssetControls(ParameterComponent& component) {
                                       "Unsaved changes. Use Save shared settings to save them."));
       }
       if (ImGui::SmallButton(Tr("共通設定を保存", "Save shared settings"))) {
+         if (auto* context = EngineContext::GetEditorSceneContext()) {
+            context->FinishParameterEdit();
+         }
          store.Save(id);
       }
-      ImGui::SameLine();
-      ImGui::BeginDisabled(asset->undo.empty());
-      if (ImGui::SmallButton(Tr("設定を元に戻す", "Undo settings"))) {
-         store.Undo(id);
-         component.SynchronizeParameters();
-      }
-      ImGui::EndDisabled();
-      ImGui::SameLine();
-      ImGui::BeginDisabled(asset->redo.empty());
-      if (ImGui::SmallButton(Tr("設定をやり直す", "Redo settings"))) {
-         store.Redo(id);
-         component.SynchronizeParameters();
-      }
-      ImGui::EndDisabled();
    }
    if (!component.GetParameterError().empty()) {
       ImGui::TextWrapped("%s", component.GetParameterError().c_str());
@@ -110,6 +118,9 @@ void DrawParameterAssetControls(ParameterComponent& component) {
 void DrawParameterAssetSummary() {
    auto& store = EngineContext::GetParameterAssetStore();
    if (ImGui::SmallButton(Tr("すべての共通設定を保存", "Save all shared settings"))) {
+      if (auto* context = EngineContext::GetEditorSceneContext()) {
+         context->FinishParameterEdit();
+      }
       store.SaveAll();
    }
    const auto dirty = store.GetDirtyIds();

@@ -33,6 +33,8 @@ class SceneCatalog;
 class SceneManager;
 #ifdef USE_IMGUI
 class EditorSceneSession;
+class RendererEditorController;
+namespace ImGuiHelper { struct LocalizedText; }
 class EditorSceneContext;
 #endif
 class Skybox;
@@ -50,6 +52,11 @@ private:
       Renderer* renderer, AssetManager* assetManager, TimeProfiler* timeProfiler, CameraManager* cameraManager,
       LightManager* lightManager, bool gameplayMouseInputEnabled);
 
+#ifdef USE_IMGUI
+   /// @brief Framework所有のエディター表示を接続する。
+   void ConnectEditor(RendererEditorController* editor);
+#endif
+
    void Reset();
 };
 
@@ -59,6 +66,9 @@ class EngineContext {
 public:
    /// @brief AssetManagerが所有する共通設定ストアを取得する。
    static ParameterAssetStore& GetParameterAssetStore();
+
+   /// @brief ワールドへ所属する前のオブジェクト準備に使う共通アセット管理を返す。
+   static AssetManager* GetAssets();
 
    /// @brief アプリケーション所有のシーン管理を接続する。破棄前に接続を解除する。
    static void SetSceneManager(SceneManager* manager);
@@ -604,10 +614,6 @@ public:
    /// @return ライト名のリスト
    static std::vector<std::string> GetAreaLightNames();
 
-   /// @brief ライト編集UIを描画する
-   /// @return シーンへ保存すべきライト設定が変更された場合はtrue
-   static bool DebugDrawLights();
-
    /// @brief 現在のライト状態をシーン保存用JSONへ変換する
    /// @return ライト一覧を格納した環境設定JSON
    static nlohmann::json SerializeLightingSceneState();
@@ -620,10 +626,6 @@ public:
    //================================================================
    // レンダラー
    //================================================================
-
-   /// @brief 所有権を移さず、今フレームの球体マップをHUDへ提出する。
-   /// @param frame 配置済みの球体マップデータ。レンダラーへコピーする。
-   static void SubmitSphereMap(const struct SphereMapFrame& frame);
 
    /// @brief モデルを描画する
    /// @param model 描画するモデル

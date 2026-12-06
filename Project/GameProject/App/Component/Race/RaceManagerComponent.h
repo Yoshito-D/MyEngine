@@ -11,8 +11,13 @@
 #include "GameEngine/Utility/StateMachine.h"
 #include "GameEngine/Scene/Camera/Core/CinemachineBrain.h"
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <vector>
+
+namespace GameEngine {
+struct SceneLoadResult;
+}
 
 namespace App {
 
@@ -121,6 +126,9 @@ public:
    /// @brief 今回の走行タイムを記録に反映できなかった場合はtrueを返す。
    bool HasRecordUpdateFailed() const { return recordUpdateFailed_; }
 
+   /// @brief 終了後の自動遷移が拒否され、リザルトで次の操作を受け付けているかを返す。
+   bool HasAutoSceneChangeFailed() const;
+
    /// @brief カウントダウン残り時間を取得する
    /// @return 秒単位の残り時間
    float GetCountdownRemaining() const { return countdownRemaining_; }
@@ -211,7 +219,7 @@ private:
    std::string nextScene_;                              ///< 進行完了後に読み込む登録シーン名。
    float finishDelay_ = 0.0f;                           ///< ゴールから次シーンへ遷移するまでの待機時間（秒）。
    float finishElapsed_ = 0.0f;                         ///< ゴール後の遷移待機で経過した時間（秒）。
-   bool autoSceneChangeRequested_ = false;              ///< 自動遷移の予約が受理されたか。
+   std::shared_ptr<const GameEngine::SceneLoadResult> autoSceneChange_; ///< 終了後の自動遷移の確定結果。
    bool restartRequested_ = false;                      ///< リトライのシーン切り替えを要求済みかどうか。
    bool runtimeInitialized_ = false;                    ///< 最初の実行時更新に必要な初期化が完了したかどうか。
    bool startedThisFrame_ = false; ///< 初期状態を適用したフレームではレースの時計を進めない。

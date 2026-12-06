@@ -228,7 +228,7 @@ ParticleSystem* SceneObjectStore::CreateParticleSystem(
       return nullptr;
    }
 
-   auto particleSystem = std::make_unique<ParticleSystem>(world_.GetGraphicsDevice());
+   auto particleSystem = std::make_unique<ParticleSystem>(world_.GetGraphicsDevice(), world_.GetAssets());
    ParticleSystem* rawParticleSystem = particleSystem.get();
    rawParticleSystem->Create();
    rawParticleSystem->SetName(

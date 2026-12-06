@@ -21,7 +21,7 @@ namespace App {
 void RaceResultUIComponent::OnSceneLoaded(GameEngine::SceneWorld& sceneWorld) {
    resultRequested_ = false;
    navigation_.ResetInput();
-   showingResult_ = false;
+   display_ = ResultDisplay::Hidden;
    navigation_.Select(1);
 
    // 実行時ロードではOnReferencesChangedが自動では呼ばれないため、ここからも参照を解決する。
@@ -49,7 +49,7 @@ void RaceResultUIComponent::Update(float) {
    // これによりリスタート後に前回のリザルトが一瞬残ることも防ぐ。
    if (raceManager_->GetState() != RaceManagerComponent::State::Finished) {
       text->SetText("");
-      showingResult_ = false;
+      display_ = ResultDisplay::Hidden;
       resultRequested_ = false;
       navigation_.Select(1);
       navigation_.ResetInput();
@@ -57,9 +57,11 @@ void RaceResultUIComponent::Update(float) {
       return;
    }
 
-   if (!showingResult_) {
+   const auto display =
+      raceManager_->HasAutoSceneChangeFailed() ? ResultDisplay::TransitionFailed : ResultDisplay::Finished;
+   if (display_ != display) {
       text->SetText(BuildResultText());
-      showingResult_ = true;
+      display_ = display;
       resultRequested_ = false;
       navigation_.Select(animation->IsOptionAvailable(1) ? 1 : 0);
       navigation_.ResetInput();
@@ -157,6 +159,9 @@ std::string RaceResultUIComponent::BuildResultText() const {
 
    if (raceManager_->HasRecordUpdateFailed()) {
       stream << "今回の記録を保存できませんでした\n";
+   }
+   if (raceManager_->HasAutoSceneChangeFailed()) {
+      stream << "次のシーンを開けませんでした。タイトルかリスタートを選んでください。\n";
    }
 
    stream << "\nベストタイム\n";

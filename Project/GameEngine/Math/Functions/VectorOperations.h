@@ -40,6 +40,20 @@ Vector3 ComputeNormal(const Vector3& a, const Vector3& b, const Vector3& c);
 /// @return 正規化されたベクトル
 Vector3 Normalize(const Vector3& vec);
 
+/// @brief ベクトルを平面へ投影して単位方向を求める。
+/// @param direction 投影する方向ベクトル。
+/// @param unitNormal 平面の単位法線。
+/// @param projected 成功時に書き込む単位方向。
+/// @return 投影結果が有限で、方向を定められる大きさを持つ場合はtrue。
+bool TryProjectUnitDirection(const Vector3& direction, const Vector3& unitNormal, Vector3& projected);
+
+/// @brief 単位軸の周りにベクトルを回し、元の長さを保つ。
+/// @param value 回転するベクトル。
+/// @param unitAxis 回転軸の単位ベクトル。
+/// @param radians 回転角（rad）。
+/// @return 回転後のベクトル。
+Vector3 RotateAroundUnitAxis(const Vector3& value, const Vector3& unitAxis, float radians);
+
 /// @brief ワールド座標をスクリーン座標に投影
 /// @param worldPosition ワールド座標
 /// @param viewportX ビューポートX座標

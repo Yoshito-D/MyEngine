@@ -2,19 +2,9 @@
 #include "GameEngine/Graphics/PostProcess/RadialBlur.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#endif
+namespace GameEngine {
 
-namespace {
-constexpr float kNormalizedCoordinateMin = 0.0f;
-constexpr float kNormalizedCoordinateMax = 1.0f;
-constexpr float kBlurStrengthMin = 0.0f;
-constexpr float kBlurStrengthMax = 0.1f;
-constexpr int32_t kSampleCountMin = 2;
-constexpr int32_t kSampleCountMax = 32;
-
-GameEngine::RadialBlurParams NormalizeRadialBlurParams(const GameEngine::RadialBlurParams& source) {
+RadialBlurParams RadialBlur::NormalizeRadialBlurParams(const RadialBlurParams& source) {
    GameEngine::RadialBlurParams params = source;
    params.center.x = std::clamp(params.center.x, kNormalizedCoordinateMin, kNormalizedCoordinateMax);
    params.center.y = std::clamp(params.center.y, kNormalizedCoordinateMin, kNormalizedCoordinateMax);
@@ -22,9 +12,6 @@ GameEngine::RadialBlurParams NormalizeRadialBlurParams(const GameEngine::RadialB
    params.sampleCount = std::clamp(params.sampleCount, kSampleCountMin, kSampleCountMax);
    return params;
 }
-}
-
-namespace GameEngine {
 
 void RadialBlur::Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarget) {
    PostProcess::Initialize(device, renderTarget);
@@ -51,35 +38,6 @@ void RadialBlur::UpdateConstantBuffer() {
       constantBufferData_->sampleCount = params_.sampleCount;
    }
 }
-
-#ifdef USE_IMGUI
-void RadialBlur::ImGuiEdit() {
-   ImGui::PushID(GetImGuiID());
-
-   if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_None, "%s",
-          LocalizeEditorText("放射ブラーのパラメータ", "Radial Blur Parameters"))) {
-
-      bool changed = false;
-      RadialBlurParams params = params_;
-      changed |= ImGui::SliderFloat(
-         LocalizeEditorText("ブラー強度", "Blur Strength"), &params.strength, kBlurStrengthMin, kBlurStrengthMax);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("中心 X", "Center X"), &params.center.x,
-         kNormalizedCoordinateMin, kNormalizedCoordinateMax);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("中心 Y", "Center Y"), &params.center.y,
-         kNormalizedCoordinateMin, kNormalizedCoordinateMax);
-      changed |= ImGui::SliderInt(
-         LocalizeEditorText("サンプル数", "Sample Count"), &params.sampleCount, kSampleCountMin, kSampleCountMax);
-
-      if (changed) {
-         SetParams(params);
-      }
-
-      ImGui::TreePop();
-   }
-
-   ImGui::PopID();
-}
-#endif
 
 void RadialBlur::SetParams(const RadialBlurParams& params) {
    params_ = NormalizeRadialBlurParams(params);

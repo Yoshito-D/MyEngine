@@ -26,9 +26,6 @@ public:
    /// @param inputSrv 入力SRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-   void ImGuiEdit() override;
-#endif
    const char* GetEffectName() const override { return "Pixelation"; }
 
    /// @brief モザイクのピクセルサイズをシーン保存用JSONへ変換する。
@@ -46,6 +43,7 @@ public:
    void SetScreenSize(float width, float height);
 
 private:
+   friend class PostProcessInspector;
    float pixelSize_ = 4.0f;      ///< ピクセル化で同じ色にまとめるブロックの辺長。
    float screenSizeX_ = 1280.0f; ///< 効果を適用する画面の横幅（ピクセル）。
    float screenSizeY_ = 720.0f;  ///< 効果を適用する画面の高さ（ピクセル）。

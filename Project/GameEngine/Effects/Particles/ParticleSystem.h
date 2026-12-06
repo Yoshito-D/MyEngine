@@ -39,6 +39,8 @@ class ParticleGpuSimulation;
 class ParticleTrailRuntime;
 
 /// @brief 粒子の設定・再生・CPU属性を管理し、GPU処理とトレイルを協調させるFacade。
+class AssetManager;
+
 class ParticleSystem {
 public:
    static constexpr uint32_t kMaxParticles = 4096; ///< 粒子用GPUバッファとCPU管理配列で扱える粒子数の上限。
@@ -141,7 +143,7 @@ public:
    };
 
    /// @brief コンストラクタ
-   explicit ParticleSystem(GraphicsDevice& device);
+   ParticleSystem(GraphicsDevice& device, AssetManager& assets);
 
    /// @brief デストラクタ（SRVデスクリプタを解放）
    ~ParticleSystem();
@@ -155,7 +157,7 @@ public:
 
    /// @brief 行列更新（カメラ情報が必要）
    /// @param camera カメラ
-   void UpdateMatrix(Camera* camera);
+   void UpdateMatrix(Camera* camera, bool simulate);
 
    /// @brief 再生開始
    void Play();
@@ -332,7 +334,7 @@ public:
 
    /// @brief 描画直前にCompute Shaderシミュレーションを実行する
    /// @param pipelineManager Computeパイプラインの取得元
-   void DispatchGpuSimulation(const PipelineManager* pipelineManager);
+   void DispatchGpuSimulation(const PipelineManager* pipelineManager, bool simulate);
 
    // ============ JSONの保存・復元 ============
 
@@ -415,6 +417,7 @@ private:
    static bool HasFiniteSettings(const nlohmann::json& settings);
 
    GraphicsDevice& device_; ///< この粒子システムのGPUリソースを生成するデバイス。
+   AssetManager& assets_; ///< 描画用モデルやテクスチャを解決する所有元。
    static bool ValidateSubEmitters(SubEmitterSettings& settings);
    template <class Module> static bool ValidateModuleConfiguration(const Module& configuration);
    template <class Module> bool ApplyModuleConfiguration(Module& target, const Module& configuration);

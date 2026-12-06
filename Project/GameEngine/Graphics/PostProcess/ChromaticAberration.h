@@ -30,9 +30,6 @@ public:
    /// @param inputSrv 入力SRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-   void ImGuiEdit() override;
-#endif
    const char* GetEffectName() const override { return "Chromatic Aberration"; }
 
    /// @brief 色ずれの中心・移動ピクセル量・方向をシーン保存用JSONへ変換する。
@@ -50,6 +47,7 @@ public:
    void SetCenter(float x, float y);
 
 private:
+   friend class PostProcessInspector;
    float centerX_ = 0.5f;          ///< 画面上の効果中心のX座標（正規化UV）。
    float centerY_ = 0.5f;          ///< 画面上の効果中心のY座標（正規化UV）。
    float pixelShift_ = 5.0f;       ///< 色収差でRGBの参照位置をずらす量（ピクセル）。

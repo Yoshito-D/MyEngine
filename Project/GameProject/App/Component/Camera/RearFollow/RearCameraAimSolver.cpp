@@ -1,9 +1,9 @@
 #include "GameProject/App/Component/Camera/RearFollow/RearCameraAimSolver.h"
 #include <cstdint>
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 
 namespace App {
-using namespace RearCameraMath;
+using namespace CameraMath;
 
 /// @brief LookAt に使う注視点を計算する
 /// @details 地上ではプレイヤー中心より少し上を狙い、画面内の地面比率を下げる。

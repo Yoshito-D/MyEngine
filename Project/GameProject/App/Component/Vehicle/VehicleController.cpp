@@ -3,6 +3,7 @@
 #include "GameProject/App/Component/Character/CharacterJump.h"
 #include "GameProject/App/Component/Character/CharacterLanding.h"
 #include "GameProject/App/Component/Gravity/GravityBody.h"
+#include "GameProject/App/Component/Gravity/MotionStop.h"
 #include "GameProject/App/Component/Vehicle/VehicleDrift.h"
 #include "GameProject/App/Component/Vehicle/VehicleEvents.h"
 #include "GameProject/App/Component/Vehicle/VehicleInputComponent.h"
@@ -16,23 +17,12 @@ using namespace GameEngine;
 
 namespace App {
 
-void VehicleController::SetMotionStopped(const void* requester, bool stopped) {
-   if (!stopped) {
-      stopRequests_.erase(requester);
-      return;
-   }
-
-   const bool wasStopped = IsMotionStopped();
-   stopRequests_.insert(requester);
-   if (!wasStopped && HasOwner()) {
-      if (auto* body = GetOwner().GetComponent<GravityBody>()) {
-         body->StopMotion();
-      }
-   }
+bool VehicleController::CanControl() const {
+   return IsEnabled() && HasOwner() && !IsMotionStopped(GetOwner());
 }
 
 void VehicleController::Update(float deltaTime) {
-   if (!HasOwner() || !CanControl()) return;
+   if (!CanControl()) return;
 
    // Inspectorで依存Componentが削除・再追加されるため、利用する更新ごとに解決する。
    auto& owner = GetOwner();

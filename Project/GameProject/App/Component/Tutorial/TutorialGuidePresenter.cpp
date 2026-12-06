@@ -233,6 +233,9 @@ TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(const T
       case Phase::Goal:
          return {"二つ目の惑星に到着！　ミニマップを見ながら、赤い旗を目指しましょう。", {}};
       case Phase::Complete:
+         if (state.transitionFailed) {
+            return {"次のシーンを開けませんでした。", GameEngine::FormatInputPrompt(controls.confirm, "再試行")};
+         }
          return {"ゴールに到着しました。ドリフト・ジャンプ・姿勢操作を使ってレースへ！\n"
                  "まもなくゲームを開始します。", {}};
    }

@@ -1,6 +1,6 @@
 #include "GameProject/App/Component/Rendering/PlayerShadowComponent.h"
 #include "GameEngine/Framework/EngineContext.h"
-#include "GameEngine/Graphics/Renderer/Pass/PlayerShadowPass.h"
+#include "GameProject/App/Component/Rendering/PlayerShadowPass.h"
 #include "GameEngine/Object/Model/Model.h"
 #include "GameEngine/Object/Component/Rendering/MeshComponent.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
@@ -9,7 +9,7 @@
 
 namespace App {
 bool PlayerShadowComponent::TryBuildPlayerShadowFrameData(
-   GameEngine::Camera* camera, GameEngine::PlayerShadowFrameData& outFrameData) {
+   GameEngine::Camera* camera, PlayerShadowFrameData& outFrameData) {
    outFrameData = {};
 
    if (!HasOwner() || !camera) {
@@ -53,7 +53,7 @@ bool PlayerShadowComponent::TryBuildPlayerShadowFrameData(
 
 void PlayerShadowComponent::PrepareDraw(const GameEngine::SceneDrawContext& context) {
    auto* camera = context.camera;
-   GameEngine::PlayerShadowFrameData data{};
+   PlayerShadowFrameData data{};
 
    if (!TryBuildPlayerShadowFrameData(camera, data)) {
       return;
@@ -92,8 +92,8 @@ void PlayerShadowComponent::PrepareDraw(const GameEngine::SceneDrawContext& cont
       return;
    }
 
-   auto* pass = dynamic_cast<GameEngine::PlayerShadowPass*>(
-      context.renderer.FindPass(GameEngine::PlayerShadowPass::kName));
+   auto* pass = dynamic_cast<PlayerShadowPass*>(
+      context.renderer.FindPass(PlayerShadowPass::kName));
 
    if (!pass) {
       Logger::Fail("PlayerShadowComponent requires a registered player shadow pass", Logger::LogChannel::Game);

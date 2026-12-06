@@ -15,6 +15,9 @@ class GraphicsDevice;
 class Model;
 class PipelineState;
 class SrvDescriptorAllocation;
+} // namespace GameEngine
+
+namespace App {
 
 /// @brief プレイヤーのシルエット影に使用する初期設定。距離の単位はワールド座標と同じ。
 /// @note 現在は不透明なプレイヤー1体と、変形しない球形惑星1個を対象とする。
@@ -32,11 +35,11 @@ struct PlayerShadowSettings {
 
 /// @brief ゲーム側が毎フレーム渡す影の対象。ポインターは描画完了まで有効な借用参照。
 struct PlayerShadowFrameData {
-   Model* player = nullptr;   ///< 影を作るモデル
-   Model* receiver = nullptr; ///< 影を受ける惑星のモデル
-   Camera* camera = nullptr;  ///< 通常シーンと同じカメラ
-   Vector3 playerPosition{};  ///< プレイヤーのワールド位置
-   Vector3 planetCenter{};    ///< 球形惑星のワールド中心
+   GameEngine::Model* player = nullptr;   ///< 影を作るモデル
+   GameEngine::Model* receiver = nullptr; ///< 影を受ける惑星のモデル
+   GameEngine::Camera* camera = nullptr;  ///< 通常シーンと同じカメラ
+   GameEngine::Vector3 playerPosition{};  ///< プレイヤーのワールド位置
+   GameEngine::Vector3 planetCenter{};    ///< 球形惑星のワールド中心
    float planetRadius = 0.0f; ///< 球形惑星の地表半径
 };
 
@@ -45,7 +48,7 @@ struct PlayerShadowFrameData {
 /// TransformComponent、専用シェーダー/PSO、実装済みのBindPreservingContents()が必要。
 /// @note 単一フレームのGPU完了を待つ現在のRenderer向け。1フレームに1回だけ実行する。
 /// パスの破棄はGPU完了後、GraphicsDeviceの破棄前に行う。
-class PlayerShadowPass final : public IRenderPass {
+class PlayerShadowPass final : public GameEngine::IRenderPass {
 public:
    /// @brief 未初期化の描画パスを作る。
    PlayerShadowPass() = default;
@@ -63,7 +66,7 @@ public:
    /// @param device パスより長く生存するグラフィックスデバイス
    /// @param settings マスク解像度と投影設定
    /// @return 初期化成功時true。不正設定・資源作成失敗・二重初期化時はfalse。
-   bool Initialize(GraphicsDevice* device, const PlayerShadowSettings& settings = {});
+   bool Initialize(GameEngine::GraphicsDevice* device, const PlayerShadowSettings& settings = {});
 
    /// @brief 今フレームの影対象を保存する。ゲーム側から毎フレーム呼ぶ。
    /// @param frameData 描画完了まで有効な対象と位置情報
@@ -77,7 +80,7 @@ public:
 
    /// @brief マスク生成と影合成を実行し、成功・失敗のどちらでも今フレームの参照を解除する。
    /// @param ctx 通常描画と共有するフレームコンテキスト
-   void Execute(FrameContext& ctx) override;
+   void Execute(GameEngine::FrameContext& ctx) override;
 
    /// @brief デバッグ表示でこのレンダーパスを識別する名前を返す。
    /// @return 「PlayerShadowPass」を表す固定文字列。
@@ -87,7 +90,7 @@ public:
    static constexpr std::string_view kName = "PlayerShadowPass";
 
    /// @brief 不透明シーンへの追加描画として分類する。実行順はRendererの登録順で決まる。
-   RenderPassType GetPassType() const override { return RenderPassType::Opaque; }
+   GameEngine::RenderPassType GetPassType() const override { return GameEngine::RenderPassType::Opaque; }
 
    /// @brief デバッグ表示用のマスクSRVを返す。初回のマスク描画前は未定義画像を読ませないためptrが0。
    D3D12_GPU_DESCRIPTOR_HANDLE GetMaskSrvHandleGpu() const;
@@ -95,19 +98,19 @@ public:
 private:
    // PlayerShadow.hlsliと同じ配列順・サイズ。CBVの確保サイズは別途256バイトへ切り上げる。
    struct MaskConstants {
-      Matrix4x4 playerShadowWVP{}; ///< プレイヤー頂点を影マスクのクリップ空間へ移す行列。
+      GameEngine::Matrix4x4 playerShadowWVP{}; ///< プレイヤー頂点を影マスクのクリップ空間へ移す行列。
    };
 
    struct ProjectConstants {
-      Matrix4x4 worldViewProjection{};   ///< ローカル頂点を画面のクリップ空間へ移す合成行列。
-      Matrix4x4 world{};                 ///< ローカル頂点をワールド座標系へ移す変換行列。
-      Matrix4x4 worldInverseTranspose{}; ///< ワールド行列の逆行列の転置行列。
-      Matrix4x4 shadowViewProjection{};  ///< ワールド位置を影マスクの投影空間へ移す行列。
+      GameEngine::Matrix4x4 worldViewProjection{};   ///< ローカル頂点を画面のクリップ空間へ移す合成行列。
+      GameEngine::Matrix4x4 world{};                 ///< ローカル頂点をワールド座標系へ移す変換行列。
+      GameEngine::Matrix4x4 worldInverseTranspose{}; ///< ワールド行列の逆行列の転置行列。
+      GameEngine::Matrix4x4 shadowViewProjection{};  ///< ワールド位置を影マスクの投影空間へ移す行列。
    };
 
    struct ShadowParameters {
-      Vector4 shadowUpAndOpacity{};     // xyz: 惑星の外向き、w: 濃さ
-      Vector4 groundPositionAndRange{}; // xyz: 投影中心、w: 受け面の許可範囲
+      GameEngine::Vector4 shadowUpAndOpacity{};     // xyz: 惑星の外向き、w: 濃さ
+      GameEngine::Vector4 groundPositionAndRange{}; // xyz: 投影中心、w: 受け面の許可範囲
    };
 
    static_assert(sizeof(MaskConstants) == 64);
@@ -123,8 +126,8 @@ private:
    };
 
    struct ShadowBindings {
-      const PipelineState* maskPipeline = nullptr;    ///< 影マスクを描くパイプラインへの非所有参照。
-      const PipelineState* projectPipeline = nullptr; ///< 影を地表へ合成するパイプラインへの非所有参照。
+      const GameEngine::PipelineState* maskPipeline = nullptr;    ///< 影マスクを描くパイプラインへの非所有参照。
+      const GameEngine::PipelineState* projectPipeline = nullptr; ///< 影を地表へ合成するパイプラインへの非所有参照。
       UINT maskConstants = 0;                         ///< 影マスク用定数バッファのルートスロット番号。
       UINT projectConstants = 0;                      ///< 影投影用定数バッファのルートスロット番号。
       UINT parameters = 0;                            ///< 影の共通パラメーターを設定するルートスロット番号。
@@ -138,10 +141,10 @@ private:
    bool ReportFailure(const std::string& reason);
 
    /// @brief GPU状態を変更する前に専用PSOと各Root indexを解決する。
-   bool PrepareBindings(FrameContext& ctx);
+   bool PrepareBindings(GameEngine::FrameContext& ctx);
 
    /// @brief プリミティブまたはアセットの描画情報を収集・検証する。
-   bool CollectGeometry(Model* model, std::vector<DrawGeometry>& geometry);
+   bool CollectGeometry(GameEngine::Model* model, std::vector<DrawGeometry>& geometry);
 
    /// @brief 検証済みの頂点・インデックスを設定し、全サブメッシュを描く。
    void DrawGeometryList(const std::vector<DrawGeometry>& geometry);
@@ -159,21 +162,21 @@ private:
    bool UpdateShadowProjection();
 
    /// @brief 今フレームのスキニング済み頂点をマスク描画から参照可能にする。
-   bool PreparePlayerVertices(FrameContext& ctx);
+   bool PreparePlayerVertices(GameEngine::FrameContext& ctx);
 
    /// @brief CPU側の行列と影設定を各GPU定数バッファへ転送する。
    bool UpdateConstantBuffers();
 
    /// @brief マスクを黒でクリアし、全サブメッシュのシルエットを描画する。
-   void DrawPlayerMask(FrameContext& ctx);
+   void DrawPlayerMask(GameEngine::FrameContext& ctx);
 
    /// @brief シーンの色・深度を保持して描画先、ビューポート、シザーを戻す。
-   void RestoreSceneTarget(FrameContext& ctx);
+   void RestoreSceneTarget(GameEngine::FrameContext& ctx);
 
    /// @brief 通常シーンと同じ惑星メッシュに、深度EQUAL・深度書込なしで影を合成する。
-   void DrawReceiverShadow(FrameContext& ctx);
+   void DrawReceiverShadow(GameEngine::FrameContext& ctx);
 
-   GraphicsDevice* device_ = nullptr;           ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
+   GameEngine::GraphicsDevice* device_ = nullptr;           ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
    PlayerShadowSettings settings_{};            ///< この処理に適用する設定値。
    PlayerShadowFrameData frameData_{};          ///< このフレームに適用する描画対象と投影条件。
    bool initialized_ = false;                   ///< 初期化が完了し、対応する終了処理が必要かどうか。
@@ -184,14 +187,14 @@ private:
    std::vector<DrawGeometry> receiverGeometry_; ///< 影を受け取る地表モデルのサブメッシュ情報。
    ShadowBindings bindings_{};                  ///< モデル描画に必要なリソースのバインド契約。
 
-   Vector3 shadowUp_{};                          ///< 影カメラの向きを安定させる上方向。
-   Vector3 groundPosition_{};                    ///< プレイヤー直下の地表上にある影の投影中心。
-   Vector3 previousTangentUp_{0.0f, 0.0f, 1.0f}; ///< 影カメラの急反転を防ぐ前フレームの接線方向。
-   Matrix4x4 shadowViewProjection_{};            ///< ワールド位置を影マスクの投影空間へ移す行列。
+   GameEngine::Vector3 shadowUp_{};                          ///< 影カメラの向きを安定させる上方向。
+   GameEngine::Vector3 groundPosition_{};                    ///< プレイヤー直下の地表上にある影の投影中心。
+   GameEngine::Vector3 previousTangentUp_{0.0f, 0.0f, 1.0f}; ///< 影カメラの急反転を防ぐ前フレームの接線方向。
+   GameEngine::Matrix4x4 shadowViewProjection_{};            ///< ワールド位置を影マスクの投影空間へ移す行列。
 
    Microsoft::WRL::ComPtr<ID3D12Resource> maskTexture_;         ///< マスクとして参照するテクスチャへの非所有参照。
    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> maskRtvHeap_;   ///< 影マスク描画先のRTVを格納する所有ヒープ。
-   std::shared_ptr<SrvDescriptorAllocation> maskSrvAllocation_; ///< 影マスクを読み出すSRVスロットの共有所有権。
+   std::shared_ptr<GameEngine::SrvDescriptorAllocation> maskSrvAllocation_; ///< 影マスクを読み出すSRVスロットの共有所有権。
    D3D12_CPU_DESCRIPTOR_HANDLE maskRtvHandle_{};                ///< 影マスクを描画先へ設定するRTVのCPUハンドル。
    D3D12_GPU_DESCRIPTOR_HANDLE maskSrvHandle_{};                ///< 影マスクをシェーダーから読むSRVのGPUハンドル。
    /// @brief 影またはマスク画像の現在のリソース遷移状態。
@@ -206,4 +209,4 @@ private:
    ShadowParameters* mappedParameters_ = nullptr;       ///< 影の共通パラメーターバッファの永続Map先。
 };
 
-} // namespace GameEngine
+} // namespace App

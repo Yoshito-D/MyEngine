@@ -3,6 +3,7 @@
 #ifdef USE_IMGUI
 
 #include "GameEngine/Math/MathUtils.h"
+#include "GameEngine/Scene/SceneWorld.h"
 #include <cstddef>
 #include <memory>
 #include <nlohmann/json.hpp>
@@ -38,6 +39,9 @@ public:
    /// @return 元の状態を復元できた場合はtrue。失敗時は履歴上の位置を維持する。
    virtual bool Undo(EditorCommandTarget& context) = 0;
 
+   /// @brief 操作でシーンファイルの内容が変わる場合はtrueを返す。
+   virtual bool AffectsScene() const { return true; }
+
    /// @brief Undo/Redoメニューへ表示する操作名を取得する
    /// @return コマンドが所有する有効な文字列
    virtual const char* GetName() const = 0;
@@ -51,6 +55,16 @@ public:
    /// @param context 操作対象のエディタシーン
    /// @return コマンドを適用できた場合はtrue
    bool Execute(std::unique_ptr<IEditorCommand> command, EditorCommandTarget& context);
+
+   /// @brief 適用に成功済みのプレビュー操作を履歴に追加する。
+   /// @param command 変更前後を保持するコマンド。
+   void RecordApplied(std::unique_ptr<IEditorCommand> command);
+
+   /// @brief 次のUndoがシーンファイルの内容を変更する場合はtrueを返す。
+   bool UndoAffectsScene() const { return CanUndo() && undoStack_.back()->AffectsScene(); }
+
+   /// @brief 次のRedoがシーンファイルの内容を変更する場合はtrueを返す。
+   bool RedoAffectsScene() const { return CanRedo() && redoStack_.back()->AffectsScene(); }
 
    /// @brief 最新コマンドを取り消してRedo履歴へ移す
    /// @param context 操作対象のエディタシーン
@@ -159,6 +173,28 @@ private:
    nlohmann::json before_, after_;
    bool particle_ = false;      ///< 編集対象が通常ObjectではなくParticleSystemかどうか。
    bool alreadyApplied_ = true; ///< 現在値へ反映済みで、履歴への登録だけが必要かどうか。
+};
+
+/// @brief 仮想カメラの追加・削除を同じ安定ID、保存状態、登録順で取り消す。
+class VirtualCameraMembershipCommand final : public IEditorCommand {
+public:
+   /// @brief カメラの完全な保存状態と、実行時に追加するか削除するかを指定する。
+   VirtualCameraMembershipCommand(nlohmann::json snapshot, bool create)
+      : snapshot_(std::move(snapshot)), create_(create) {}
+
+   /// @brief カメラの追加または削除を実行し、再実行時にも同じ安定IDを使う。
+   bool Execute(EditorCommandTarget& context) override;
+
+   /// @brief 作成したカメラを取り除くか、削除したカメラを元の位置へ復元する。
+   bool Undo(EditorCommandTarget& context) override;
+
+   /// @brief カメラの作成または削除を示す履歴の表示名を返す。
+   const char* GetName() const override { return create_ ? "Create Virtual Camera" : "Delete Virtual Camera"; }
+
+private:
+   nlohmann::json snapshot_;                       ///< 復元時に使用する安定IDと設定、部品、参照先ID。
+   std::optional<VirtualCameraPosition> position_; ///< 削除直前のワールドとBrainへの登録位置。
+   bool create_;                                   ///< 実行時に追加し、取り消し時に削除する場合はtrue。
 };
 
 /// @brief 仮想カメラの適用済み編集を安定IDと前後スナップショットで記録する。
@@ -392,6 +428,12 @@ public:
    /// @brief 現在のシーンで編集可能なIDか調べる。
    virtual bool Contains(const std::string& id, bool particle) const = 0;
 
+   /// @brief 指定IDの共有設定に検証済みの値を反映する。
+   /// @param id 変更先のアセットID。
+   /// @param data 復元する設定JSON。
+   /// @return アセットに反映できた場合はtrue。
+   virtual bool ApplyParameterAsset(const std::string& id, const nlohmann::json& data) = 0;
+
    /// @brief 現在の状態を安定ID付きで取得する。
    virtual nlohmann::json Capture(const std::string& id, bool particle) = 0;
 
@@ -407,6 +449,10 @@ public:
 
    /// @brief 既存対象へ保存状態を適用する。
    virtual bool ApplySnapshot(const std::string& id, const nlohmann::json& snapshot, bool particle) = 0;
+
+   /// @brief 保存状態のカメラを追加または削除し、削除時の登録位置を以後の復元用に記録する。
+   virtual bool SetCameraPresent(
+      const nlohmann::json& snapshot, bool present, std::optional<VirtualCameraPosition>& position) = 0;
 
    /// @brief シーンが指定IDの仮想カメラを所有しているか調べる。DebugCameraは対象外とする。
    virtual bool ContainsCamera(const std::string& id) const = 0;

@@ -13,6 +13,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 namespace GameEngine {
+class RendererEditorController;
 class GraphicsDevice;
 
 /// @brief ライトマネージャークラス
@@ -174,11 +175,11 @@ public:
    /// @return 状態を適用できた場合はtrue
    bool ApplySceneState(const nlohmann::json& state);
 
-   /// @brief デバッグ用描画（ImGuiによる編集・追加・削除）
-   /// @return シーンへ保存すべき設定が変更された場合はtrue
-   bool DebugDraw();
 
 private:
+#ifdef USE_IMGUI
+   friend class RendererEditorController;
+#endif
    GraphicsDevice* device_ = nullptr; ///< ライト資源の生成に使う所有元のデバイス。
    /// @brief 検証完了まで一時保持する、シーンの平行光源設定。
    struct DirectionalSceneLight {

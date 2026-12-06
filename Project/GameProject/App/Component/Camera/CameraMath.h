@@ -1,24 +1,19 @@
 #pragma once
 
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraTypes.h"
 #include "GameEngine/Math/Functions/MathConstants.h"
 #include "GameEngine/Math/Functions/MatrixOperations.h"
 #include "GameEngine/Math/Functions/QuaternionOperations.h"
 #include <algorithm>
 #include <cmath>
 
-namespace App::RearCameraMath {
+namespace App::CameraMath {
 
-constexpr float kPlanetVisibilityGainFadeRange = 0.08f;
 constexpr float kDefaultSafeFov = 0.45f;
 constexpr float kMinSafeFov = 0.017453292f; // 1度
 constexpr float kMaxSafeFov = 3.12413936f;  // 179度
 constexpr float kMaxSpringDeltaTime = 0.25f;
 constexpr float kMaxSpringStep = 1.0f / 120.0f;
 
-// 旧ターボ係数が最大になっていた速度差を統合後も基準として使う。
-constexpr float kSpeedDeltaForMaxKick = 5.0f;
-constexpr float kGroundDirectionProjectionBlendRange = 0.15f;
 
 /// @brief 非有限値を既定値へ戻し、描画に使えるFOV範囲へ制限する。
 float ClampCameraFov(float fov);
@@ -69,4 +64,4 @@ GameEngine::Quaternion MakeCameraRotationFromBasis(
 GameEngine::Vector3 ProjectOnPlaneNorm(
    const GameEngine::Vector3& v, const GameEngine::Vector3& up, const GameEngine::Vector3& fallback);
 
-} // namespace App::RearCameraMath
+} // namespace App::CameraMath

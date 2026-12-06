@@ -26,9 +26,6 @@ public:
    /// @param inputSrv 入力SRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-   void ImGuiEdit() override;
-#endif
    const char* GetEffectName() const override { return "Gauss Filter"; }
 
    /// @brief ガウスぼかしの強度・カーネルサイズ・標準偏差をシーン保存用JSONへ変換する。
@@ -48,6 +45,7 @@ public:
    void SetSigma(float sigma);
 
 private:
+   friend class PostProcessInspector;
    float intensity_ = 0.8f; ///< 効果または光の強さ。
    int32_t kernelSize_ = 1; ///< フィルターのサンプリング範囲を決めるカーネル半径。
    float sigma_ = 1.0f;     ///< ガウシアン重みの広がりを決める標準偏差。

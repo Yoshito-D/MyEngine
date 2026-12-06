@@ -1,8 +1,9 @@
 #include "GameEngine/pch.h"
-#include "GameEngine/Graphics/Renderer/Pass/SphereMapRenderer.h"
+#include "GameProject/App/Component/Race/UI/SphereMapRenderer.h"
 
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Pipeline/PipelineManager.h"
+#include "GameEngine/Graphics/Renderer/Renderer.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -22,7 +23,8 @@ GameEngine::Vector2 ProjectSphereAxis(float axis, float depth, float radius, flo
 
 } // namespace
 
-namespace GameEngine {
+namespace App {
+using namespace GameEngine;
 
 void SphereMapRenderer::BeginFrame() {
    submitted_ = false;
@@ -47,8 +49,41 @@ void SphereMapRenderer::Submit(const SphereMapFrame& frame) {
    submitted_ = true;
 }
 
-const SphereMapFrame* SphereMapRenderer::GetFrame() const {
-   return submitted_ ? &frame_ : nullptr;
+void SphereMapRenderer::Prepare(Renderer& renderer, FrameContext& context) {
+   if (!submitted_) return;
+
+   const auto* frame = &frame_;
+   const auto uiViewportSize = renderer.GetUIViewportSize();
+
+   const auto texture = Render(*context.device, *context.pipelineManager, context.offscreenRenderTarget->GetFormat());
+   // 球体マップの描画先から、描画途中のシーンの色・深度へ戻す。
+   context.offscreenRenderTarget->BindPreservingContents(true);
+   context.invalidatePipelineBindingFunc();
+
+   // 合成時だけ同じ倍率を使い、投影と画面上の円形背景を揃える。
+   const auto size = Vector2{static_cast<float>(frame->width), static_cast<float>(frame->height)} * frame->displayScale;
+   const Vector2 bottomRight{(uiViewportSize.x + Window::kUiReferenceWidth) * 0.5f,
+      (uiViewportSize.y + Window::kUiReferenceHeight) * 0.5f};
+   const Vector2 origin{bottomRight.x - frame->margin - size.x, bottomRight.y - frame->margin - size.y};
+   const auto identity = MakeIdentity4x4();
+   const float radius = frame->apertureRadius * frame->displayScale;
+   const auto center = origin + frame->projectionCenter * frame->displayScale;
+   const auto background = context.textRenderer->QueueQuad({2.f * radius, 2.f * radius},
+      MakeTranslateMatrix({center.x - radius, center.y - radius, 0.f}), {}, {1.f, 1.f},
+      frame->backgroundColor, texture, uiViewportSize, identity, TextRenderer::QuadFill::SolidCircle);
+   renderer.SubmitDrawCommand(DrawCommand(RenderPass::PostProcess, background));
+
+   // 背景だけを通常合成し、その上の線と光点は発光を加算する。
+   const auto matrix = MakeTranslateMatrix({origin.x, origin.y, 0.f});
+   auto command = context.textRenderer->QueueQuad(size, matrix, {}, {1.f, 1.f}, {1.f, 1.f, 1.f, 1.f},
+      texture, uiViewportSize, identity);
+   command.blendMode = BlendMode::kBlendModeAdd;
+   renderer.SubmitDrawCommand(DrawCommand(RenderPass::PostProcess, command));
+
+   auto style = frame->captionStyle;
+   style.screenAnchor = UIAnchor::BottomRight;
+   style.pivot = {0.5f, 1.f};
+   renderer.DrawUIText(frame->caption, frame->GetCaptionOffset(), style);
 }
 
 void SphereMapRenderer::PrepareTarget(GraphicsDevice& device, DXGI_FORMAT colorFormat) {
@@ -213,4 +248,4 @@ D3D12_GPU_DESCRIPTOR_HANDLE SphereMapRenderer::Render(
    return srvHandle_;
 }
 
-} // namespace GameEngine
+} // namespace App

@@ -53,7 +53,7 @@ ComponentInspectorAction DrawObjectComponentInspector(Object& object, bool canSa
          ImGui::SetNextItemAllowOverlap();
          const auto parametersBefore = component->GetSharedParameters();
          inspector->DrawInspector();
-         component->CommitParameterEdit(parametersBefore, ImGui::IsAnyItemActive());
+         RecordParameterAssetPreview(*component, parametersBefore);
 
          const auto headerLabel = MakeObjectComponentHeaderLabel(component->GetTypeName());
          if (ImGui::GetStateStorage()->GetInt(ImGui::GetID(headerLabel.c_str()), 0) != 0) {

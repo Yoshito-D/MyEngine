@@ -3,9 +3,6 @@
 #include "GameEngine/Graphics/PostProcess/BoxFilter.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#endif
 
 namespace GameEngine {
 
@@ -35,30 +32,6 @@ void BoxFilter::UpdateConstantBuffer() {
    }
 }
 
-#ifdef USE_IMGUI
-void BoxFilter::ImGuiEdit() {
-   ImGui::PushID(GetImGuiID());
-
-   if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_None, "%s",
-          LocalizeEditorText("ボックスフィルターのパラメータ", "Box Filter Parameters"))) {
-
-      bool changed = false;
-
-      // 1=3x3, 2=5x5, 3=7x7
-      changed |= ImGui::SliderInt(LocalizeEditorText("カーネル半径", "Kernel Radius"), &kernelRadius_, 1, 7);
-      ImGui::Text("%s: %dx%d", LocalizeEditorText("カーネルサイズ", "Kernel Size"), kernelRadius_ * 2 + 1,
-         kernelRadius_ * 2 + 1);
-
-      if (changed) {
-         UpdateConstantBuffer();
-      }
-
-      ImGui::TreePop();
-   }
-
-   ImGui::PopID();
-}
-#endif
 
 }
 

@@ -206,11 +206,16 @@ void ParameterComponent::SynchronizeParameters() {
    }
 }
 
-bool ParameterComponent::CommitParameterEdit(const nlohmann::json& before, bool editing) {
+bool ParameterComponent::ApplyParameterPreview(const nlohmann::json& before) {
    if (!parameterStore_ || parameterAssetId_.empty()) {
       return true;
    }
    const auto after = GetSharedParameters();
+
+   if (before == after) {
+      return true;
+   }
+
    const auto* asset = parameterStore_->Find(parameterAssetId_);
    if (!asset) {
       return false;
@@ -218,10 +223,8 @@ bool ParameterComponent::CommitParameterEdit(const nlohmann::json& before, bool 
    try {
       // 部分的なUI編集だけを正本へ反映し、ゲームが一時変更した別の値を保存しない。
       const auto desired = asset->data.patch(nlohmann::json::diff(before, after));
-      if (before != after) {
-         PrepareParameterDependencies(desired);
-      }
-      if (!parameterStore_->Update(parameterAssetId_, desired, editing)) {
+      PrepareParameterDependencies(desired);
+      if (!parameterStore_->Update(parameterAssetId_, desired)) {
          throw std::runtime_error(parameterStore_->GetLastError());
       }
       parameterRevision_ = parameterStore_->Find(parameterAssetId_)->revision;

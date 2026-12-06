@@ -657,13 +657,14 @@ bool ParticleEmitterComponent::LoadSlot(EmitterSlot& slot) {
    if (!ps) {
       auto* world = HasOwner() ? GetOwner().GetWorld() : nullptr;
       auto* device = world ? &world->GetGraphicsDevice() : EngineContext::GetGraphicsDevice();
+      auto* assets = world ? &world->GetAssets() : EngineContext::GetAssets();
 
-      if (!device) {
-         Logger::Error("Cannot load particle slot without a graphics device: " + slot.jsonPath);
+      if (!device || !assets) {
+         Logger::Error("Cannot load particle slot without graphics and asset services: " + slot.jsonPath);
          return false;
       }
 
-      ps = std::make_unique<ParticleSystem>(*device);
+      ps = std::make_unique<ParticleSystem>(*device, *assets);
    } else {
       ps->Stop();
    }

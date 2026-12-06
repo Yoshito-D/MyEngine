@@ -2,9 +2,6 @@
 #include "GameEngine/Graphics/PostProcess/Pixelation.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#endif
 
 namespace GameEngine {
 
@@ -41,31 +38,6 @@ void Pixelation::UpdateConstantBuffer() {
    }
 }
 
-#ifdef USE_IMGUI
-void Pixelation::ImGuiEdit() {
-   ImGui::PushID(GetImGuiID());
-
-   if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_None, "%s",
-          LocalizeEditorText("ピクセル化のパラメータ", "Pixelation Parameters"))) {
-
-      bool changed = false;
-      changed |= ImGui::SliderFloat(LocalizeEditorText("ピクセルサイズ", "Pixel Size"), &pixelSize_, 1.0f, 32.0f);
-
-      if (ImGui::CollapsingHeader(LocalizeEditorText("画面サイズ (自動)", "Screen Size (Auto)"))) {
-         ImGui::Text("%s: %.0f", LocalizeEditorText("幅", "Width"), screenSizeX_);
-         ImGui::Text("%s: %.0f", LocalizeEditorText("高さ", "Height"), screenSizeY_);
-      }
-
-      if (changed) {
-         UpdateConstantBuffer();
-      }
-
-      ImGui::TreePop();
-   }
-
-   ImGui::PopID();
-}
-#endif
 
 }
 

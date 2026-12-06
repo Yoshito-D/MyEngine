@@ -25,6 +25,7 @@ class SceneCatalog;
 class SceneManager;
 class SceneWorld;
 class UISystem;
+struct UIInputFrame;
 
 class Framework {
 public:
@@ -82,6 +83,9 @@ protected:
    void RenderFrame(SceneWorld* world);
 
 private:
+   UIInputFrame ReadUIInput();
+   Vector2 previousUIPointer_{}; ///< 前フレームのUI論理座標でのポインター位置。
+
    bool gameplayMouseInputEnabled_ = true; ///< ゲームの入力にマウスを含めるかどうか。
    bool waitForGameplayInputRelease_ = false; ///< メニュー終了操作をゲームへ持ち越さないための中立待ち。
 #ifdef _DEBUG

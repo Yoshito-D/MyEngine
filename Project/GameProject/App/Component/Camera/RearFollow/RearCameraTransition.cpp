@@ -1,9 +1,9 @@
 #include "GameProject/App/Component/Camera/RearFollow/RearCameraTransition.h"
 #include <cstdint>
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 
 namespace App {
-using namespace RearCameraMath;
+using namespace CameraMath;
 
 /// @brief 地上/空中ブレンド値を更新する
 /// @details ジャンプ開始・着地で注視点、距離、FOV が一気に変わると画が跳ねるため、

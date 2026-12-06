@@ -11,6 +11,8 @@
 #include <nlohmann/json.hpp>
 
 namespace GameEngine {
+class TextureManager;
+class RendererEditorController;
 class GraphicsDevice;
 class OffscreenRenderTarget;
 class PipelineManager; // 前方宣言のみ
@@ -18,6 +20,9 @@ class PipelineManager; // 前方宣言のみ
 /// @brief ポストプロセス効果の管理と制御を行うクラス
 class PostProcessManager {
 private:
+#ifdef USE_IMGUI
+   friend class RendererEditorController;
+#endif
    /// @brief ポストプロセス効果の情報
    struct EffectInfo {
       std::unique_ptr<PostProcess> effect; ///< 生成・更新・適用を管理する所有ポストエフェクト。
@@ -52,7 +57,7 @@ public:
    /// @param device グラフィックスデバイス
    /// @param renderTarget オフスクリーンレンダーターゲット
    /// @param pipelineManager パイプラインマネージャー（パイプライン取得用）
-   void Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarget, const PipelineManager* pipelineManager);
+   void Initialize(GraphicsDevice* device, OffscreenRenderTarget* renderTarget, const PipelineManager* pipelineManager, TextureManager& textures);
 
    /// @brief JSON定義ファイルからエフェクトを読み込み
    /// @param definitionFilePath 定義ファイルのパス
@@ -114,14 +119,10 @@ public:
    /// @brief 全てのエフェクトを無効にする
    void DisableAllEffects();
 
-#ifdef USE_IMGUI
-
-   /// @brief ImGuiコントロールを表示
-   /// @return シーンへ保存すべき設定が変更された場合はtrue
-   bool ShowImGuiControls();
-#endif
-
 private:
+#ifdef USE_IMGUI
+   friend class RendererEditorController;
+#endif
    friend class EngineContext;
    PostProcess* GetEffect(const std::string& name);
    GraphicsDevice* device_ = nullptr;              ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
@@ -143,7 +144,7 @@ private:
    /// @return 作成されたエフェクトのunique_ptr（失敗時はnullptr）
    std::unique_ptr<PostProcess> CreateEffectByClassName(const std::string& className);
 
-   void RegisterDefaultEffectFactories();
+   void RegisterDefaultEffectFactories(TextureManager& textures);
    void RegisterEffect(std::unique_ptr<PostProcess> effect, const EffectDefinition& definition);
 
    bool ConfigureEffectPipeline(

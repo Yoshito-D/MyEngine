@@ -8,6 +8,7 @@
 #include "GameEngine/Scene/Scene.h"
 #ifdef USE_IMGUI
 #include "GameEngine/Editor/EditorSceneSession.h"
+#include "GameEngine/Editor/Renderer/RendererEditorController.h"
 #endif
 #include "GameEngine/Object/Component/Rendering/RenderComponent.h"
 #include "GameEngine/Scene/Camera/Core/CinemachineBrain.h"
@@ -27,6 +28,7 @@ GameEngine::LightManager* sLightManager_ = nullptr;
 GameEngine::SceneManager* sSceneManager_ = nullptr;
 #ifdef USE_IMGUI
 GameEngine::EditorSceneSession* sEditorSceneSession_ = nullptr;
+GameEngine::RendererEditorController* sEditorController_ = nullptr;
 #endif
 bool sGameplayInputBlocked_ = false;
 bool sGameplayMouseInputEnabled_ = true;
@@ -53,6 +55,10 @@ void EngineContext::SetGameplayInputBlocked(bool blocked) {
 
 void EngineContext::SetEditorInputAccess(bool enabled) {
    sEditorInputAccess_ = enabled;
+}
+
+AssetManager* EngineContext::GetAssets() {
+   return sAssetManager_;
 }
 
 ParameterAssetStore& EngineContext::GetParameterAssetStore() {
@@ -104,6 +110,12 @@ void EngineContextInitializer::Initialize(GraphicsDevice* graphicsDevice, Input*
    sGameplayMouseInputEnabled_ = gameplayMouseInputEnabled;
 }
 
+#ifdef USE_IMGUI
+void EngineContextInitializer::ConnectEditor(RendererEditorController* editor) {
+   sEditorController_ = editor;
+}
+#endif
+
 void EngineContextInitializer::Reset() {
    Initialize(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, true);
    sSceneManager_ = nullptr;
@@ -113,6 +125,7 @@ void EngineContextInitializer::Reset() {
    sHasGameDeltaTimeOverride_ = false;
 #ifdef USE_IMGUI
    sEditorSceneSession_ = nullptr;
+   sEditorController_ = nullptr;
    sPlayModeController_ = nullptr;
 #endif
 }
@@ -892,27 +905,12 @@ std::vector<std::string> EngineContext::GetAreaLightNames() {
    return sLightManager_->GetAreaLightNames();
 }
 
-bool EngineContext::DebugDrawLights() {
-#ifdef USE_IMGUI
-   if (sLightManager_) {
-      return sLightManager_->DebugDraw();
-   }
-#endif
-   return false;
-}
-
 nlohmann::json EngineContext::SerializeLightingSceneState() {
    return sLightManager_ ? sLightManager_->SerializeSceneState() : nlohmann::json::object();
 }
 
 bool EngineContext::ApplyLightingSceneState(const nlohmann::json& state) {
    return sLightManager_ && sLightManager_->ApplySceneState(state);
-}
-
-void EngineContext::SubmitSphereMap(const SphereMapFrame& frame) {
-   if (sRenderer_) {
-      sRenderer_->SubmitSphereMap(frame);
-   }
 }
 
 void EngineContext::Draw(Model* model, Texture* texture, std::optional<BlendMode> blendMode, bool applyPostProcess) {
@@ -983,20 +981,16 @@ Vector2 EngineContext::MeasureText(std::string_view text, const TextStyle& style
 
 #ifdef USE_IMGUI
 bool EngineContext::GetIsSceneHovered() {
-   if (!sRenderer_) {
-      return false;
-   }
-
-   return sRenderer_->GetIsSceneHovered();
+   return sEditorController_ && sEditorController_->IsSceneHovered();
 }
 
 bool EngineContext::GetEditorWindowVisibility(
    const char* stableId, ImGuiHelper::LocalizedText label, bool defaultVisible) {
-   return sRenderer_ && sRenderer_->GetEditorWindowVisibility(stableId, label, defaultVisible);
+   return sEditorController_ && sEditorController_->GetWindowManager().GetEditorWindowVisibility(stableId, label, defaultVisible);
 }
 
 bool EngineContext::SetEditorWindowVisibility(const char* stableId, bool visible) {
-   return sRenderer_ && sRenderer_->SetEditorWindowVisibility(stableId, visible);
+   return sEditorController_ && sEditorController_->GetWindowManager().SetEditorWindowVisibility(stableId, visible);
 }
 
 #endif // USE_IMGUI

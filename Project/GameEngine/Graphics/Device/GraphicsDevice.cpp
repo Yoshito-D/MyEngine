@@ -4,7 +4,6 @@
 #include <stdexcept>
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
-#include "GameEngine/Editor/ImGui/ImGuiManager.h"
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxguid.lib")
@@ -156,6 +155,7 @@ void GraphicsDevice::WaitForIdle() {
    }
 
    commandsInFlight_ = false;
+   pendingTextureUploads_.clear();
 }
 
 void GraphicsDevice::Finalize() {
@@ -181,6 +181,7 @@ void GraphicsDevice::Finalize() {
    srvHeap_.Reset();
    swapChain_.Reset();
    commandList_.Reset();
+   pendingTextureUploads_.clear();
    commandAllocator_.Reset();
    commandQueue_.Reset();
    fence_.Reset();
@@ -488,6 +489,20 @@ void GraphicsDevice::UpdateFixFPS() {
    }
 
    reference_ = std::chrono::steady_clock::now();
+}
+
+void GraphicsDevice::RecordTextureUpload(ID3D12Resource* texture, const DirectX::ScratchImage& image) {
+   // 記録後に所有領域を確保すると失敗時に参照が切れるため、先に転送先を保持する。
+   auto& upload = pendingTextureUploads_.emplace_back();
+   upload.texture = texture;
+
+   try {
+      upload.intermediate = ResourceHelper::UploadTextureData(texture, image, device_.Get(), commandList_.Get());
+   } catch (...) {
+      // 転送処理が例外を返すのはコピー命令の記録前に限られる。
+      pendingTextureUploads_.pop_back();
+      throw;
+   }
 }
 
 void GraphicsDevice::ExecuteCommandListAndWait() {

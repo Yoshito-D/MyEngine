@@ -60,12 +60,6 @@ public:
    /// @param inputSrv 入力テクスチャのSRV。
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-
-   /// @brief エフェクトパラメーターのデバッグ操作を表示する。
-   void ImGuiEdit() override;
-#endif
-
    /// @brief エディター・デバッグ表示名を取得する。
    /// @return エフェクト名。
    const char* GetEffectName() const override { return "White Noise"; }
@@ -114,6 +108,16 @@ public:
    void SetNoiseIntensity(float value);
 
 private:
+   friend class PostProcessInspector;
+   static WhiteNoiseParams NormalizeWhiteNoiseParams(const WhiteNoiseParams& source);
+
+   static constexpr float kNormalizedParameterMax = 1.0f;
+   static constexpr float kNormalizedParameterMin = 0.0f;
+   static constexpr float kSeedChangeRateMax = 120.0f;
+   static constexpr float kSeedChangeRateMin = 0.0f;
+   static constexpr float kNoiseDensityMax = 2048.0f;
+   static constexpr float kNoiseDensityMin = 1.0f;
+   static constexpr float kTimeMin = 0.0f;
    WhiteNoiseParams params_; ///< 現在のホワイトノイズパラメーター。
 
    Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_; ///< この処理の設定をGPUへ渡す所有定数バッファ。

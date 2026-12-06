@@ -125,6 +125,11 @@ void EditorSceneSession::SetRestoreEditingStateOnAttach(bool restore) {
    restoreEditingState_ = restore && editingContext_ != nullptr;
 }
 
+bool EditorSceneSession::HasUnsavedScene() const {
+   const auto* editing = editingContext_ ? editingContext_.get() : GetContext();
+   return editing && editing->IsDirty();
+}
+
 void EditorSceneSession::Update() {
    // ゲームのメニューが入力を遮断していても、編集カメラは生入力で操作する。
    struct EditorInputScope {
@@ -336,18 +341,7 @@ void EditorSceneSession::DrawTransformGizmo(
          return;
       }
 
-      if (isManipulatingParticleSystem_) {
-         // マウスを離した時点で一つのCommandへ確定し、Undoでドラッグ開始位置まで戻せるようにする。
-         ParticleSystem* manipulatedParticleSystem = manipulatingParticleSystem_;
-         manipulatingParticleSystem_ = nullptr;
-         isManipulatingParticleSystem_ = false;
-
-         if (manipulatedParticleSystem) {
-            SubmitParticleTransformIfNeeded(particleTransformBeforeManipulation_,
-               manipulatedParticleSystem->DescribeShapeModule().GetTransform(), manipulatedParticleSystem);
-         }
-      }
-
+      FinishTransformEdits();
       return;
    }
 
@@ -402,12 +396,33 @@ void EditorSceneSession::DrawTransformGizmo(
       return;
    }
 
+   FinishTransformEdits();
+}
+
+void EditorSceneSession::FinishViewportEdits() {
+   if (cameraEditor_) {
+      cameraEditor_->FinishEdits();
+   }
+   FinishTransformEdits();
+}
+
+void EditorSceneSession::FinishTransformEdits() {
+   // マウスの解放と終了確認のどちらでも、ドラッグ全体を一回のUndoとして確定する。
+   if (isManipulatingParticleSystem_) {
+      ParticleSystem* particle = manipulatingParticleSystem_;
+      manipulatingParticleSystem_ = nullptr;
+      isManipulatingParticleSystem_ = false;
+      if (context_->IsParticleSystemAlive(particle)) {
+         SubmitParticleTransformIfNeeded(
+            particleTransformBeforeManipulation_, particle->DescribeShapeModule().GetTransform(), particle);
+      }
+   }
    if (isManipulating_) {
       Object* manipulatedObject = manipulatingObject_;
       manipulatingObject_ = nullptr;
       isManipulating_ = false;
 
-      if (manipulatedObject) {
+      if (context_->IsObjectAlive(manipulatedObject)) {
          auto* manipulatedTransform = manipulatedObject->GetComponent<TransformComponent>();
 
          if (manipulatedTransform) {

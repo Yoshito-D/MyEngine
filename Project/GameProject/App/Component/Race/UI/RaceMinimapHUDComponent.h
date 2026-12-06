@@ -4,7 +4,7 @@
 #include "GameEngine/Editor/IEditorInspectable.h"
 #endif
 
-#include "GameEngine/Graphics/Renderer/Pass/SphereMapRenderer.h"
+#include "GameProject/App/Component/Race/UI/SphereMapRenderer.h"
 #include "GameEngine/Math/Types/Quaternion.h"
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameProject/App/Component/Camera/ICameraViewInputCapture.h"
@@ -107,7 +107,7 @@ private:
    bool fontValidated_ = false;
    bool useTravelDirection_ = kDefaultUseTravelDirection; ///< trueならワールド速度、falseなら車体姿勢を使う。
    GameEngine::Vector3 viewCenter_{}; ///< 軌道の中心となるプレイヤーのワールド座標（m）。
-   GameEngine::SphereMapFrame frame_{};
+   SphereMapFrame frame_{};
 };
 
 } // namespace App

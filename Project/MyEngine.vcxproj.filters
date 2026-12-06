@@ -446,6 +446,15 @@
     <ClCompile Include="GameEngine\Editor\Particle\ParticleSystemEditor.cpp">
       <Filter>GameEngine\Editor\Particle</Filter>
     </ClCompile>
+    <ClCompile Include="GameEngine\Editor\Renderer\PrimitiveMeshInspector.cpp">
+      <Filter>GameEngine\Editor\Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\Renderer\RendererInspectors.cpp">
+      <Filter>GameEngine\Editor\Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\Renderer\PostProcessInspectors.cpp">
+      <Filter>GameEngine\Editor\Renderer</Filter>
+    </ClCompile>
     <ClCompile Include="GameEngine\Editor\Renderer\RendererEditorController.cpp">
       <Filter>GameEngine\Editor\Renderer</Filter>
     </ClCompile>
@@ -470,8 +479,8 @@
     <ClCompile Include="GameEngine\Effects\Particles\Modules\ParticleMeshModule.cpp">
       <Filter>GameEngine\Effects\Particles\Modules</Filter>
     </ClCompile>
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\ParticleModuleInspectors.cpp">
-      <Filter>GameEngine\Effects\Particles\Modules</Filter>
+    <ClCompile Include="GameEngine\Editor\Particle\ParticleModuleInspectors.cpp">
+      <Filter>GameEngine\Editor\Particle</Filter>
     </ClCompile>
     <ClCompile Include="GameEngine\Effects\Particles\Modules\RendererModule.cpp">
       <Filter>GameEngine\Effects\Particles\Modules</Filter>
@@ -635,11 +644,11 @@
     <ClCompile Include="GameEngine\Graphics\Renderer\Pass\ParticleRenderer.cpp">
       <Filter>GameEngine\Graphics\Renderer\Pass</Filter>
     </ClCompile>
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\PlayerShadowPass.cpp">
-      <Filter>GameEngine\Graphics\Renderer\Pass</Filter>
+    <ClCompile Include="GameProject\App\Component\Rendering\PlayerShadowPass.cpp">
+      <Filter>GameProject\App\Component\Rendering</Filter>
     </ClCompile>
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\SphereMapRenderer.cpp">
-      <Filter>GameEngine\Graphics\Renderer\Pass</Filter>
+    <ClCompile Include="GameProject\App\Component\Race\UI\SphereMapRenderer.cpp">
+      <Filter>GameProject\App\Component\Race\UI</Filter>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Renderer\Pass\PostEffectPass.cpp">
       <Filter>GameEngine\Graphics\Renderer\Pass</Filter>
@@ -869,6 +878,9 @@
     <ClCompile Include="GameEngine\Scene\SceneObjectStore.cpp">
       <Filter>GameEngine\Scene</Filter>
     </ClCompile>
+    <ClCompile Include="GameEngine\Scene\SceneRenderSubmission.cpp">
+      <Filter>GameEngine\Scene</Filter>
+    </ClCompile>
     <ClCompile Include="GameEngine\Scene\SceneWorld.cpp">
       <Filter>GameEngine\Scene</Filter>
     </ClCompile>
@@ -932,8 +944,8 @@
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraGravityUp.cpp">
       <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
     </ClCompile>
-    <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraMath.cpp">
-      <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
+    <ClCompile Include="GameProject\App\Component\Camera\CameraMath.cpp">
+      <Filter>GameProject\App\Component\Camera</Filter>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraPlanetGuide.cpp">
       <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
@@ -1283,6 +1295,9 @@
     <ClInclude Include="GameEngine\Editor\Particle\ParticleSystemEditor.h">
       <Filter>GameEngine\Editor\Particle</Filter>
     </ClInclude>
+    <ClInclude Include="GameEngine\Editor\Renderer\PostProcessInspector.h">
+      <Filter>GameEngine\Editor\Renderer</Filter>
+    </ClInclude>
     <ClInclude Include="GameEngine\Editor\Renderer\RendererEditorController.h">
       <Filter>GameEngine\Editor\Renderer</Filter>
     </ClInclude>
@@ -1478,11 +1493,11 @@
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\ParticleRenderer.h">
       <Filter>GameEngine\Graphics\Renderer\Pass</Filter>
     </ClInclude>
-    <ClInclude Include="GameEngine\Graphics\Renderer\Pass\PlayerShadowPass.h">
-      <Filter>GameEngine\Graphics\Renderer\Pass</Filter>
+    <ClInclude Include="GameProject\App\Component\Rendering\PlayerShadowPass.h">
+      <Filter>GameProject\App\Component\Rendering</Filter>
     </ClInclude>
-    <ClInclude Include="GameEngine\Graphics\Renderer\Pass\SphereMapRenderer.h">
-      <Filter>GameEngine\Graphics\Renderer\Pass</Filter>
+    <ClInclude Include="GameProject\App\Component\Race\UI\SphereMapRenderer.h">
+      <Filter>GameProject\App\Component\Race\UI</Filter>
     </ClInclude>
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\PostEffectPass.h">
       <Filter>GameEngine\Graphics\Renderer\Pass</Filter>
@@ -1808,8 +1823,8 @@
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraGravityUp.h">
       <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
     </ClInclude>
-    <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraMath.h">
-      <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
+    <ClInclude Include="GameProject\App\Component\Camera\CameraMath.h">
+      <Filter>GameProject\App\Component\Camera</Filter>
     </ClInclude>
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraPlanetGuide.h">
       <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
@@ -2022,13 +2037,13 @@
     <None Include="Resources\engine\pipelines\root_signatures\graphics\particle_rootsig.json">
       <Filter>Resources\engine\pipelines\root_signatures</Filter>
     </None>
-    <None Include="Resources\engine\pipelines\root_signatures\graphics\player_shadow_mask_rootsig.json">
+    <None Include="Resources\game\pipelines\root_signatures\graphics\player_shadow_mask_rootsig.json">
       <Filter>Resources\engine\pipelines\root_signatures</Filter>
     </None>
-    <None Include="Resources\engine\pipelines\root_signatures\graphics\player_shadow_project_rootsig.json">
+    <None Include="Resources\game\pipelines\root_signatures\graphics\player_shadow_project_rootsig.json">
       <Filter>Resources\engine\pipelines\root_signatures</Filter>
     </None>
-    <None Include="Resources\engine\pipelines\root_signatures\graphics\sphere_map_rootsig.json">
+    <None Include="Resources\game\pipelines\root_signatures\graphics\sphere_map_rootsig.json">
       <Filter>Resources\engine\pipelines\root_signatures</Filter>
     </None>
     <None Include="Resources\engine\pipelines\root_signatures\graphics\skybox_rootsig.json">
@@ -2082,13 +2097,13 @@
     <None Include="Resources\engine\pipelines\pso\graphics\particle_pipeline.json">
       <Filter>Resources\engine\pipelines\pso</Filter>
     </None>
-    <None Include="Resources\engine\pipelines\pso\graphics\player_shadow_mask_pipeline.json">
+    <None Include="Resources\game\pipelines\pso\graphics\player_shadow_mask_pipeline.json">
       <Filter>Resources\engine\pipelines\pso</Filter>
     </None>
-    <None Include="Resources\engine\pipelines\pso\graphics\player_shadow_project_pipeline.json">
+    <None Include="Resources\game\pipelines\pso\graphics\player_shadow_project_pipeline.json">
       <Filter>Resources\engine\pipelines\pso</Filter>
     </None>
-    <None Include="Resources\engine\pipelines\pso\graphics\sphere_map_pipeline.json">
+    <None Include="Resources\game\pipelines\pso\graphics\sphere_map_pipeline.json">
       <Filter>Resources\engine\pipelines\pso</Filter>
     </None>
     <None Include="Resources\engine\pipelines\pso\graphics\skybox_pipeline.json">
@@ -2202,16 +2217,16 @@
     <None Include="Resources\engine\shaders\graphics\particle\Particle.VS.hlsl">
       <Filter>Resources\engine\shaders</Filter>
     </None>
-    <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadowMask.PS.hlsl">
+    <None Include="Resources\game\shaders\graphics\player_shadow\PlayerShadowMask.PS.hlsl">
       <Filter>Resources\engine\shaders</Filter>
     </None>
-    <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadowMask.VS.hlsl">
+    <None Include="Resources\game\shaders\graphics\player_shadow\PlayerShadowMask.VS.hlsl">
       <Filter>Resources\engine\shaders</Filter>
     </None>
-    <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadowProject.PS.hlsl">
+    <None Include="Resources\game\shaders\graphics\player_shadow\PlayerShadowProject.PS.hlsl">
       <Filter>Resources\engine\shaders</Filter>
     </None>
-    <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadowProject.VS.hlsl">
+    <None Include="Resources\game\shaders\graphics\player_shadow\PlayerShadowProject.VS.hlsl">
       <Filter>Resources\engine\shaders</Filter>
     </None>
     <None Include="Resources\engine\shaders\graphics\skybox\Skybox.PS.hlsl">
@@ -2295,16 +2310,16 @@
     <None Include="Resources\engine\shaders\graphics\particle\Particle.hlsli">
       <Filter>Resources\engine\shaders</Filter>
     </None>
-    <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadow.hlsli">
+    <None Include="Resources\game\shaders\graphics\player_shadow\PlayerShadow.hlsli">
       <Filter>Resources\engine\shaders</Filter>
     </None>
-    <None Include="Resources\engine\shaders\graphics\sphere_map\SphereMap.PS.hlsl">
+    <None Include="Resources\game\shaders\graphics\sphere_map\SphereMap.PS.hlsl">
       <Filter>Resources\engine\shaders</Filter>
     </None>
-    <None Include="Resources\engine\shaders\graphics\sphere_map\SphereMap.VS.hlsl">
+    <None Include="Resources\game\shaders\graphics\sphere_map\SphereMap.VS.hlsl">
       <Filter>Resources\engine\shaders</Filter>
     </None>
-    <None Include="Resources\engine\shaders\graphics\sphere_map\SphereMap.hlsli">
+    <None Include="Resources\game\shaders\graphics\sphere_map\SphereMap.hlsli">
       <Filter>Resources\engine\shaders</Filter>
     </None>
     <None Include="Resources\engine\shaders\graphics\skybox\Skybox.hlsli">

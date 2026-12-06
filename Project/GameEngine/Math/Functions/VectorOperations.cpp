@@ -57,6 +57,27 @@ Vector3 Normalize(const Vector3& vec) {
    return Vector3(vec.x / length, vec.y / length, vec.z / length);
 }
 
+bool TryProjectUnitDirection(const Vector3& direction, const Vector3& unitNormal, Vector3& projected) {
+   constexpr float kMinProjectionLength = 1e-4f;
+   const Vector3 planar = direction - unitNormal * unitNormal.Dot(direction);
+   const float length = planar.Length();
+
+   if (!std::isfinite(length) || length <= kMinProjectionLength) {
+      return false;
+   }
+
+   projected = planar * (1.0f / length);
+   return true;
+}
+
+Vector3 RotateAroundUnitAxis(const Vector3& value, const Vector3& unitAxis, float radians) {
+   const float cosine = std::cos(radians);
+   const float sine = std::sin(radians);
+
+   // ロドリゲスの公式で軸方向の成分を保ったまま、軸に直交する成分だけを回転する。
+   return value * cosine + unitAxis.Cross(value) * sine + unitAxis * (unitAxis.Dot(value) * (1.0f - cosine));
+}
+
 Vector3 Project(const Vector3& worldPosition, float viewportX, float viewportY, float viewportWidth,
    float viewportHeight, const Matrix4x4& viewProjectionMatrix) {
    Vector4 clipSpacePosition =

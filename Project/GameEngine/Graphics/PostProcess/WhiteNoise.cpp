@@ -3,22 +3,11 @@
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 #include <algorithm>
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#endif
-
-namespace {
-constexpr float kTimeMin = 0.0f;
-constexpr float kNoiseDensityMin = 1.0f;
-constexpr float kNoiseDensityMax = 2048.0f;
-constexpr float kSeedChangeRateMin = 0.0f;
-constexpr float kSeedChangeRateMax = 120.0f;
-constexpr float kNormalizedParameterMin = 0.0f;
-constexpr float kNormalizedParameterMax = 1.0f;
+namespace GameEngine {
 
 // API・シーン復元・エディターのどの経路から値が入っても、有限な入力値をシェーダーが想定する
 // 密度／更新頻度／正規化値の範囲へ同じ規則で収める。
-GameEngine::WhiteNoiseParams NormalizeWhiteNoiseParams(const GameEngine::WhiteNoiseParams& source) {
+WhiteNoiseParams WhiteNoise::NormalizeWhiteNoiseParams(const WhiteNoiseParams& source) {
    GameEngine::WhiteNoiseParams params = source;
    params.time = std::max(params.time, kTimeMin);
    params.noiseDensity = std::clamp(params.noiseDensity, kNoiseDensityMin, kNoiseDensityMax);
@@ -27,9 +16,6 @@ GameEngine::WhiteNoiseParams NormalizeWhiteNoiseParams(const GameEngine::WhiteNo
    params.noiseIntensity = std::clamp(params.noiseIntensity, kNormalizedParameterMin, kNormalizedParameterMax);
    return params;
 }
-}
-
-namespace GameEngine {
 
 /// @brief ホワイトノイズ用の共有描画環境とGPU定数を初期化する。
 /// @details 基底クラスへデバイスを登録してからUPLOADバッファを作成する。現在時刻を最初の基準点にすることで、
@@ -57,39 +43,6 @@ void WhiteNoise::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
 
    DrawFullscreen(inputSrv, constantBuffer_.Get());
 }
-
-#ifdef USE_IMGUI
-
-/// @brief ホワイトノイズの実行時パラメーターをエディターへ表示する。
-/// @details 編集中は一時コピーを更新し、変更があったフレームだけSetParamsを通すことで、
-///          範囲正規化とGPU定数の反映を一度にまとめる。
-void WhiteNoise::ImGuiEdit() {
-   ImGui::PushID(GetImGuiID());
-
-   if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_None, "%s",
-          LocalizeEditorText("ホワイトノイズのパラメータ", "White Noise Parameters"))) {
-      bool changed = false;
-      WhiteNoiseParams params = params_;
-      changed |= ImGui::DragFloat(LocalizeEditorText("時間", "Time"), &params.time, 0.01f, kTimeMin);
-      changed |= ImGui::SliderFloat(
-         LocalizeEditorText("ノイズ密度", "Noise Density"), &params.noiseDensity, kNoiseDensityMin, kNoiseDensityMax);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("シード更新頻度", "Seed Change Rate"), &params.seedChangeRate,
-         kSeedChangeRateMin, kSeedChangeRateMax);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("ノイズしきい値", "Noise Threshold"), &params.noiseThreshold,
-         kNormalizedParameterMin, kNormalizedParameterMax);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("ノイズ強度", "Noise Intensity"), &params.noiseIntensity,
-         kNormalizedParameterMin, kNormalizedParameterMax);
-
-      if (changed) {
-         SetParams(params);
-      }
-
-      ImGui::TreePop();
-   }
-
-   ImGui::PopID();
-}
-#endif
 
 /// @brief ホワイトノイズの全パラメーターを検証して反映する。
 /// @details 有限な入力値について、時刻は0以上、密度は1～2048、シード更新頻度は0～120、

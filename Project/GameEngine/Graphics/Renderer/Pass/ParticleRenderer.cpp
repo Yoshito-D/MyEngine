@@ -26,7 +26,7 @@ void ParticleRenderer::DrawParticle(const ParticleDrawData& particleData,
    }
 
    // リボンも初回のGPUシミュレーション結果から履歴を作るため、描画数判定より先にComputeを実行する。
-   particleSystem->DispatchGpuSimulation(pipelineManager_);
+   particleSystem->DispatchGpuSimulation(pipelineManager_, particleData.simulate);
 
    // Compute PSOを設定するとRendererのグラフィックスPSOキャッシュと実コマンドリストが乖離する。
    // 後続のSetPipelineが必ずグラフィックスPSOを再設定できるよう、外部変更を明示的に通知する。

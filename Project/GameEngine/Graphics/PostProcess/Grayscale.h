@@ -11,12 +11,6 @@ public:
    /// @param inputSrv 入力SRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-
-   /// @brief グレースケール効果の項目見出しを表示する。固有の編集パラメータは持たない。
-   void ImGuiEdit() override;
-#endif
-
    /// @brief エディター表示と保存識別に使うエフェクト名を返す。
    /// @return 「Grayscale」を表す固定文字列。
    const char* GetEffectName() const override { return "Grayscale"; }

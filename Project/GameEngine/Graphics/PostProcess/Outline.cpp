@@ -2,9 +2,6 @@
 #include "GameEngine/Graphics/PostProcess/Outline.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#endif
 
 namespace GameEngine {
 
@@ -106,31 +103,5 @@ void Outline::UpdateConstantBuffer() {
    constantBufferData_->padding[2] = 0.0f;
 }
 
-#ifdef USE_IMGUI
-
-/// @brief アウトラインの色、検出範囲、感度、強度をエディターへ表示する。
-/// @details 同一フレームの複数変更をまとめ、値が変わった場合だけ定数バッファを更新する。
-void Outline::ImGuiEdit() {
-   ImGui::PushID(GetImGuiID());
-
-   if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_None, "%s",
-          LocalizeEditorText("アウトラインのパラメータ", "Outline Parameters"))) {
-      bool changed = false;
-      changed |= ImGui::ColorEdit4(LocalizeEditorText("アウトライン色", "Outline Color"), outlineColor_);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("太さ", "Thickness"), &thickness_, 0.5f, 5.0f);
-      changed |= ImGui::SliderFloat(
-         LocalizeEditorText("深度しきい値", "Depth Threshold"), &depthThreshold_, 0.0001f, 1.0f, "%.4f");
-      changed |= ImGui::SliderFloat(LocalizeEditorText("強度", "Intensity"), &intensity_, 0.0f, 1.0f);
-
-      if (changed) {
-         UpdateConstantBuffer();
-      }
-
-      ImGui::TreePop();
-   }
-
-   ImGui::PopID();
-}
-#endif
 
 }

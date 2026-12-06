@@ -64,7 +64,7 @@ std::string EditorPlaySession::ResolveInitialScene() {
    }
 }
 
-void EditorPlaySession::SaveCurrentScene() const {
+void EditorPlaySession::SaveLastSceneName() const {
    const auto name = scenes_.GetCurrentSceneName();
    if (name.empty()) return;
 

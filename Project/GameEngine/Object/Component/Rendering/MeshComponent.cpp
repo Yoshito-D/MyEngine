@@ -420,9 +420,7 @@ void MeshComponent::DrawInspector() {
       meshChanged |= ImGui::SliderFloat(tr("原点Y", "Origin Y"), &originY_, 0.0f, 1.0f, "%.2f");
    }
 
-   if (definition && definition->drawInspector) {
-      meshChanged |= definition->drawInspector(*this);
-   }
+   meshChanged |= DrawPrimitiveInspector();
 
    if (meshChanged) {
       // UIの相互依存値を再度整合させてからMeshへ渡す。特に外半径は内半径より必ず大きくする。

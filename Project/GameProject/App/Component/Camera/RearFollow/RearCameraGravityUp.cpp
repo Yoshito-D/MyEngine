@@ -1,9 +1,9 @@
 #include "GameProject/App/Component/Camera/RearFollow/RearCameraGravityUp.h"
 #include <cstdint>
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 
 namespace App {
-using namespace RearCameraMath;
+using namespace CameraMath;
 
 /// @brief 目標重力Up に向けて currentGravityUp を角速度制限付きで回転する
 /// @details 惑星切り替え時に gravityUp（目標）が急変しても、

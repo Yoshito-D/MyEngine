@@ -45,8 +45,9 @@ public:
    /// @param editorDrivenCamera 入力操作だけを反映するエディタ用VirtualCamera
    void UpdateEditorPreview(float deltaTime, VirtualCamera* editorDrivenCamera);
 
-   /// @brief VirtualCameraを登録
-   void RegisterVirtualCamera(VirtualCamera* vcam);
+   /// @brief 仮想カメラを登録する。同じ優先度では登録順に選択する。
+   /// @param position 指定位置へ挿入し、省略時は末尾に追加する。
+   void RegisterVirtualCamera(VirtualCamera* vcam, std::optional<size_t> position = {});
 
    /// @brief VirtualCameraの登録解除
    void UnregisterVirtualCamera(VirtualCamera* vcam);

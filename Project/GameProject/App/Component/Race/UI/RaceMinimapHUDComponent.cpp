@@ -251,7 +251,7 @@ void RaceMinimapHUDComponent::PrepareDraw(const GameEngine::SceneDrawContext& co
    // 矢印の三軸を惑星と同じ視点へ変換して、ピッチとロールを投影に反映する。
    const auto arrowRotation = GetPlayerArrowRotation();
    const auto playerCenter = ToView(playerPosition);
-   frame_.arrow = GameEngine::SphereMapArrow{
+   frame_.arrow = SphereMapArrow{
       playerCenter,
       ToViewDirection(GameEngine::RotateVector({1.f, 0.f, 0.f}, arrowRotation)),
       ToViewDirection(GameEngine::RotateVector({0.f, 1.f, 0.f}, arrowRotation)),
@@ -266,7 +266,13 @@ void RaceMinimapHUDComponent::PrepareDraw(const GameEngine::SceneDrawContext& co
       goalDirection->ShowBesideDistance(context.camera, directionToGoal, frame_.GetCaptionOffset(), frame_.caption, frame_.captionStyle);
    }
 
-   GameEngine::EngineContext::SubmitSphereMap(frame_);
+   auto* map = dynamic_cast<SphereMapRenderer*>(context.renderer.FindPass(SphereMapRenderer::kName));
+
+   if (!map) {
+      Logger::Fail("RaceMinimapHUDComponent requires the SphereMap render pass", Logger::LogChannel::Game);
+   }
+
+   map->Submit(frame_);
 }
 
 void RaceMinimapHUDComponent::Update(float deltaTime) {

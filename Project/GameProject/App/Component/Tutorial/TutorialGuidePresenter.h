@@ -28,6 +28,7 @@ enum class TutorialPhase {
 /// @brief 進行側が確定した表示用スナップショット。コンポーネント参照を持たない。
 struct TutorialGuideState {
    TutorialPhase phase = TutorialPhase::DrivingIntro; ///< 現在の課題。
+   bool transitionFailed = false;                     ///< クリア後のシーン切替が失敗し再試行を待っているか。
    VehicleControlLabels controls;                     ///< 接続状態と現在の割り当てを反映した入力名。
    std::int32_t miniTurboCount = 0;                   ///< 達成回数。
    std::int32_t requiredMiniTurbos = 0;               ///< 課題の達成に必要な回数。
