@@ -11,7 +11,6 @@
 #include "GameEngine/Scene/Camera/Core/CinemachineBrain.h"
 #include "GameEngine/Scene/Camera/Core/VirtualCamera.h"
 #include <algorithm>
-#include <objbase.h>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
@@ -379,58 +378,72 @@ const ParticleSystem* SceneWorld::FindParticleSystemById(const std::string& obje
    return objectStore_.FindParticleById(objectId);
 }
 
-VirtualCamera* SceneWorld::CreateVirtualCamera(const std::string& name) {
+VirtualCamera* SceneWorld::RestoreVirtualCamera(
+   const nlohmann::json& snapshot, std::optional<VirtualCameraPosition> position) {
    auto* brain = GetCameraBrain();
+   const std::string id = snapshot.value("id", "");
 
-   if (!brain) {
+   if (!brain || id.empty() || virtualCamerasById_.contains(id)) {
+      Logger::Error("Cannot register virtual camera: " + id);
       return nullptr;
    }
 
    auto camera = std::make_unique<VirtualCamera>();
+   camera->SetWorld(this);
    camera->Initialize();
-   camera->SetName(name.empty() ? "Virtual Camera" : name);
 
-   // 表示名を変更してもコンポーネントからの参照は変わらない。
-   GUID guid{};
-
-   if (FAILED(CoCreateGuid(&guid))) {
+   if (!camera->Deserialize(snapshot)) {
+      Logger::Error("Cannot restore virtual camera components: " + id);
       return nullptr;
    }
 
-   wchar_t buffer[40]{};
-   StringFromGUID2(guid, buffer, 40);
+   const size_t sceneIndex = position ? position->sceneIndex : virtualCameras_.size();
+   const size_t brainIndex = position ? position->brainIndex : brain->GetVirtualCameraCount();
 
-   // GUID表記はASCIIのみなので、文字幅の変換を明示する。
-   std::string id;
-
-   for (const wchar_t* character = buffer; *character; ++character) {
-      id.push_back(static_cast<char>(*character));
+   if (sceneIndex > virtualCameras_.size() || brainIndex > brain->GetVirtualCameraCount()) {
+      Logger::Error("Invalid virtual camera registration position: " + id);
+      return nullptr;
    }
 
-   camera->SetId(id);
-   camera->SetWorld(this);
+   // 所有権を移すまではローカルのカメラが生存する。途中の確保失敗では非所有参照も取り消す。
    auto* result = camera.get();
-   virtualCameras_.push_back(std::move(camera));
-   virtualCamerasById_[id] = result;
-   brain->RegisterVirtualCamera(result);
+   const auto entry = virtualCamerasById_.emplace(id, result).first;
+
+   try {
+      brain->RegisterVirtualCamera(result, brainIndex);
+      virtualCameras_.insert(virtualCameras_.begin() + sceneIndex, std::move(camera));
+   } catch (...) {
+      brain->UnregisterVirtualCamera(result);
+      virtualCamerasById_.erase(entry);
+      throw;
+   }
+
    return result;
 }
 
-bool SceneWorld::RemoveVirtualCamera(VirtualCamera* camera) {
-   const auto it = std::find_if(
+std::optional<VirtualCameraPosition> SceneWorld::RemoveVirtualCamera(const std::string& id) {
+   auto* camera = FindVirtualCamera(id);
+   auto* brain = GetCameraBrain();
+
+   if (!camera || !brain) {
+      return {};
+   }
+
+   const auto owned = std::find_if(
       virtualCameras_.begin(), virtualCameras_.end(), [camera](const auto& entry) { return entry.get() == camera; });
+   const auto registered = brain->GetVirtualCameras();
+   const auto entry = std::find(registered.begin(), registered.end(), camera);
 
-   if (it == virtualCameras_.end()) {
-      return false;
+   if (owned == virtualCameras_.end() || entry == registered.end()) {
+      return {};
    }
 
-   if (auto* brain = GetCameraBrain()) {
-      brain->UnregisterVirtualCamera(camera);
-   }
-
-   virtualCamerasById_.erase(camera->GetId());
-   virtualCameras_.erase(it);
-   return true;
+   const VirtualCameraPosition position{
+      static_cast<size_t>(owned - virtualCameras_.begin()), static_cast<size_t>(entry - registered.begin())};
+   brain->UnregisterVirtualCamera(camera);
+   virtualCamerasById_.erase(id);
+   virtualCameras_.erase(owned);
+   return position;
 }
 
 void SceneWorld::RestoreCameras(const nlohmann::json& sceneData) {
@@ -460,24 +473,9 @@ void SceneWorld::RestoreCameras(const nlohmann::json& sceneData) {
          continue;
       }
 
-      auto camera = std::make_unique<VirtualCamera>();
-      VirtualCamera* rawCamera = camera.get();
-      rawCamera->SetWorld(this);
-      rawCamera->Initialize();
-      if (!rawCamera->Deserialize(cameraData)) {
-         throw std::runtime_error("Camera component restoration failed");
+      if (!RestoreVirtualCamera(cameraData)) {
+         Logger::Fail("Virtual camera restoration failed: " + cameraData.value("id", ""));
       }
-      const std::string id = rawCamera->GetId();
-
-      if (id.empty() || virtualCamerasById_.contains(id)) {
-         throw std::runtime_error("Camera id is empty or duplicated");
-      }
-
-      // BrainとID索引は非所有ポインターを保持する。最後にunique_ptrをコンテナへ移し、
-      // 以降の参照先アドレスがワールド破棄まで安定するようにする。
-      brain->RegisterVirtualCamera(rawCamera);
-      virtualCamerasById_[id] = rawCamera;
-      virtualCameras_.push_back(std::move(camera));
    }
 }
 

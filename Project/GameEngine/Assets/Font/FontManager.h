@@ -77,9 +77,6 @@ public:
    /// @return 水平方向のカーニング量
    float GetKerning(const std::string& fontId, uint32_t leftGlyph, uint32_t rightGlyph, uint32_t pixelSize);
 
-   /// @brief GPU完了済みの中間アップロードリソースを解放する
-   void ReleaseIntermediateResources();
-
    /// @brief フォントの追加・再読み込みを検知するリビジョンを取得する
    /// @return フォント構成が変わるたびに増加する値
    uint64_t GetRevision() const { return revision_; }

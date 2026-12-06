@@ -25,11 +25,6 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#include "GameEngine/Editor/ImGui/ImGuiHelper.h"
-#include "GameEngine/Framework/EngineContext.h"
-#endif
 
 using json = nlohmann::json;
 
@@ -46,43 +41,20 @@ std::string WStringToString(const std::wstring& wstr) {
    return strTo;
 }
 
-#ifdef USE_IMGUI
-const char* LocalizeEditorText(const char* japanese, const char* english) {
-   return GameEngine::ImGuiHelper::Localize({japanese, english});
-}
-
-const char* LocalizeEffectName(const std::string& id, const std::string& fallback) {
-   static const std::unordered_map<std::string, GameEngine::ImGuiHelper::LocalizedText> names = {
-      {"radialBlur", {"放射ブラー", "Radial Blur"}}, {"grayscale", {"グレースケール", "Grayscale"}},
-      {"gaussFilter", {"ガウシアンフィルター", "Gauss Filter"}}, {"boxFilter", {"ボックスフィルター", "Box Filter"}},
-      {"chromaticAberration", {"色収差", "Chromatic Aberration"}}, {"vignette", {"ビネット", "Vignette"}},
-      {"shockWave", {"ショックウェーブ", "Shock Wave"}}, {"outline", {"アウトライン", "Outline"}},
-      {"pixelation", {"ピクセル化", "Pixelation"}}, {"speedLine", {"集中線", "Speed Line"}},
-      {"bloom", {"ブルーム", "Bloom"}}, {"whiteNoise", {"ホワイトノイズ", "White Noise"}},
-      {"dissolve", {"ディゾルブ", "Dissolve"}}, {"antiAliasing", {"アンチエイリアシング", "Anti Aliasing"}},
-      {"linearToSrgb", {"リニアからsRGB", "Linear to sRGB"}}};
-
-   const auto it = names.find(id);
-   return it != names.end() ? GameEngine::ImGuiHelper::Localize(it->second) : fallback.c_str();
-}
-
-std::string StableEditorLabel(const char* japanese, const char* english, const char* id) {
-   return std::string(LocalizeEditorText(japanese, english)) + "###" + id;
-}
-#endif
 }
 
 namespace GameEngine {
 
 void PostProcessManager::Initialize(
-   GraphicsDevice* device, OffscreenRenderTarget* renderTarget, const PipelineManager* pipelineManager) {
+   GraphicsDevice* device, OffscreenRenderTarget* renderTarget, const PipelineManager* pipelineManager,
+   TextureManager& textures) {
    device_ = device;
    renderTarget_ = renderTarget;
    pipelineManager_ = pipelineManager;
-   RegisterDefaultEffectFactories();
+   RegisterDefaultEffectFactories(textures);
 }
 
-void PostProcessManager::RegisterDefaultEffectFactories() {
+void PostProcessManager::RegisterDefaultEffectFactories(TextureManager& textures) {
    if (effectFactoriesRegistered_) return;
 
    // JSONはC++型を直接生成できないため、安定したclassNameから所有権付きインスタンスを作る
@@ -101,7 +73,7 @@ void PostProcessManager::RegisterDefaultEffectFactories() {
    effectFactoryRegistry_.RegisterFactory("LinearToSRGB", [] { return std::make_unique<LinearToSRGB>(); });
    effectFactoryRegistry_.RegisterFactory("Outline", [] { return std::make_unique<Outline>(); });
    effectFactoryRegistry_.RegisterFactory("AntiAliasing", [] { return std::make_unique<AntiAliasing>(); });
-   effectFactoryRegistry_.RegisterFactory("Dissolve", [] { return std::make_unique<Dissolve>(); });
+   effectFactoryRegistry_.RegisterFactory("Dissolve", [&textures] { return std::make_unique<Dissolve>(textures); });
    effectFactoryRegistry_.RegisterFactory("WhiteNoise", [] { return std::make_unique<WhiteNoise>(); });
 
    effectFactoriesRegistered_ = true;
@@ -504,80 +476,6 @@ void PostProcessManager::DisableAllEffects() {
    }
 }
 
-#ifdef USE_IMGUI
-bool PostProcessManager::ShowImGuiControls() {
-   bool visible =
-      EngineContext::GetEditorWindowVisibility("PostProcessManager", {"ポストプロセス", "Post Process Manager"}, false);
-
-   if (!visible) {
-      return false;
-   }
-
-   const nlohmann::json stateBeforeEditing = SerializeSceneState();
-   const std::string windowLabel = StableEditorLabel("ポストプロセス", "Post Process Manager", "PostProcessManager");
-   const bool drawContents = ImGui::Begin(windowLabel.c_str(), &visible);
-   EngineContext::SetEditorWindowVisibility("PostProcessManager", visible);
-
-   if (!drawContents) {
-      ImGui::End();
-      return false;
-   }
-
-   ImGui::Text("%s", LocalizeEditorText("ポストプロセス設定", "Post Process Control Panel"));
-   ImGui::Separator();
-
-   // 全体制御ボタン
-   if (ImGui::Button(LocalizeEditorText("すべて有効", "Enable All"))) {
-      EnableAllEffects();
-   }
-
-   ImGui::SameLine();
-
-   if (ImGui::Button(LocalizeEditorText("すべて無効", "Disable All"))) {
-      DisableAllEffects();
-   }
-
-   ImGui::Separator();
-
-   // 各エフェクトの制御
-   bool shouldSortEffects = false;
-
-   for (auto& effectInfo : effects_) {
-      ImGui::PushID(effectInfo.effect.get());
-
-      const std::string effectLabel = std::string(LocalizeEffectName(effectInfo.id, effectInfo.name)) + "###Effect";
-
-      if (ImGui::TreeNode(effectLabel.c_str())) {
-         // 有効/無効チェックボックス
-         ImGui::Checkbox(LocalizeEditorText("有効", "Enabled"), &effectInfo.enabled);
-
-         // 優先度設定
-         std::int32_t priority = effectInfo.priority;
-
-         if (ImGui::SliderInt(LocalizeEditorText("実行順", "Priority"), &priority, 0, 100)) {
-            effectInfo.priority = priority;
-            shouldSortEffects = true;
-         }
-
-         // エフェクト固有のパラメータ編集
-         if (effectInfo.effect) {
-            effectInfo.effect->ImGuiEdit();
-         }
-
-         ImGui::TreePop();
-      }
-
-      ImGui::PopID();
-   }
-
-   if (shouldSortEffects) {
-      SortEffectsByPriority();
-   }
-
-   ImGui::End();
-   return stateBeforeEditing != SerializeSceneState();
-}
-#endif
 
 auto PostProcessManager::FindEffect(const std::string& name) -> decltype(effects_.begin()) {
    return std::find_if(effects_.begin(), effects_.end(), [&name](const EffectInfo& info) { return info.name == name; });

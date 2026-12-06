@@ -2,9 +2,6 @@
 #include "GameEngine/Graphics/PostProcess/AntiAliasing.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#endif
 
 namespace GameEngine {
 
@@ -48,35 +45,6 @@ void AntiAliasing::UpdateConstantBuffer() {
    constantBufferData_->edgeSearchSteps = edgeSearchSteps_;
 }
 
-#ifdef USE_IMGUI
-
-/// @brief アンチエイリアシングの検出感度と平滑化量をエディターへ表示する。
-/// @details UI範囲はシェーダーで有効な正値・正規化値へ制限し、複数項目の変更後に定数を一度だけ転送する。
-void AntiAliasing::ImGuiEdit() {
-   ImGui::PushID(GetImGuiID());
-
-   if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_None, "%s",
-          LocalizeEditorText("アンチエイリアシングのパラメータ", "Anti Aliasing Parameters"))) {
-      bool changed = false;
-      changed |= ImGui::SliderFloat(
-         LocalizeEditorText("コントラストしきい値", "Contrast Threshold"), &contrastThreshold_, 0.001f, 0.2f, "%.4f");
-      changed |= ImGui::SliderFloat(
-         LocalizeEditorText("相対しきい値", "Relative Threshold"), &relativeThreshold_, 0.0312f, 0.333f, "%.4f");
-      changed |= ImGui::SliderFloat(
-         LocalizeEditorText("サブピクセルブレンド", "Subpixel Blending"), &subpixelBlending_, 0.0f, 1.0f);
-      changed |= ImGui::SliderFloat(
-         LocalizeEditorText("エッジ探索ステップ数", "Edge Search Steps"), &edgeSearchSteps_, 1.0f, 16.0f, "%.0f");
-
-      if (changed) {
-         UpdateConstantBuffer();
-      }
-
-      ImGui::TreePop();
-   }
-
-   ImGui::PopID();
-}
-#endif
 
 }
 

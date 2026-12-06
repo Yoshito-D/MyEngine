@@ -19,7 +19,8 @@ void ResourceHelper::CheckGraphicsResult(HRESULT result, const char* operation, 
    Logger::Fail(message);
 }
 
-Microsoft::WRL::ComPtr<ID3D12Resource> ResourceHelper::CreateBufferResource(ID3D12Device* device, size_t sizeInBytes) {
+Microsoft::WRL::ComPtr<ID3D12Resource> ResourceHelper::CreateBufferResource(
+   ID3D12Device* device, size_t sizeInBytes, const char* name) {
    // 頂点・定数・一時転送バッファをCPUから直接更新する共通経路。
    // UPLOADヒープは常にGENERIC_READで使い、明示的な状態遷移を不要にする。
    D3D12_HEAP_PROPERTIES uploadHeapProperties{};
@@ -46,10 +47,22 @@ Microsoft::WRL::ComPtr<ID3D12Resource> ResourceHelper::CreateBufferResource(ID3D
    HRESULT hr = device->CreateCommittedResource(&uploadHeapProperties, D3D12_HEAP_FLAG_NONE, &bufferResourceDesc,
       D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(bufferResource.GetAddressOf()));
    if (FAILED(hr)) {
-      CheckGraphicsResult(hr, std::format("Create upload buffer, {} bytes", sizeInBytes).c_str(), device);
+      CheckGraphicsResult(hr, std::format("Create {}, {} bytes", name, sizeInBytes).c_str(), device);
    }
 
    return bufferResource;
+}
+
+void* ResourceHelper::MapUploadBuffer(ID3D12Device* device, ID3D12Resource* resource, const char* name) {
+   const D3D12_RANGE noCpuReads{};
+   void* data = nullptr;
+   const HRESULT result = resource->Map(0, &noCpuReads, &data);
+
+   if (FAILED(result)) {
+      CheckGraphicsResult(result, std::format("Map {}, {} bytes", name, resource->GetDesc().Width).c_str(), device);
+   }
+
+   return data;
 }
 
 Microsoft::WRL::ComPtr<ID3D12Resource> ResourceHelper::CreateTextureResource(
@@ -122,8 +135,10 @@ Microsoft::WRL::ComPtr<ID3D12Resource> ResourceHelper::UploadTextureData(ID3D12R
       "DirectX::PrepareUpload", device);
    uint64_t intermediateSize = GetRequiredIntermediateSize(texture, 0, UINT(subresources.size()));
    Microsoft::WRL::ComPtr<ID3D12Resource> intermediateResource = CreateBufferResource(device, intermediateSize);
-   UpdateSubresources(commandList, texture, intermediateResource.Get(), 0, 0, static_cast<UINT>(subresources.size()),
-      subresources.data());
+   if (UpdateSubresources(commandList, texture, intermediateResource.Get(), 0, 0, static_cast<UINT>(subresources.size()),
+          subresources.data()) == 0) {
+      Logger::Fail(std::format("UpdateSubresources failed for texture upload, {} bytes", intermediateSize));
+   }
 
    // コピー完了後はSRVとして読める共通状態へ遷移する。返した中間リソースは、
    // 記録済みコピーがGPUで完了するまで呼び出し側が保持しなければならない。

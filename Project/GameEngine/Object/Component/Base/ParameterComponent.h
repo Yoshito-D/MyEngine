@@ -69,7 +69,7 @@ public:
    void SynchronizeParameters();
 
    /// @brief UI操作の前後差分だけを共有設定へ反映する。実行中の一時変更は取り込まない。
-   bool CommitParameterEdit(const nlohmann::json& before, bool editing);
+   bool ApplyParameterPreview(const nlohmann::json& before);
 
    /// @brief 接続中の設定アセットIDを返す。
    const std::string& GetParameterAssetId() const { return parameterAssetId_; }

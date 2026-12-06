@@ -5,10 +5,12 @@
 #include <wrl.h>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <unordered_map>
 
 namespace GameEngine {
 class GraphicsDevice;
+class SrvDescriptorAllocation;
 
 /// @brief msdf-atlas-genのJSONとPNGを描画用グリフへ変換するフォントアセット
 class MsdfFont final {
@@ -17,7 +19,7 @@ public:
    MsdfFont() = default;
 
    /// @brief GPUテクスチャとSRVを解放する
-   ~MsdfFont();
+   ~MsdfFont() = default;
 
    MsdfFont(const MsdfFont&) = delete;
    MsdfFont& operator=(const MsdfFont&) = delete;
@@ -46,9 +48,6 @@ public:
    /// @return ピクセル単位のカーニング量
    float GetKerning(uint32_t leftGlyph, uint32_t rightGlyph, uint32_t pixelSize) const;
 
-   /// @brief GPU転送完了後にアップロードバッファを解放する
-   void ReleaseIntermediateResources();
-
 private:
    struct SourceGlyph {
       uint32_t codePoint = 0;   ///< 文字を識別するUnicodeコードポイント。
@@ -64,15 +63,11 @@ private:
       bool hasImage = false;    ///< 描画可能なグリフ画像が存在するかどうか。
    };
 
-   void Clear();
    const SourceGlyph* FindSourceGlyph(char32_t codePoint) const;
 
-   GraphicsDevice* device_ = nullptr;                    ///< GPUリソースや描画コマンドの生成に使うデバイスへの参照。
    Microsoft::WRL::ComPtr<ID3D12Resource> atlasTexture_; ///< 文字画像を格納する所有GPUテクスチャ。
-   /// @brief GPUへのコピー完了まで保持するアップロード用リソース。
-   Microsoft::WRL::ComPtr<ID3D12Resource> intermediateResource_;
+   std::shared_ptr<SrvDescriptorAllocation> atlasDescriptor_; ///< アトラスと同じ寿命でSRVを保持する。
    D3D12_GPU_DESCRIPTOR_HANDLE atlasSrv_ = {};     ///< フォントアトラスをシェーダーから読むSRVのGPUハンドル。
-   UINT descriptorIndex_ = UINT_MAX;               ///< 共有ディスクリプタヒープから借りた番号。UINT_MAXは未割り当て。
    uint32_t atlasWidth_ = 0;                       ///< 文字画像アトラスの横幅（ピクセル）。
    uint32_t atlasHeight_ = 0;                      ///< 文字画像アトラスの高さ（ピクセル）。
    float distanceRange_ = 0.0f;                    ///< アトラスに符号化した符号付き距離の範囲。

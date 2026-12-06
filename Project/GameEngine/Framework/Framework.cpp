@@ -1,6 +1,7 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/UI/UISystem.h"
 #include "GameEngine/Scene/SceneManager.h"
+#include "GameEngine/Scene/SceneWorld.h"
 #include <chrono>
 #include <format>
 #include "GameEngine/Framework/Framework.h"
@@ -71,30 +72,7 @@ void Framework::InitializeEngine(const wchar_t* windowTitle, bool gameplayMouseI
    Logger::Debug("Renderer initialized");
 
 #ifdef USE_IMGUI
-   editorController_.Initialize(assetManager_.get());
-   renderer_->SetEditorFrameCallbacks({
-      .begin = [this] {
-         editorController_.SetSession(EngineContext::GetEditorSceneSession());
-         editorController_.BeginEditorFrame();
-      },
-      .menu = [this] { editorController_.ShowMainMenuItems(); },
-      .panels = [this] {
-         editorController_.ShowPlayModeToolbar();
-         editorController_.ShowAssetWindow();
-         editorController_.ShowSceneManagementWindow();
-         editorController_.ShowInspectorWindow();
-         editorController_.ShowHierarchyWindow();
-         editorController_.ShowSceneDialogs();
-      },
-      .sceneOverlay = [this](float x, float y, float width, float height) {
-         editorController_.ShowSceneOverlay(x, y, width, height);
-      },
-      .postProcess = [this] {
-         if (renderer_->GetPostProcessManager()->ShowImGuiControls()) {
-            editorController_.MarkActiveSceneDirty();
-         }
-      },
-   });
+   editorController_.Initialize(*assetManager_, *window_, *device_);
 #endif
 
    // cameraManagerとlightManagerの初期化
@@ -117,6 +95,9 @@ void Framework::InitializeEngine(const wchar_t* windowTitle, bool gameplayMouseI
    EngineContextInitializer initializer;
    initializer.Initialize(device_.get(), input_.get(), inputActionService_.get(), audio_.get(), renderer_.get(),
       assetManager_.get(), timeProfiler_.get(), cameraManager_.get(), lightManager_.get(), gameplayMouseInputEnabled);
+#ifdef USE_IMGUI
+   initializer.ConnectEditor(&editorController_);
+#endif
    Logger::Info("Engine initialization complete");
 }
 
@@ -142,6 +123,11 @@ void Framework::BeginFrame() {
    // レンダーターゲットサイズをデバイスに同期
    renderer_->SyncRenderTargetSizeToDevice();
 
+#ifdef USE_IMGUI
+   editorController_.SetSession(EngineContext::GetEditorSceneSession());
+   editorController_.BeginEditorFrame();
+#endif
+
    // フレーム開始処理
    renderer_->BeginFrame();
 }
@@ -151,24 +137,129 @@ void Framework::EndFrame() {
 }
 
 void Framework::RenderFrame(SceneWorld* world) {
-   // フレーム終了処理
 #ifdef USE_IMGUI
-   renderer_->EndFrame(world, EngineContext::IsPlayModeEdit(), EngineContext::IsPlaying());
+   const bool editing = EngineContext::IsPlayModeEdit();
+   const bool runtimeUpdate = EngineContext::ShouldRunRuntimeUpdate();
 #else
-   renderer_->EndFrame(world);
+   constexpr bool editing = false;
+   constexpr bool runtimeUpdate = true;
+#endif
+   renderer_->SetParticleSimulationEnabled(runtimeUpdate && EngineContext::GetDeltaTime() > 0.0f);
+
+   if (world) {
+      world->PrepareDraw({cameraManager_->GetActiveCamera(), editing, *renderer_});
+   }
+
+#ifdef USE_IMGUI
+   editorController_.ShowPanels(*lightManager_);
+#endif
+
+   if (world) {
+      world->SubmitDraw(*renderer_, editing);
+   }
+
+   renderer_->EndFrame();
+
+   // 中間面への描画完了後にバックバッファを開き、エディター表示か全画面表示を行う。
+   device_->PreDraw();
+
+#ifdef USE_IMGUI
+   if (!editorController_.DrawFrameOutput(
+          renderer_->GetFrameOutput(), *renderer_->GetPostProcessManager(), EngineContext::IsPlaying())) {
+      renderer_->BlitFrameOutput();
+   }
+   editorController_.EndEditorFrame(device_->GetCommandList());
+#else
+   renderer_->BlitFrameOutput();
+#endif
+
+   device_->PostDraw();
+#ifdef USE_IMGUI
+   editorController_.PresentPlatformWindows();
 #endif
 
    // 中間リソースの解放
    assetManager_->GetTextureManager()->ReleaseIntermediateResources();
-   assetManager_->GetFontManager()->ReleaseIntermediateResources();
 }
 
 std::unique_ptr<SceneManager> Framework::CreateSceneManager(SceneCatalog& catalog) {
    return std::make_unique<SceneManager>(catalog, *assetManager_, *audio_, *device_, *cameraManager_, *renderer_);
 }
 
+UIInputFrame Framework::ReadUIInput() {
+   UIInputFrame frame;
+   auto& input = *input_;
+   auto& actions = *inputActionService_;
+   const Vector2 uiViewportSize = renderer_->GetUIViewportSize();
+   frame.gamepadConnected = input.GetConnectedGamepadCount() != 0;
+   Vector2 origin{};
+   Vector2 size{};
+   bool focused = false;
+   bool clientCoordinates = false;
+
+#ifdef USE_IMGUI
+   if (editorController_.UsesDockedView()) {
+      const auto& view = editorController_.GetGameView();
+      origin = view.origin;
+      size = view.size;
+      focused = view.focused;
+      clientCoordinates = view.clientCoordinates;
+   } else
+#endif
+   {
+      const auto hwnd = window_->GetHwnd();
+      RECT rectangle{};
+      GetClientRect(hwnd, &rectangle);
+      POINT screenOrigin{};
+      ClientToScreen(hwnd, &screenOrigin);
+      origin = {static_cast<float>(screenOrigin.x), static_cast<float>(screenOrigin.y)};
+      size = {static_cast<float>(rectangle.right), static_cast<float>(rectangle.bottom)};
+      focused = hwnd && GetForegroundWindow() == hwnd;
+   }
+
+   DWORD foregroundProcess = 0;
+   GetWindowThreadProcessId(GetForegroundWindow(), &foregroundProcess);
+   frame.active =
+      foregroundProcess == GetCurrentProcessId() && focused && size.x > 0.0f && size.y > 0.0f;
+
+   // 無効時はポインターの全フィールドを空に保ち、ホバーによるフォーカス移動や方向入力の遮断も防ぐ。
+   if (gameplayMouseInputEnabled_) {
+      POINT pointer{};
+      GetCursorPos(&pointer);
+      // Viewports無効時のImGui座標はクライアント座標であり、デスクトップ座標を直接引かない。
+      if (clientCoordinates) {
+         const auto client = input.GetMouseScreenPosition();
+         pointer = {static_cast<LONG>(client.x), static_cast<LONG>(client.y)};
+      }
+      const Vector2 local{
+         static_cast<float>(pointer.x) - origin.x, static_cast<float>(pointer.y) - origin.y};
+      frame.pointerInside =
+         frame.active && local.x >= 0.0f && local.y >= 0.0f && local.x < size.x && local.y < size.y;
+
+      if (frame.active) {
+         frame.pointer = {local.x * uiViewportSize.x / size.x, local.y * uiViewportSize.y / size.y};
+      }
+
+      frame.pointerMoved = frame.pointer.x != previousUIPointer_.x || frame.pointer.y != previousUIPointer_.y;
+      previousUIPointer_ = frame.pointer;
+      frame.pointerDown = input.IsMousePressed(MouseButton::Left);
+      frame.pointerPressed = input.IsMouseTriggered(MouseButton::Left);
+      frame.pointerReleased = input.IsMouseReleased(MouseButton::Left);
+   }
+
+   frame.confirm = actions.GetActionState("UI", "UI.Confirm").triggered;
+   frame.cancel = actions.GetActionState("UI", "UI.Cancel").triggered;
+   frame.vertical = actions.GetActionState("UI", "UI.Navigate").value.x;
+   frame.horizontal = actions.GetActionState("UI", "UI.NavigateHorizontal").value.x;
+   const bool tab = input.IsKeyTriggered(KeyCode::Tab);
+   const bool shift = input.IsKeyPressed(KeyCode::LeftShift) || input.IsKeyPressed(KeyCode::RightShift);
+   frame.next = tab && !shift;
+   frame.previous = tab && shift;
+   return frame;
+}
+
 void Framework::UpdateUIFrame(UISystem& ui, bool runtimeUpdate, float uiDeltaTime) {
-   auto input = renderer_->ReadUIInput(*input_, *inputActionService_, gameplayMouseInputEnabled_);
+   auto input = ReadUIInput();
    input.active = input.active && runtimeUpdate;
    ui.BeginFrame(renderer_->GetUIViewportSize(), input, uiDeltaTime, runtimeUpdate);
    if (ui.BlocksGameplayInput()) {
@@ -198,6 +289,10 @@ void Framework::Draw() {
 }
 
 void Framework::Finalize() {
+#ifdef USE_IMGUI
+   editorController_.Finalize();
+#endif
+
    if (renderer_) {
       renderer_->Finalize();
    }
@@ -236,7 +331,21 @@ void Framework::Run() {
    try {
       Initialize();
 
-      while (!window_->ProcessMessage()) {
+      for (;;) {
+         const auto message = window_->ProcessMessage();
+
+         if (message == Window::MessageResult::Quit) {
+            break;
+         }
+
+         if (message == Window::MessageResult::CloseRequested) {
+#ifdef USE_IMGUI
+            editorController_.RequestApplicationClose();
+#else
+            break;
+#endif
+         }
+
          BeginFrame();
          Update();
          Draw();

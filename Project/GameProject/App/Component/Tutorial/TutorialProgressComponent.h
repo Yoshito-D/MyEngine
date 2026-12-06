@@ -11,11 +11,13 @@
 #include "GameEngine/Utility/StateMachine.h"
 #include "GameProject/App/Component/Vehicle/VehicleEvents.h"
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace GameEngine {
 class Object;
 class SceneWorld;
+struct SceneLoadResult;
 class UITextComponent;
 }
 
@@ -27,7 +29,7 @@ class GravityBody;
 class PlanetSwitcher;
 class RaceGoalDirectionWorldComponent;
 class RaceMinimapHUDComponent;
-class VehicleController;
+class MotionStop;
 class VehicleDrift;
 class VehicleInputComponent;
 class VehicleLandingBoost;
@@ -39,7 +41,7 @@ class TutorialProgressComponent final : public GameEngine::IObjectComponent
 #endif
 {
 public:
-   /// @brief 課題ごとの開始処理・達成判定・遷移規則を登録する。実行は最初のUpdateで開始する。
+   /// @brief 課題ごとの開始処理・達成判定・遷移規則を登録する。
    TutorialProgressComponent();
 
    static constexpr const char* kTypeName = "TutorialProgressComponent"; ///< コンポーネント型名。
@@ -49,7 +51,7 @@ public:
    /// @brief シーン保存とコンポーネント検索に使う型名を返す。
    const char* GetTypeName() const override { return kTypeName; }
 
-   /// @brief 対象プレイヤー・惑星・ゴール・UIを解決し、最初の説明から開始する。
+   /// @brief 新しいシーンのプレイヤー・惑星・ゴール・UIへの参照を解決する。
    void OnSceneLoaded(GameEngine::SceneWorld& sceneWorld) override;
 
    /// @brief 参照設定の変更後に、指定ワールドから依存先を解決し直す。
@@ -63,7 +65,7 @@ public:
    /// @brief シーン全体の更新フェーズを返す。
    GameEngine::ObjectUpdatePhase GetUpdatePhase() const override { return GameEngine::ObjectUpdatePhase::Progress; }
 
-   /// @brief 入力取得前にチュートリアルの初期状態を適用する。
+   /// @brief 最初のプレイフレームで入力取得前に惑星・ゴール・案内を初期化し、最初の課題を開始する。
    void PrepareGameplayFrame() override;
 
    /// @brief このチュートリアル自身の走行停止とジャンプ制限を解除する。
@@ -156,7 +158,7 @@ private:
    CharacterLanding* characterLanding_ = nullptr;           ///< 接地の状態。
    GravityBody* gravityBody_ = nullptr;                     ///< クリア時の物理停止と地表法線の参照。
    PlanetSwitcher* planetSwitcher_ = nullptr;               ///< 着地先の参照。
-   VehicleController* vehicleController_ = nullptr;         ///< クリア時に停止する走行制御。
+   MotionStop* motionStop_ = nullptr;         ///< クリア時に停止を要求する移動状態。
    VehicleInputComponent* vehicleInput_ = nullptr;          ///< 対象プレイヤーの入力。
    VehicleDrift* vehicleDrift_ = nullptr;                   ///< ミニターボ発動の実績。
    VehicleEvents* vehicleEvents_ = nullptr;                 ///< 車両単位で確定した通知と走行状態。
@@ -180,7 +182,7 @@ private:
    bool airControlInputReceived_ = false;     ///< 今回のジャンプ中に姿勢操作を入力したか。
    bool airRotationPerformed_ = false;        ///< 今回のジャンプ中に機体を十分に傾けたか。
    std::string boundPlayerId_; ///< 走行・ジャンプ制限を解除する対象の安定ID。
-   bool completionTransitionRequested_ = false; ///< 遷移要求が受理されたか。
+   std::shared_ptr<const GameEngine::SceneLoadResult> completionTransition_; ///< この課題が要求したシーン切替の結果。
 };
 
 } // namespace App

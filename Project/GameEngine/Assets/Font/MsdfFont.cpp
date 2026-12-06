@@ -4,6 +4,7 @@
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 #include <nlohmann/json.hpp>
 #include <fstream>
+#include <cmath>
 
 namespace GameEngine {
 namespace {
@@ -32,33 +33,21 @@ bool ReadBounds(const nlohmann::json& value, float& left, float& bottom, float& 
 }
 }
 
-MsdfFont::~MsdfFont() {
-   Clear();
-}
-
-bool MsdfFont::Load(GraphicsDevice* device, const std::filesystem::path& jsonPath) {
-   // 再読込時に旧SRVとキャッシュを先に返し、同じインスタンスへ新アトラスを構築する。
-   Clear();
-
-   if (!device || !device->GetDevice() || !std::filesystem::is_regular_file(jsonPath)) {
+bool MsdfFont::Load(GraphicsDevice* device, const std::filesystem::path& jsonPath) try {
+   if (!device || !device->GetDevice() || !device->GetCommandList() || !std::filesystem::is_regular_file(jsonPath)) {
       Logger::Error("[MsdfFont] Invalid load request: " + jsonPath.generic_string());
       return false;
    }
 
-   nlohmann::json root;
-   try {
-      std::ifstream stream(jsonPath);
+   std::ifstream stream(jsonPath);
 
-      if (!stream) {
-         Logger::Error("[MsdfFont] Failed to open JSON: " + jsonPath.generic_string());
-         return false;
-      }
-
-      stream >> root;
-   } catch (const std::exception& exception) {
-      Logger::Error("[MsdfFont] Failed to parse JSON: " + std::string(exception.what()));
+   if (!stream) {
+      Logger::Error("[MsdfFont] Failed to open JSON: " + jsonPath.generic_string());
       return false;
    }
+
+   nlohmann::json root;
+   stream >> root;
 
    if (!root.contains("atlas") || !root.at("atlas").is_object() || !root.contains("metrics") ||
        !root.at("metrics").is_object() || !root.contains("glyphs") || !root.at("glyphs").is_array()) {
@@ -74,12 +63,34 @@ bool MsdfFont::Load(GraphicsDevice* device, const std::filesystem::path& jsonPat
       return false;
    }
 
-   const uint32_t atlasWidth = atlas.value("width", 0u);
-   const uint32_t atlasHeight = atlas.value("height", 0u);
-   const float distanceRange = atlas.value("distanceRange", 0.0f);
+   const auto& width = atlas.at("width");
+   const auto& height = atlas.at("height");
 
-   if (atlasWidth == 0 || atlasHeight == 0 || distanceRange <= 0.0f) {
-      Logger::Error("[MsdfFont] Invalid atlas dimensions or distance range.");
+   if (!width.is_number_unsigned() || !height.is_number_unsigned() || width.get<uint64_t>() == 0 ||
+       height.get<uint64_t>() == 0 || width.get<uint64_t>() > D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION ||
+       height.get<uint64_t>() > D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION) {
+      Logger::Error("[MsdfFont] Invalid atlas dimensions: " + jsonPath.generic_string());
+      return false;
+   }
+
+   const auto atlasWidth = width.get<uint32_t>();
+   const auto atlasHeight = height.get<uint32_t>();
+   // JSON本来の数値型で読み取り、真偽値が0または1へ暗黙に変換されることを防ぐ。
+   const auto distanceRange = static_cast<float>(atlas.at("distanceRange").get<double>());
+   const auto& metrics = root.at("metrics");
+   const auto lineHeight = static_cast<float>(metrics.at("lineHeight").get<double>());
+   const auto ascender = static_cast<float>(metrics.at("ascender").get<double>());
+   const auto descender = static_cast<float>(metrics.at("descender").get<double>());
+   const auto yOrigin = atlas.value("yOrigin", "bottom");
+
+   if (!std::isfinite(lineHeight) || lineHeight <= 0.0f || !std::isfinite(ascender) || !std::isfinite(descender) ||
+       ascender < descender || (yOrigin != "bottom" && yOrigin != "top")) {
+      Logger::Error("[MsdfFont] Invalid line metrics or yOrigin: " + jsonPath.generic_string());
+      return false;
+   }
+
+   if (!std::isfinite(distanceRange) || distanceRange <= 0.0f) {
+      Logger::Error("[MsdfFont] Invalid distanceRange: " + jsonPath.generic_string());
       return false;
    }
 
@@ -165,23 +176,10 @@ bool MsdfFont::Load(GraphicsDevice* device, const std::filesystem::path& jsonPat
       return false;
    }
 
+   // 空き不足やアップロード準備の失敗ではコマンドを残さず、予約したSRVも自動で返却する。
+   auto descriptor = device->AllocateSrvDescriptor();
    auto atlasTexture = ResourceHelper::CreateTextureResource(device->GetDevice(), metadata);
-
-   if (!atlasTexture) {
-      Logger::Error("[MsdfFont] Failed to create the atlas texture.");
-      return false;
-   }
-
-   auto intermediateResource =
-      ResourceHelper::UploadTextureData(atlasTexture.Get(), image, device->GetDevice(), device->GetCommandList());
-
-   if (!intermediateResource) {
-      Logger::Error("[MsdfFont] Failed to upload the atlas texture.");
-      return false;
-   }
-
-   // SRV番号は全検証とアップロード準備後に確保し、失敗経路でヒープ枠を消費しない。
-   const UINT descriptorIndex = device->GetNextSrvIndex();
+   const UINT descriptorIndex = descriptor->GetIndex();
    const CD3DX12_CPU_DESCRIPTOR_HANDLE srvCpu(device->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart(),
       descriptorIndex, device->GetCbvSrvUavDescriptorSize());
    const CD3DX12_GPU_DESCRIPTOR_HANDLE srvGpu(device->GetSrvHeap()->GetGPUDescriptorHandleForHeapStart(),
@@ -192,27 +190,31 @@ bool MsdfFont::Load(GraphicsDevice* device, const std::filesystem::path& jsonPat
    srvDescription.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
    srvDescription.Texture2D.MipLevels = 1;
    device->GetDevice()->CreateShaderResourceView(atlasTexture.Get(), &srvDescription, srvCpu);
-   device->IncrementSrvIndex();
+   device->RecordTextureUpload(atlasTexture.Get(), image);
 
    // ここまで成功してからメンバーへ一括反映し、利用側には完全なフォントだけを見せる。
-   const auto& metrics = root.at("metrics");
-   device_ = device;
+   scaledGlyphs_.clear();
    atlasTexture_ = std::move(atlasTexture);
-   intermediateResource_ = std::move(intermediateResource);
+   atlasDescriptor_ = std::move(descriptor);
    atlasSrv_ = srvGpu;
-   descriptorIndex_ = descriptorIndex;
    atlasWidth_ = atlasWidth;
    atlasHeight_ = atlasHeight;
    distanceRange_ = distanceRange;
-   lineHeight_ = metrics.value("lineHeight", 0.0f);
-   ascender_ = metrics.value("ascender", 0.0f);
-   descender_ = metrics.value("descender", 0.0f);
-   bottomOrigin_ = atlas.value("yOrigin", "bottom") != "top";
+   lineHeight_ = lineHeight;
+   ascender_ = ascender;
+   descender_ = descender;
+   bottomOrigin_ = yOrigin == "bottom";
    atlasType_ = atlasTypeName == "mtsdf" ? TextAtlasType::Mtsdf : TextAtlasType::Msdf;
    sourceGlyphs_ = std::move(sourceGlyphs);
    kerningPairs_ = std::move(kerningPairs);
    Logger::Info("[MsdfFont] Loaded atlas: " + jsonPath.generic_string());
    return true;
+} catch (const nlohmann::json::exception& error) {
+   Logger::Error("[MsdfFont] Invalid font JSON " + jsonPath.generic_string() + ": " + error.what());
+   return false;
+} catch (const std::overflow_error& error) {
+   Logger::Error("[MsdfFont] Could not allocate atlas SRV for " + jsonPath.generic_string() + ": " + error.what());
+   return false;
 }
 
 const GlyphInfo* MsdfFont::GetGlyph(uint32_t pixelSize, char32_t codePoint) {
@@ -287,30 +289,6 @@ float MsdfFont::GetKerning(uint32_t leftGlyph, uint32_t rightGlyph, uint32_t pix
 
    const auto iterator = kerningPairs_.find(BuildKerningKey(leftGlyph, rightGlyph));
    return iterator != kerningPairs_.end() ? iterator->second * static_cast<float>(pixelSize) : 0.0f;
-}
-
-void MsdfFont::ReleaseIntermediateResources() {
-   // コマンド実行完了後は本体テクスチャだけで描画できるため、アップロードバッファを手放す。
-   intermediateResource_.Reset();
-}
-
-void MsdfFont::Clear() {
-   scaledGlyphs_.clear();
-   sourceGlyphs_.clear();
-   kerningPairs_.clear();
-   intermediateResource_.Reset();
-   atlasTexture_.Reset();
-
-   if (device_ && descriptorIndex_ != UINT_MAX) {
-      // GraphicsDeviceの再利用可能SRV番号へ返し、フォントの再読込でヒープを消費し続けないようにする。
-      device_->ReleaseSrvIndex(descriptorIndex_);
-   }
-
-   device_ = nullptr;
-   descriptorIndex_ = UINT_MAX;
-   atlasSrv_ = {};
-   atlasWidth_ = 0;
-   atlasHeight_ = 0;
 }
 
 const MsdfFont::SourceGlyph* MsdfFont::FindSourceGlyph(char32_t codePoint) const {

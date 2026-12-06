@@ -35,12 +35,6 @@ public:
    /// @param inputSrv 入力SRV
    virtual void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) = 0;
 
-#ifdef USE_IMGUI
-
-   /// @brief エフェクト固有のImGui編集項目を描画する
-   virtual void ImGuiEdit() {}
-#endif
-
    /// @brief エディター表示と保存識別に使用するエフェクト名を取得する
    virtual const char* GetEffectName() const { return "Unknown"; }
 
@@ -112,15 +106,5 @@ protected:
    UINT GetAuxiliaryTextureRootSlot() const { return auxiliaryTextureRootSlot_; }
 
    // ImGuiの固有ID管理
-#ifdef USE_IMGUI
-   // 各エフェクトインスタンス用の固有IDを生成
-   const void* GetImGuiID() const { return static_cast<const void*>(this); }
-
-   /// @brief エディタの現在言語に対応する表示文字列を取得する
-   /// @param japanese 日本語表示
-   /// @param english 英語表示
-   /// @return 現在のエディタ言語に対応する文字列
-   static const char* LocalizeEditorText(const char* japanese, const char* english);
-#endif
 };
 }

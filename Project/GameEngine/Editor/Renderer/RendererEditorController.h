@@ -4,6 +4,7 @@
 #ifdef USE_IMGUI
 
 #include "GameEngine/Editor/EditorAssetCommand.h"
+#include "GameEngine/Editor/ImGui/ImGuiManager.h"
 #include <array>
 #include <cstddef>
 #include <filesystem>
@@ -13,6 +14,10 @@
 
 namespace GameEngine {
 class AssetManager;
+class Window;
+class GraphicsDevice;
+class PostProcessManager;
+class LightManager;
 class EditorSceneContext;
 class EditorSceneSession;
 class Object;
@@ -23,13 +28,51 @@ struct EditorAssetEntry;
 class RendererEditorController {
 public:
    /// @brief アセット操作に使用するマネージャーを接続する
-   void Initialize(AssetManager* assetManager);
+   void Initialize(AssetManager& assetManager, Window& window, GraphicsDevice& device);
+
+   /// @brief ドッキング表示中のGame画像の入力座標とフォーカスを保持する。
+   struct GameView {
+      Vector2 origin; ///< Game画像の左上（ピクセル）。
+      Vector2 size; ///< Game画像の幅・高さ（ピクセル）。
+      bool focused = false; ///< Gameパネルがフォーカスを保持する場合はtrue。
+      bool clientCoordinates = false; ///< 入力と画像位置をクライアント座標で比較する場合はtrue。
+   };
+
+   /// @brief エディターのメニューと各編集パネルを描画する。
+   void ShowPanels(LightManager& lights);
+
+   /// @brief ドッキング中のScene/Gameビューに描画済み画像を渡す。表示した場合はtrue。
+   bool DrawFrameOutput(OffscreenRenderTarget& output, PostProcessManager& postProcess, bool playing);
+
+   /// @brief 現在のバックバッファにエディターのUIを描画する。
+   void EndEditorFrame(ID3D12GraphicsCommandList* commandList);
+
+   /// @brief メインウィンドウの提示後、独立したエディターウィンドウを提示する。
+   void PresentPlatformWindows();
+
+   /// @brief デバイスを解放する前にエディターの描画バックエンドを解放する。
+   void Finalize();
+
+   /// @brief Scene/Gameビューをドッキングウィンドウに表示する場合はtrue。
+   bool UsesDockedView() const { return imGui_.IsDockSpaceVisible(); }
+
+   /// @brief Gameビューの直近の表示領域を取得する。
+   const GameView& GetGameView() const { return gameView_; }
+
+   /// @brief Sceneビューがマウス入力の対象かを返す。
+   bool IsSceneHovered() const { return sceneHovered_; }
+
+   /// @brief ウィンドウ表示の登録と取得を行うエディターUIを返す。
+   ImGuiManager& GetWindowManager() { return imGui_; }
 
    /// @brief アプリケーションが所有するエディタ資源を関連付ける。
    void SetSession(EditorSceneSession* session);
 
    /// @brief フレーム開始時に遅延操作と選択状態を同期する
    void BeginEditorFrame();
+
+   /// @brief ウィンドウ終了を予約し、編集内容の保存・破棄・キャンセルを選択できるようにする。
+   void RequestApplicationClose();
 
    /// @brief 上部メニューバー内のファイル・設定メニューを描画する。
    void ShowMainMenuItems();
@@ -59,6 +102,9 @@ public:
    void MarkActiveSceneDirty();
 
 private:
+   void UpdateEditorState();
+   bool DrawPostProcessInspector(PostProcessManager& postProcess);
+   bool DrawLightInspector(LightManager& lights);
    EditorSceneContext* GetActiveEditorContext() const;
    void DrawAssetEntry(EditorSceneContext& editorContext, const EditorAssetEntry& entry);
    void DrawAssetTree(EditorSceneContext& editorContext);
@@ -71,6 +117,8 @@ private:
    EditorAssetCommandContext MakeAssetCommandContext(EditorSceneContext& context) const;
    const std::string& GetAssetOperationRestriction(EditorAssetOperation operation) const;
    void RequestSceneOpen(const std::string& sceneName, bool reload = false);
+   void ApplyPendingAction(EditorSceneContext& context);
+   bool SavePendingChanges(EditorSceneContext& context);
    void DrawUnsavedSceneDialog(EditorSceneContext& context);
    void HandlePanelShortcuts(EditorSceneContext& context, bool projectPanel);
    void FinishInspectorEdit(EditorSceneContext& context);
@@ -81,8 +129,18 @@ private:
 
 private:
    static constexpr size_t kSceneNameBufferSize = 128; ///< シーン名入力バッファの容量（終端文字を含む）。
+   enum class PendingAction {
+      OpenScene,
+      ReloadScene,
+      CloseApplication,
+      SaveAfterPlayStop
+   };
 
    EditorSceneSession* session_ = nullptr; ///< 表示中シーンの編集セッションへの非所有参照。
+   ImGuiManager imGui_; ///< ImGuiのフレームとプラットフォームウィンドウの所有者。
+   GameView gameView_{}; ///< 直近に描画したGameビューの入力領域。
+   bool sceneHovered_ = false; ///< Sceneビューにマウスがあるか。
+   bool wasPlaying_ = false; ///< 再生開始時にGameビューへフォーカスを移すための前状態。
    AssetManager* assetManager_ = nullptr;  ///< アセットの読み込みと共有を委譲する管理オブジェクトへの参照。
 
    bool editorAssetIconView_ = false;             ///< アセットをアイコン一覧で表示するかどうか。
@@ -117,7 +175,8 @@ private:
    bool editorSceneReloadRequested_ = false;                    ///< シーンファイルの再読み込みを要求しているかどうか。
    std::filesystem::path editorSceneReloadFilePath_;            ///< 再読み込み要求の対象シーンファイル。
    std::string editorPendingSceneName_;                         ///< 未保存確認後に読み込む予定のシーン名。
-   bool editorPendingSceneReload_ = false;                      ///< 保留中の遷移が現在シーンの再読み込みかどうか。
+   PendingAction editorPendingAction_ = PendingAction::OpenScene; ///< 保存確認後に実行する操作。
+   std::string editorSaveError_;                                  ///< 保存または編集シーンの復元に失敗した理由。
    bool editorUnsavedDialogRequested_ = false;                  ///< 未保存の変更を扱う確認ダイアログの表示要求。
    std::filesystem::path editorActiveScenePath_;                ///< 現在編集中のシーンの保存先。
    std::string editorInspectorEntityId_;                        ///< インスペクターの変更履歴を記録する対象Entity ID。

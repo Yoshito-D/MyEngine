@@ -7,10 +7,6 @@
 #include <d3d12.h>
 #include <algorithm>
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#endif
-
 namespace GameEngine {
 
 /// @brief 集中線シェーダーへ渡す調整パラメーター
@@ -57,12 +53,6 @@ public:
    /// @param inputSrv 入力SRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-
-   /// @brief 集中線の密度・範囲・太さ・強度・流速などをエディターで編集する。
-   void ImGuiEdit() override;
-#endif
-
    /// @brief エディター表示と保存識別に使うエフェクト名を返す。
    /// @return 「Speed Line」を表す固定文字列。
    const char* GetEffectName() const override { return "Speed Line"; }
@@ -92,6 +82,7 @@ public:
    void SetLineDensity(float value);
 
 private:
+   friend class PostProcessInspector;
    SpeedLineParams params_; ///< 現在の集中線パラメーター。
 
    Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_; ///< この処理の設定をGPUへ渡す所有定数バッファ。

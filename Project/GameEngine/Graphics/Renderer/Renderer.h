@@ -37,28 +37,14 @@
 #include <functional>
 #include <cstdint>
 
-#ifdef USE_IMGUI
-#include "GameEngine/Editor/ImGui/ImGuiManager.h"
-#endif
-
 namespace GameEngine {
 
-class SceneWorld;
+class UIModelComponent;
+class UITextComponent;
+class TrailComponent;
+class FontManager;
+struct UIElementLayout;
 
-#ifdef USE_IMGUI
-/// @brief エディターが描画フレームの所定の位置で表示する処理。
-struct EditorFrameCallbacks {
-   std::function<void()> begin; ///< ImGuiフレーム開始直後の操作。
-   std::function<void()> menu; ///< DockSpace確保前に配置するメニュー項目。
-   std::function<void()> panels; ///< シーン描画の準備後に表示する編集パネル。
-   std::function<void(float, float, float, float)> sceneOverlay; ///< ビューポートに重ねる編集表示。
-   std::function<void()> postProcess; ///< DockSpace上で表示する描画設定パネル。
-};
-#endif
-class UISystem;
-class Input;
-class InputActionService;
-struct UIInputFrame;
 struct DrawSubmissionContext;
 class GraphicsDevice;
 class Model;
@@ -70,10 +56,8 @@ class ParticleSystem;
 class Mesh;
 class AssetManager;
 class Skybox;
-class SphereMapRenderer;
-struct SphereMapFrame;
 
-/// @brief 描画コマンドの収集・レンダーパス実行・エディター描画を統括する
+/// @brief 描画コマンドの収集とレンダーパスの実行を統括する
 class Renderer {
 public:
    /// @brief サブレンダラーを未接続の状態で構築する。
@@ -93,23 +77,35 @@ public:
    /// @brief 描画先と共通UIの論理ビューポート寸法を返す。
    Vector2 GetUIViewportSize() const { return uiViewportSize_; }
 
-   /// @brief ゲーム内のマウス設定を適用してUI入力を作る。モーダル画面によるゲーム入力の遮断は迂回する。
-   /// @param mouseEnabled ゲーム内でUIのポインター操作を受け付けるかどうか。
-   UIInputFrame ReadUIInput(Input& input, InputActionService& actions, bool mouseEnabled);
-
    /// @brief フレームの開始時の処理
    void BeginFrame();
+
+   /// @brief フレーム中の粒子描画がGPUシミュレーションを進められるかを指定する。
+   void SetParticleSimulationEnabled(bool enabled) { simulateParticles_ = enabled; }
 
    /// @brief 描画先を現在のバックバッファサイズへ同期
    void SyncRenderTargetSizeToDevice();
 
-   /// @brief フレームの終了時の処理
-   /// @param world 描画する現在のWorld。シーンがない場合はnullptr。
-   void EndFrame(SceneWorld* world, bool editing = false, bool playing = false);
+   /// @brief 登録済みの描画要求を実行し、提示に使う最終画像を確定する。
+   void EndFrame();
 
-   /// @brief 今フレームの球体マップをUI合成用に提出する。
-   /// @param frame 位置と表示設定が確定済みのマップ。内容を値で保持する。
-   void SubmitSphereMap(const SphereMapFrame& frame);
+   /// @brief UI用のカメラでレイアウト済みの3Dモデルを描く。
+   void DrawUIModel(Model& model, Texture& texture, UIModelComponent& layout, bool applyPostProcess);
+
+   /// @brief 現在のカメラから見た軌跡を透明パスへ提出する。
+   void DrawTrail(TrailComponent& trail);
+
+   /// @brief シーン上のテキストを指定の姿勢で描画する。
+   void DrawSceneText(UITextComponent& text, const Transform& pose, FontManager& fonts);
+
+   /// @brief シーンが解決した一つのUI要素をレイアウトに沿って描画する。
+   void DrawManagedUI(Object& object, const UIElementLayout& item, bool editing);
+
+   /// @brief 描画済みの最終画像を返す。次のフレームまでは提示処理から参照できる。
+   OffscreenRenderTarget& GetFrameOutput() { return *offscreenRenderTarget_; }
+
+   /// @brief 既にバインド済みのバックバッファに最終画像を描く。
+   void BlitFrameOutput();
 
    /// @brief モデルを描画する
    /// @param model 描画するモデル
@@ -179,27 +175,6 @@ public:
    /// @brief オーバーレイより前の描画結果へ適用するぼかし強度を設定する。
    /// @param strength 0で無効、1で最大のぼかし。非有限値は0として扱う。
    void SetOverlayBackgroundBlur(float strength);
-
-#ifdef USE_IMGUI
-
-   /// @brief フレームの各位置で実行するエディター側の表示処理を接続する。
-   void SetEditorFrameCallbacks(EditorFrameCallbacks callbacks);
-
-   bool GetIsSceneHovered() const { return isSceneHovered_; }
-
-   /// @brief エディタの共通メニューと閉じるボタンで共有する表示状態を取得する。
-   /// @param stableId ウィンドウの固定ID。
-   /// @param label メニューの日本語・英語ラベル（文字列リテラル）。
-   /// @param defaultVisible 初回登録時の表示状態。
-   /// @return 現在の表示状態。マネージャーがない場合はfalse。
-   bool GetEditorWindowVisibility(const char* stableId, ImGuiHelper::LocalizedText label, bool defaultVisible = true);
-
-   /// @brief 登録済みエディターウィンドウの表示状態を設定する。
-   /// @param stableId 登録済みウィンドウの固定ID。
-   /// @param visible 表示する場合はtrue。
-   /// @return マネージャーがない、またはIDが未登録の場合はfalse。
-   bool SetEditorWindowVisibility(const char* stableId, bool visible);
-#endif
 
    /// @brief 線を描画する（LineRendererに委任）
    /// @param start 開始点
@@ -317,6 +292,11 @@ public:
    /// @return PipelineManagerのポインタ
    const PipelineManager* GetPipelineManager() const { return pipelineManager_.get(); }
 
+   /// @brief 現在の描画先の形式で追加のパイプライン定義を読み込む。
+   /// @param directory ルートシグネチャとPSOの定義ディレクトリ。
+   /// @return 必要なすべての定義を登録できた場合はtrue。
+   bool LoadPipelineDefinitions(const std::filesystem::path& directory);
+
    const CameraManager* GetCameraManager() const { return cameraManager_; }
 
    /// @brief 編集・更新操作に使用するサービスへのアクセス。
@@ -347,7 +327,7 @@ public:
    /// @note GPUが既存パスの資源を使い終えたフレーム境界で呼ぶ。
    void ClearPasses();
 
-   /// @brief デフォルトのパス構成（Opaque→PlayerShadow→Transparent→PostEffect）を再構築する
+   /// @brief 共通の描画パス（不透明・半透明・ポストエフェクト）を構築する。
    /// @note GPU完了後に呼ぶ。影用資源の初期化に失敗した場合は影パスだけを省く。
    void BuildDefaultPasses();
 
@@ -389,19 +369,12 @@ private:
    std::unique_ptr<Camera> uiCamera_ = std::make_unique<Camera>(); ///< UI描画の基準とする平行投影カメラ。
    /// @brief 奥行きを持つUIモデルを描く透視投影カメラ。
    std::unique_ptr<Camera> perspectiveUiCamera_ = std::make_unique<Camera>();
-   /// @brief UIのレイアウト基準となるビューポート寸法。
-   Vector2 gameUIOrigin_{}; ///< 入力と同じ座標系でのGame画像左上。
-   Vector2 gameUISize_{};   ///< Game画像の表示寸法（物理ピクセル）。
-   Vector2 previousUIPointer_{};
-   bool gameUIActive_ = false;
-   bool gameUIWasPlaying_ = false; ///< Play開始時にGameタブへフォーカスを移すための前状態。
-   void DrawManagedUI(SceneWorld& world, bool editing);
    void DrawCameraLetterbox();
-   void QueueSphereMap();
    Vector2 uiViewportSize_ = {
       static_cast<float>(Window::kUiReferenceWidth), static_cast<float>(Window::kUiReferenceHeight)};
 
    // 描画コマンドリスト（レンダーパス別）
+   bool simulateParticles_ = false; ///< フレーム中に粒子のシミュレーションを進めるか。
    RenderQueue renderQueue_; ///< フレーム内コマンドを描画段階ごとに所有するキュー。
 
    BlendMode currentBlendMode_ = BlendMode::kBlendModeNormal; ///< 現在のブレンドモード。
@@ -458,25 +431,12 @@ private:
    // パス種別順で実行し、同じ種別の中では登録順を保つ。
    std::vector<std::unique_ptr<IRenderPass>> renderPasses_; ///< 実行順に並べて所有する描画パス。
 
-   std::unique_ptr<SphereMapRenderer> sphereMapRenderer_;
 
    // 毎フレーム構築するフレームコンテキスト
    FrameContext frameCtx_; ///< 各描画パスへ渡す現在フレームの共有コンテキスト。
 
-#ifdef USE_IMGUI
-   /// @brief ImGuiのフレームとエディターウィンドウを管理する所有オブジェクト。
-   std::unique_ptr<ImGuiManager> imGuiManager_ = std::make_unique<ImGuiManager>();
-   /// @brief 描画設定やシーン編集UIを制御する所有オブジェクト。
-   EditorFrameCallbacks editorCallbacks_;
-   bool isSceneHovered_ = false; ///< シーンビューポート上にカーソルがあるかどうか。
-#endif
 
 private:
-   void SubmitSceneObjects(std::span<Object* const> objects, const UISystem& ui);
-   void SubmitSceneModels(std::span<Object* const> objects);
-   void SubmitSceneSprites(std::span<Object* const> objects, const UISystem& ui);
-   void DrawSceneTrails(SceneWorld& world);
-   void SubmitSceneTexts(std::span<Object* const> objects, const UISystem& ui);
 
    /// @brief 指定カメラでモデル描画コマンドを登録する
    void DrawModelWithCamera(

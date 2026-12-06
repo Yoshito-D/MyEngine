@@ -25,9 +25,6 @@ public:
    /// @param inputSrv 入力SRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-   void ImGuiEdit() override;
-#endif
    const char* GetEffectName() const override { return "BoxFilter"; }
 
    /// @brief ボックスフィルターのカーネル半径をシーン保存用JSONへ変換する。
@@ -43,6 +40,7 @@ public:
    void SetKernelRadius(std::int32_t radius);
 
 private:
+   friend class PostProcessInspector;
    int32_t kernelRadius_ = 1; // デフォルト3x3
 
    Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_; ///< この処理の設定をGPUへ渡す所有定数バッファ。

@@ -1,9 +1,9 @@
 #include "GameProject/App/Component/Camera/RearFollow/RearCameraPositionSolver.h"
 #include <cstdint>
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 
 namespace App {
-using namespace RearCameraMath;
+using namespace CameraMath;
 
 /// @brief eye 位置を計算する（後退距離に加速ブーストを加味）
 /// @details カメラは pivot の後方（currentBackward 方向）に distance 離れた場所に置く。

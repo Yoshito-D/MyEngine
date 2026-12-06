@@ -13,21 +13,22 @@ void LightDataBuffer::Create(
    maxAreaLights_ = maxAreaLights;
 
    // 型ごとにStructureByteStrideが異なるため別SRVへ分け、シェーダー側のStructuredBuffer型と一致させる。
-   CreateStructuredBuffer(
-      directionalLightBuffer_, directionalLightSrvHandle_, sizeof(DirectionalLightData), maxDirectionalLights_);
-   CreateStructuredBuffer(pointLightBuffer_, pointLightSrvHandle_, sizeof(PointLightData), maxPointLights_);
-   CreateStructuredBuffer(spotLightBuffer_, spotLightSrvHandle_, sizeof(SpotLightData), maxSpotLights_);
-   CreateStructuredBuffer(areaLightBuffer_, areaLightSrvHandle_, sizeof(AreaLightData), maxAreaLights_);
+   // UPLOADバッファを永続Mapし、フレームごとのライト変更をコピーコマンドなしで反映する。
+   const auto createLightBuffer = [&](auto& buffer, auto*& data, auto& srv, uint32_t count, const char* name) {
+      // D3D12では幅0のバッファを作れないため実体は最低1要素確保し、SRVには論理上限を指定する。
+      const size_t sizeInBytes = sizeof(*data) * std::max(count, 1u);
+      buffer = ResourceHelper::CreateMappedBufferResource(device.GetDevice(), sizeInBytes, name, data);
+      CreateStructuredBufferView(buffer.Get(), srv, sizeof(*data), count);
+   };
+   createLightBuffer(directionalLightBuffer_, directionalLightData_, directionalLightSrvHandle_, maxDirectionalLights_,
+      "directional light buffer");
+   createLightBuffer(pointLightBuffer_, pointLightData_, pointLightSrvHandle_, maxPointLights_, "point light buffer");
+   createLightBuffer(spotLightBuffer_, spotLightData_, spotLightSrvHandle_, maxSpotLights_, "spot light buffer");
+   createLightBuffer(areaLightBuffer_, areaLightData_, areaLightSrvHandle_, maxAreaLights_, "area light buffer");
 
    // ライトカウント用の定数バッファを作成
-   lightCountResource_ = ResourceHelper::CreateBufferResource(device_->GetDevice(), sizeof(LightCountData));
-   lightCountResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightCountData_));
-
-   // フレームごとのライト変更をコピーコマンドなしで反映するため、UPLOADバッファを永続Mapする。
-   directionalLightBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_));
-   pointLightBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&pointLightData_));
-   spotLightBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&spotLightData_));
-   areaLightBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&areaLightData_));
+   lightCountResource_ = ResourceHelper::CreateMappedBufferResource(
+      device.GetDevice(), sizeof(LightCountData), "light count", lightCountData_);
 
    // 初期化
    UpdateLightCount();
@@ -93,33 +94,8 @@ void LightDataBuffer::UpdateLightCount() {
    lightCountData_->areaLightCount = currentAreaLightCount_;
 }
 
-void LightDataBuffer::CreateStructuredBuffer(Microsoft::WRL::ComPtr<ID3D12Resource>& buffer, D3D12_GPU_DESCRIPTOR_HANDLE& srvHandle,
+void LightDataBuffer::CreateStructuredBufferView(ID3D12Resource* buffer, D3D12_GPU_DESCRIPTOR_HANDLE& srvHandle,
    uint32_t elementSize, uint32_t elementCount) {
-   // D3D12では幅0のバッファを作れないため実体は最低1要素確保する。
-   // SRVのNumElementsは論理上限を保持し、有効件数は別のLightCountDataで制御する。
-   uint32_t bufferSize = elementSize * std::max(elementCount, 1u);
-
-   // 構造化バッファ用のヒーププロパティ
-   D3D12_HEAP_PROPERTIES heapProperties{};
-   heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
-
-   // リソースデスクリプタ
-   D3D12_RESOURCE_DESC resourceDesc{};
-   resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-   resourceDesc.Width = bufferSize;
-   resourceDesc.Height = 1;
-   resourceDesc.DepthOrArraySize = 1;
-   resourceDesc.MipLevels = 1;
-   resourceDesc.Format = DXGI_FORMAT_UNKNOWN;
-   resourceDesc.SampleDesc.Count = 1;
-   resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-   resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
-
-   // バッファ作成
-   HRESULT hr = device_->GetDevice()->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc,
-      D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(buffer.GetAddressOf()));
-   assert(SUCCEEDED(hr));
-
    // SRVを作成
    D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
    srvDesc.Format = DXGI_FORMAT_UNKNOWN;
@@ -135,7 +111,7 @@ void LightDataBuffer::CreateStructuredBuffer(Microsoft::WRL::ComPtr<ID3D12Resour
    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = device_->GetSrvHeap()->GetCPUDescriptorHandleForHeapStart();
    cpuHandle.ptr += srvIndex * device_->GetCbvSrvUavDescriptorSize();
 
-   device_->GetDevice()->CreateShaderResourceView(buffer.Get(), &srvDesc, cpuHandle);
+   device_->GetDevice()->CreateShaderResourceView(buffer, &srvDesc, cpuHandle);
 
    // インデックスをインクリメント
    device_->IncrementSrvIndex();

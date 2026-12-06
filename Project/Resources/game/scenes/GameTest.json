@@ -3882,6 +3882,11 @@
             {
                "data": {},
                "enabled": true,
+               "typeName": "MotionStop"
+            },
+            {
+               "data": {},
+               "enabled": true,
                "typeName": "VehicleController"
             },
             {

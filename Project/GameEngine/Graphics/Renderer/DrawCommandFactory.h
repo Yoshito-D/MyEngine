@@ -37,6 +37,7 @@ struct SpriteDrawRequest {
 struct ParticleDrawRequest {
    ParticleSystem& particleSystem; ///< CPU粒子と前フレームのGPU状態を確認する対象。
    Camera& camera;                 ///< 行列更新と描画に使うカメラ。
+   bool simulate;                  ///< 粒子のシミュレーションを進める場合はtrue。
 };
 
 /// @brief UIスプライトの配置条件。画面寸法とviewportSizeの単位はピクセル。

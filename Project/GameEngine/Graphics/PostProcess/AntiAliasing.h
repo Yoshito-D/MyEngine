@@ -26,12 +26,6 @@ public:
    /// @param inputSrv 入力カラーのSRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-
-   /// @brief アンチエイリアシング設定のエディターUIを描画する。
-   void ImGuiEdit() override;
-#endif
-
    /// @brief エディター表示と保存識別に使用するエフェクト名を取得する。
    /// @return エフェクト名
    const char* GetEffectName() const override { return "Anti Aliasing"; }
@@ -64,6 +58,7 @@ public:
    void SetEdgeSearchSteps(float steps);
 
 private:
+   friend class PostProcessInspector;
    float contrastThreshold_ = 0.0312f; ///< エッジと判定する最小絶対輝度差。
    float relativeThreshold_ = 0.125f;  ///< 周辺最大輝度に対する相対しきい値。
    float subpixelBlending_ = 0.75f;    ///< 元色と平滑化色の補間率。

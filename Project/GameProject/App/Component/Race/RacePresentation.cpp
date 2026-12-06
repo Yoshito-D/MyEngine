@@ -3,7 +3,7 @@
 
 #include "GameProject/App/Component/Camera/CameraModeSwitcher.h"
 #include "GameProject/App/Component/Rendering/PlanetDistanceColorComponent.h"
-#include "GameProject/App/Component/Vehicle/VehicleController.h"
+#include "GameProject/App/Component/Gravity/MotionStop.h"
 #include "GameProject/App/Component/Vehicle/VehicleInputComponent.h"
 #include "GameProject/App/Component/Vehicle/VehicleSpeedPostEffectController.h"
 #include "GameEngine/Utility/Logger.h"
@@ -21,19 +21,19 @@ void RacePresentation::Resolve(GameEngine::SceneWorld& sceneWorld, const std::st
    }
    SetPlayerLocked(wasLocked);
 
-   if (!vehicleController_ && !playerObjectId.empty() && !sceneWorld.FindObjectById(playerObjectId)) {
+   if (!motionStop_ && !playerObjectId.empty() && !sceneWorld.FindObjectById(playerObjectId)) {
       Logger::Warning("Race player object was not found: " + playerObjectId, Logger::LogChannel::Game);
    }
 }
 
 void RacePresentation::RefreshPlayerReferences() {
    // 前シーンの参照を残さず、設定されたPlayerを起点に関連コンポーネントをまとめて解決する。
-   vehicleController_ = nullptr;
+   motionStop_ = nullptr;
    cameraSwitcher_ = nullptr;
    speedPostEffectController_ = nullptr;
 
    if (auto* playerObject = world_ ? world_->FindObjectById(playerObjectId_) : nullptr) {
-      vehicleController_ = playerObject->GetComponent<VehicleController>();
+      motionStop_ = playerObject->GetComponent<MotionStop>();
       cameraSwitcher_ = playerObject->GetComponent<CameraModeSwitcher>();
       speedPostEffectController_ = playerObject->GetComponent<VehicleSpeedPostEffectController>();
    }
@@ -86,8 +86,8 @@ void RacePresentation::RestoreEffects() {
 void RacePresentation::SetPlayerLocked(bool locked) {
    RefreshPlayerReferences();
    playerLocked_ = locked;
-   if (vehicleController_) {
-      vehicleController_->SetMotionStopped(this, locked);
+   if (motionStop_) {
+      motionStop_->SetStopped(this, locked);
    }
 }
 

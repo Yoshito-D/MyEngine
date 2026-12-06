@@ -1,7 +1,7 @@
 #include "GameEngine/Utility/JsonValue.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameProject/App/Component/Camera/RearFollow/PlayerRearFollowCamera.h"
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 #include "GameEngine/Scene/Camera/Camera.h"
 #include "GameEngine/Scene/Camera/Components/PerlinNoise.h"
 #include "GameEngine/Scene/Camera/Core/VirtualCamera.h"
@@ -11,11 +11,10 @@
 
 #ifdef USE_IMGUI
 #include "GameProject/App/Component/Camera/RearFollow/RearCameraDebugView.h"
-#include "imgui.h"
 #endif
 
 namespace App {
-using namespace RearCameraMath;
+using namespace CameraMath;
 
 namespace {
 constexpr float kMinimumSpeedBoostRange = 0.001f;
@@ -365,11 +364,9 @@ GameEngine::Vector3 PlayerRearFollowCamera::GetCameraRight() const {
 #ifdef USE_IMGUI
 void PlayerRearFollowCamera::DrawInspector() {
    bool enabled = IsEnabled();
-   const auto sharedBefore = GetSharedParameters();
    auto settings = DescribeSettings();
    RearCameraDebugView::DrawInspector(settings, enabled);
    Configure(settings);
-   CommitParameterEdit(sharedBefore, ImGui::IsAnyItemActive());
    SetEnabled(enabled);
 }
 #endif

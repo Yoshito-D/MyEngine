@@ -32,9 +32,6 @@ public:
    /// @param inputSrv 入力SRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-   void ImGuiEdit() override;
-#endif
    const char* GetEffectName() const override { return "Shock Wave"; }
 
    /// @brief 波紋の中心・半径・幅・歪み・ハイライトをシーン保存用JSONへ変換する。
@@ -56,6 +53,7 @@ public:
    void SetWaveThickness(float thickness);
 
 private:
+   friend class PostProcessInspector;
    float centerX_ = 0.5f;            ///< 画面上の効果中心のX座標（正規化UV）。
    float centerY_ = 0.5f;            ///< 画面上の効果中心のY座標（正規化UV）。
    float aspectRatioX_ = 1.6f;       ///< 波の距離計算で横方向へ掛けるアスペクト補正倍率。

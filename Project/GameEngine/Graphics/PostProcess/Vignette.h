@@ -30,9 +30,6 @@ public:
    /// @param inputSrv 入力SRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-   void ImGuiEdit() override;
-#endif
    const char* GetEffectName() const override { return "Vignette"; }
 
    /// @brief 周辺減光の中心・範囲・柔らかさ・色・強度をシーン保存用JSONへ変換する。
@@ -52,6 +49,7 @@ public:
    void SetRadius(float radius);
 
 private:
+   friend class PostProcessInspector;
    float intensity_ = 0.5f;      ///< 効果または光の強さ。
    float softness_ = 0.5f;       ///< ビネット境界が滑らかに変化する幅。
    float radius_ = 0.8f;         ///< 形状または効果範囲の半径。

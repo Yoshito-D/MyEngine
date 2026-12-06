@@ -9,7 +9,7 @@
 
 namespace GameEngine {
 
-/// @brief 型付きの共通設定と、その保存状態・編集履歴。
+/// @brief 型付きの共通設定と、その保存状態。
 struct ParameterAsset {
    std::string domain;
    std::string componentType;
@@ -17,9 +17,6 @@ struct ParameterAsset {
    nlohmann::json savedData;
    std::uint64_t revision = 1;
    bool saved = false;
-   bool editing = false;
-   std::vector<nlohmann::json> undo;
-   std::vector<nlohmann::json> redo;
 
    /// @brief ディスクへ保存されていない変更があるかを返す。
    bool IsDirty() const { return !saved || data != savedData; }
@@ -37,17 +34,11 @@ public:
    /// @brief キャッシュ済みのアセットを取得する。
    const ParameterAsset* Find(const std::string& id) const;
 
-   /// @brief 型・構造を維持した編集を履歴へ記録する。編集中は一操作へまとめる。
-   bool Update(const std::string& id, const nlohmann::json& data, bool editing = false);
-
-   /// @brief ドラッグなどの編集操作を確定する。
-   void EndEdit(const std::string& id);
-
-   /// @brief 一操作前の共通設定へ戻す。
-   bool Undo(const std::string& id);
-
-   /// @brief 取り消した共通設定を再適用する。
-   bool Redo(const std::string& id);
+   /// @brief 既存のアセットを検証し、変更時だけデータとリビジョンを更新する。
+   /// @param id キャッシュ済みのアセットID。
+   /// @param data 適用する設定JSON。
+   /// @return 設定が有効で適用できた場合はtrue。
+   bool Update(const std::string& id, const nlohmann::json& data);
 
    /// @brief 重複しないIDでJSONを作成・保存する。保存失敗時は空IDを返す。
    std::string Create(const std::string& domain, const std::string& type, const nlohmann::json& data);

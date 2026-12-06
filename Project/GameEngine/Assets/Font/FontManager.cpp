@@ -131,14 +131,6 @@ float FontManager::GetKerning(const std::string& fontId, uint32_t leftGlyph, uin
    return iterator != msdfFonts_.end() ? iterator->second->GetKerning(leftGlyph, rightGlyph, pixelSize) : 0.0f;
 }
 
-void FontManager::ReleaseIntermediateResources() {
-   // GPU転送完了後、各フォントのアトラス本体を残してアップロード領域だけを解放する。
-   for (auto& [fontId, font] : msdfFonts_) {
-      (void)fontId;
-      font->ReleaseIntermediateResources();
-   }
-}
-
 void FontManager::Clear() {
    msdfFonts_.clear();
    device_ = nullptr;

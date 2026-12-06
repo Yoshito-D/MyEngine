@@ -42,7 +42,7 @@ public:
    /// @param lineRenderer ギズモ描画用のラインレンダラー
    void Initialize(LineRenderer* lineRenderer);
 
-   /// @brief カメラの生成・削除で使用するWorldを関連付ける。
+   /// @brief 編集対象の仮想カメラを安定IDで解決するワールドを関連付ける。
    void SetWorld(SceneWorld* world) { world_ = world; }
 
    /// @brief カメラ編集を記録する既存の編集履歴へ接続する。切り替え前の操作は先に確定する。
@@ -125,6 +125,7 @@ private:
    void ShowImGuizmoControls();
    void RecordCameraEdit(VirtualCamera* camera, const nlohmann::json& before, bool continuous);
    void FinishEditsIfIdle();
+   VirtualCamera* GetTargetVirtualCamera() const;
 
    SceneWorld* world_ = nullptr;                       ///< 所属シーンのオブジェクトと実行時状態を参照するワールド。
    EditorSceneContext* context_ = nullptr;             ///< カメラ編集を既存の履歴へ記録する非所有参照。
@@ -132,7 +133,8 @@ private:
    nlohmann::json cameraEditBefore_, cameraEditAfter_; ///< 継続中のカメラ編集の開始時と最後に適用した保存状態。
    CameraGizmo gizmo_;                                 ///< カメラの位置・向き・視錐台を表示するギズモ。
    Camera* targetCamera_ = nullptr;                    ///< 直接編集する出力カメラへの参照。
-   VirtualCamera* targetVirtualCamera_ = nullptr;      ///< 編集対象の仮想カメラへの参照。
+   std::string targetCameraId_;                        ///< 削除とUndoで実体が変わっても維持する選択中の安定ID。
+   VirtualCamera* externalVirtualCamera_ = nullptr;    ///< ワールド所有外のデバッグ用などの編集対象。
    CinemachineBrain* targetBrain_ = nullptr;           ///< 仮想カメラの選択と合成を管理するBrainへの参照。
 
    bool showGizmo_ = true;                                     ///< カメラのギズモを表示するかどうか。
@@ -140,7 +142,6 @@ private:
    bool showGizmoSettings_ = false;                            ///< ギズモの表示設定を開いているかどうか。
    GizmoOperation gizmoOperation_ = GizmoOperation::Translate; ///< 移動・回転・拡縮のうち現在選択している操作。
    GizmoMode gizmoMode_ = GizmoMode::Local;                    ///< ギズモ操作の基準とするローカルまたはワールド座標系。
-   std::int32_t selectedVirtualCameraIndex_ = -1;              ///< 一覧で選択中の仮想カメラ番号。-1は未選択。
 };
 
 } // namespace GameEngine

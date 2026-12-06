@@ -318,10 +318,10 @@
     <ClCompile Include="GameEngine\Graphics\Renderer\Pass\OpaquePass.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\PlayerShadowPass.cpp">
+    <ClCompile Include="GameProject\App\Component\Rendering\PlayerShadowPass.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Graphics\Renderer\Pass\SphereMapRenderer.cpp">
+    <ClCompile Include="GameProject\App\Component\Race\UI\SphereMapRenderer.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Graphics\Renderer\Pass\PostEffectPass.cpp">
@@ -348,7 +348,7 @@
     <ClCompile Include="GameEngine\Graphics\PostProcess\SpeedLine.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameEngine\Effects\Particles\Modules\ParticleModuleInspectors.cpp">
+    <ClCompile Include="GameEngine\Editor\Particle\ParticleModuleInspectors.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameEngine\Effects\Particles\Modules\ColorOverLifetimeModule.cpp">
@@ -495,6 +495,9 @@
     <ClCompile Include="GameEngine\Graphics\Renderer\Pass\ModelRenderer.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="GameEngine\Editor\Renderer\PrimitiveMeshInspector.cpp" />
+    <ClCompile Include="GameEngine\Editor\Renderer\RendererInspectors.cpp" />
+    <ClCompile Include="GameEngine\Editor\Renderer\PostProcessInspectors.cpp" />
     <ClCompile Include="GameEngine\Editor\Renderer\RendererEditorController.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
@@ -627,6 +630,7 @@
     <ClCompile Include="GameEngine\Object\Skybox\Skybox.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="GameEngine\Scene\SceneRenderSubmission.cpp" />
     <ClCompile Include="GameEngine\Scene\SceneWorld.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
@@ -856,8 +860,8 @@
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\FrameContext.h" />
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\IRenderPass.h" />
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\OpaquePass.h" />
-    <ClInclude Include="GameEngine\Graphics\Renderer\Pass\PlayerShadowPass.h" />
-    <ClInclude Include="GameEngine\Graphics\Renderer\Pass\SphereMapRenderer.h" />
+    <ClInclude Include="GameProject\App\Component\Rendering\PlayerShadowPass.h" />
+    <ClInclude Include="GameProject\App\Component\Race\UI\SphereMapRenderer.h" />
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\PostEffectPass.h" />
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\TransparentPass.h" />
     <ClInclude Include="GameEngine\Graphics\PostProcess\AntiAliasing.h" />
@@ -910,6 +914,7 @@
     <ClInclude Include="GameEngine\Graphics\Renderer\RenderBootstrapper.h" />
     <ClInclude Include="GameEngine\Graphics\Renderer\Renderer.h" />
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\ModelRenderer.h" />
+    <ClInclude Include="GameEngine\Editor\Renderer\PostProcessInspector.h" />
     <ClInclude Include="GameEngine\Editor\Renderer\RendererEditorController.h" />
     <ClInclude Include="GameEngine\Editor\EditorAssetRegistry.h" />
     <ClInclude Include="GameEngine\Editor\IEditorInspectable.h" />
@@ -1040,7 +1045,7 @@
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraAimSolver.h" />
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraDebugView.h" />
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraTypes.h" />
-    <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraMath.h" />
+    <ClInclude Include="GameProject\App\Component\Camera\CameraMath.h" />
     <ClInclude Include="GameProject\App\Component\Character\ScreenSpaceBasis.h" />
     <ClInclude Include="GameProject\App\Component\Character\CharacterJump.h" />
     <ClInclude Include="GameProject\App\Component\Character\CharacterLanding.h" />
@@ -1143,7 +1148,7 @@
     <ClCompile Include="GameEngine\Utility\JsonValue.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraMath.cpp" />
+    <ClCompile Include="GameProject\App\Component\Camera\CameraMath.cpp" />
     <ClCompile Include="GameProject\App\Component\UI\MenuSelectionAnimationComponent.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -1196,6 +1201,7 @@
   <!-- Shader artifacts and compiler options are shared by all C++ configurations. -->
   <PropertyGroup>
     <ShaderSourceDirectory>$(ProjectDir)Resources\engine\shaders</ShaderSourceDirectory>
+    <GameShaderSourceDirectory>$(ProjectDir)Resources\game\shaders</GameShaderSourceDirectory>
     <ShaderOutputDirectory>$(ShaderSourceDirectory)\Compiled</ShaderOutputDirectory>
     <DxcShaderCompilerPath Condition="'$(DxcShaderCompilerPath)' == ''">$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxc.exe</DxcShaderCompilerPath>
     <ShaderCompileOptions Condition="'$(ShaderCompileOptions)' == ''">-E main -Zi -Qembed_debug -Od -Zpr</ShaderCompileOptions>
@@ -1217,9 +1223,9 @@
     <None Include="Resources\engine\pipelines\root_signatures\graphics\object3d_rootsig.json" />
     <None Include="Resources\engine\pipelines\root_signatures\graphics\object3d_triplanar_rootsig.json" />
     <None Include="Resources\engine\pipelines\root_signatures\graphics\particle_rootsig.json" />
-    <None Include="Resources\engine\pipelines\root_signatures\graphics\player_shadow_mask_rootsig.json" />
-    <None Include="Resources\engine\pipelines\root_signatures\graphics\player_shadow_project_rootsig.json" />
-    <None Include="Resources\engine\pipelines\root_signatures\graphics\sphere_map_rootsig.json" />
+    <None Include="Resources\game\pipelines\root_signatures\graphics\player_shadow_mask_rootsig.json" />
+    <None Include="Resources\game\pipelines\root_signatures\graphics\player_shadow_project_rootsig.json" />
+    <None Include="Resources\game\pipelines\root_signatures\graphics\sphere_map_rootsig.json" />
     <None Include="Resources\engine\pipelines\root_signatures\graphics\skybox_rootsig.json" />
     <None Include="Resources\engine\pipelines\root_signatures\graphics\text_rootsig.json" />
     <None Include="Resources\engine\pipelines\root_signatures\postprocess\fullscreen_triangle_rootsig.json" />
@@ -1237,9 +1243,9 @@
     <None Include="Resources\engine\pipelines\pso\graphics\object3d_pipeline.json" />
     <None Include="Resources\engine\pipelines\pso\graphics\object3d_triplanar_pipeline.json" />
     <None Include="Resources\engine\pipelines\pso\graphics\particle_pipeline.json" />
-    <None Include="Resources\engine\pipelines\pso\graphics\player_shadow_mask_pipeline.json" />
-    <None Include="Resources\engine\pipelines\pso\graphics\player_shadow_project_pipeline.json" />
-    <None Include="Resources\engine\pipelines\pso\graphics\sphere_map_pipeline.json" />
+    <None Include="Resources\game\pipelines\pso\graphics\player_shadow_mask_pipeline.json" />
+    <None Include="Resources\game\pipelines\pso\graphics\player_shadow_project_pipeline.json" />
+    <None Include="Resources\game\pipelines\pso\graphics\sphere_map_pipeline.json" />
     <None Include="Resources\engine\pipelines\pso\graphics\skybox_pipeline.json" />
     <None Include="Resources\engine\pipelines\pso\graphics\sprite_pipeline.json" />
     <None Include="Resources\engine\pipelines\pso\graphics\text_pipeline.json" />
@@ -1277,10 +1283,10 @@
     <None Include="Resources\engine\shaders\graphics\object3d\Object3DTriplanar.PS.hlsl" />
     <None Include="Resources\engine\shaders\graphics\particle\Particle.PS.hlsl" />
     <None Include="Resources\engine\shaders\graphics\particle\Particle.VS.hlsl" />
-    <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadowMask.PS.hlsl" />
-    <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadowMask.VS.hlsl" />
-    <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadowProject.PS.hlsl" />
-    <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadowProject.VS.hlsl" />
+    <None Include="Resources\game\shaders\graphics\player_shadow\PlayerShadowMask.PS.hlsl" />
+    <None Include="Resources\game\shaders\graphics\player_shadow\PlayerShadowMask.VS.hlsl" />
+    <None Include="Resources\game\shaders\graphics\player_shadow\PlayerShadowProject.PS.hlsl" />
+    <None Include="Resources\game\shaders\graphics\player_shadow\PlayerShadowProject.VS.hlsl" />
     <None Include="Resources\engine\shaders\graphics\skybox\Skybox.PS.hlsl" />
     <None Include="Resources\engine\shaders\graphics\skybox\Skybox.VS.hlsl" />
     <None Include="Resources\engine\shaders\graphics\text\Text.PS.hlsl" />
@@ -1308,10 +1314,10 @@
     <None Include="Resources\engine\shaders\graphics\object3d\Object3DTypes.hlsli" />
     <None Include="Resources\engine\shaders\graphics\object3d\Object3DCommon.hlsli" />
     <None Include="Resources\engine\shaders\graphics\particle\Particle.hlsli" />
-    <None Include="Resources\engine\shaders\graphics\player_shadow\PlayerShadow.hlsli" />
-    <None Include="Resources\engine\shaders\graphics\sphere_map\SphereMap.PS.hlsl" />
-    <None Include="Resources\engine\shaders\graphics\sphere_map\SphereMap.VS.hlsl" />
-    <None Include="Resources\engine\shaders\graphics\sphere_map\SphereMap.hlsli" />
+    <None Include="Resources\game\shaders\graphics\player_shadow\PlayerShadow.hlsli" />
+    <None Include="Resources\game\shaders\graphics\sphere_map\SphereMap.PS.hlsl" />
+    <None Include="Resources\game\shaders\graphics\sphere_map\SphereMap.VS.hlsl" />
+    <None Include="Resources\game\shaders\graphics\sphere_map\SphereMap.hlsli" />
     <None Include="Resources\engine\shaders\graphics\skybox\Skybox.hlsli" />
     <None Include="Resources\engine\shaders\postprocess\FullscreenTriangle.hlsli" />
   </ItemGroup>
@@ -1332,7 +1338,7 @@
     <Error Condition="$(_ShaderSourceKey.StartsWith('$(_ShaderOutputKey)')) Or ($(_ShaderOutputKey.StartsWith('$(_ShaderSourceKey)')) And !$(_ShaderOutputKey.StartsWith('$(_ShaderCompiledKey)')))" Text="Shader output must not contain sources. Outputs inside the shader source tree must use the Compiled directory." />
     <Error Condition="!Exists('$(DxcShaderCompilerPath)')" Text="DXC was not found: $(DxcShaderCompilerPath)" />
     <ItemGroup>
-      <_ShaderSource Include="$(_ShaderSourceRoot)**\*.hlsl" Exclude="$(_ShaderCompiledRoot)**\*" />
+      <_ShaderSource Include="$(_ShaderSourceRoot)**\*.hlsl;$(GameShaderSourceDirectory)\**\*.hlsl" Exclude="$(_ShaderCompiledRoot)**\*" />
     </ItemGroup>
     <Error Condition="'@(_ShaderSource)' == ''" Text="No HLSL entry files found in $(_ShaderSourceRoot)" />
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_ShaderSource.Filename)%(_ShaderSource.Extension)', '^[A-Za-z_][A-Za-z0-9_]*\.(VS|PS|CS|GS|HS|DS)\.hlsl$'))" Text="Expected &lt;Name&gt;.&lt;VS|PS|CS|GS|HS|DS&gt;.hlsl; use .hlsli for shared code: %(_ShaderSource.FullPath)" />
@@ -1348,7 +1354,7 @@
       </_ShaderSource>
       <!-- Every shared include is a dependency, including nested includes. The list
            of hashes changes when an include is removed or renamed as well. -->
-      <_ShaderCommonInput Include="$(MSBuildProjectFullPath);$(DxcShaderCompilerPath);$(_ShaderCompilerDirectory)\dxcompiler.dll;$(_ShaderSourceRoot)**\*.hlsli" Exclude="$(_ShaderCompiledRoot)**\*" />
+      <_ShaderCommonInput Include="$(MSBuildProjectFullPath);$(DxcShaderCompilerPath);$(_ShaderCompilerDirectory)\dxcompiler.dll;$(_ShaderSourceRoot)**\*.hlsli;$(GameShaderSourceDirectory)\**\*.hlsli" Exclude="$(_ShaderCompiledRoot)**\*" />
       <_ShaderCommonInput Include="$(_ShaderCompilerDirectory)\dxil.dll" Condition="Exists('$(_ShaderCompilerDirectory)\dxil.dll')" />
     </ItemGroup>
     <GetFileHash Files="@(_ShaderSource)" Algorithm="SHA256">
@@ -1408,7 +1414,7 @@
     <RemoveDir Directories="@(_WrongCaseResourceRoot)" />
     <MakeDir Directories="$(_ResourceTargetRoot)" />
     <ItemGroup>
-      <_RuntimeResourceFile Include="$(_ResourceSourceRoot)**\*" Exclude="$(_ResourceSourceRoot)engine\textures\**\*;$(_ResourceSourceRoot)game\textures\**\*;$(_ResourceSourceRoot)engine\sounds\**\*;$(_ResourceSourceRoot)game\sounds\**\*;$(_ResourceSourceRoot)engine\shaders\**\*" />
+      <_RuntimeResourceFile Include="$(_ResourceSourceRoot)**\*" Exclude="$(_ResourceSourceRoot)engine\textures\**\*;$(_ResourceSourceRoot)game\textures\**\*;$(_ResourceSourceRoot)engine\sounds\**\*;$(_ResourceSourceRoot)game\sounds\**\*;$(_ResourceSourceRoot)engine\shaders\**\*;$(_ResourceSourceRoot)game\shaders\**\*" />
       <!-- 通常テクスチャはCookedだけを含める。フォントのPNGアトラスは通常のリソースとして保持する。 -->
       <_RuntimeResourceFile Include="$(_ResourceSourceRoot)engine\textures\Cooked\*.dds;$(_ResourceSourceRoot)engine\textures\Cooked\catalog.json;$(_ResourceSourceRoot)game\textures\Cooked\*.dds;$(_ResourceSourceRoot)game\textures\Cooked\catalog.json" />
       <!-- 音声は元のWAV・MP3を含めず、フォルダー構造を保ったPCMキャッシュだけを配布する。 -->

@@ -10,10 +10,9 @@
 namespace GameEngine {
 void SpotLight::Create(ID3D12Device& device, std::uint32_t color, const Vector3& position, float intensity, const Vector3& direction,
    float distance, float decay, float cosAngle, float cosFalloffStart) {
-   spotLightResource_ = ResourceHelper::CreateBufferResource(&device, sizeof(SpotLightData));
-
    // 書き込むためのアドレスを取得
-   spotLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&spotLightData_));
+   spotLightResource_ = ResourceHelper::CreateMappedBufferResource(
+      &device, sizeof(SpotLightData), "spot light", spotLightData_);
 
    spotLightData_->color = ConvertUIntToColor(color);
    spotLightData_->position = position;

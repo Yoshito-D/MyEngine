@@ -3,6 +3,7 @@
 #include <cstdint>
 #include "GameEngine/Scene/SceneObjectStore.h"
 #include <memory>
+#include <optional>
 #include <nlohmann/json.hpp>
 #include <span>
 #include <string>
@@ -17,10 +18,17 @@ class GraphicsDevice;
 class PipelineManager;
 class Object;
 struct SceneDrawContext;
+class Renderer;
 class ParticleSystem;
 class ParticleSubEmitterRuntime;
 class VirtualCamera;
 class CinemachineBrain;
+
+/// @brief 保存時の並びと、同じ優先度のカメラの選択順を復元するための登録位置。
+struct VirtualCameraPosition {
+   size_t sceneIndex; ///< ワールドが保存するカメラ一覧の位置。
+   size_t brainIndex; ///< デバッグカメラを含むBrainでの登録位置。
+};
 
 /// @brief JSONシーンが所有するオブジェクトとカメラを管理する
 class SceneWorld final {
@@ -54,6 +62,11 @@ public:
    /// @brief 描画キュー構築前にシーン内の有効な描画データを準備する。
    /// @param context 現在フレームの描画情報。
    void PrepareDraw(const SceneDrawContext& context);
+
+   /// @brief 現在のワールドに属する可視オブジェクトとUIの描画要求を提出する。
+   /// @param renderer フレーム内の描画要求の提出先。
+   /// @param editing 編集時のUI表示規則を適用する場合はtrue。
+   void SubmitDraw(Renderer& renderer, bool editing);
 
    /// @brief 直置き・コンポーネント所有・子エフェクトを含む、現在フレームのパーティクル一覧。
    /// @details システムの追加・解除まで有効な非所有ビュー。
@@ -130,14 +143,17 @@ public:
    /// @brief 読み取り専用の対象を検索する。
    const VirtualCamera* FindVirtualCamera(const std::string& cameraId) const;
 
-   /// @brief 一意な安定IDを持つ仮想カメラを作成しBrainへ登録する
-   /// @param name 表示名。空ならVirtual Cameraを使用する
-   /// @return 作成したカメラ。Brainがない場合はnullptr
-   VirtualCamera* CreateVirtualCamera(const std::string& name);
+   /// @brief 保存状態から仮想カメラを構築し、設定と部品の復元が成功してからワールドへ登録する。
+   /// @param snapshot 安定ID、設定、参照先IDを含むカメラの保存状態。
+   /// @param position 元の登録位置。省略時は末尾に追加する。
+   /// @return 登録したカメラ。ID、部品、登録位置が受理されない場合はnullptr。
+   /// @throws std::exception 保存値の解釈やメモリ確保に失敗した場合。カメラは登録されない。
+   VirtualCamera* RestoreVirtualCamera(
+      const nlohmann::json& snapshot, std::optional<VirtualCameraPosition> position = {});
 
-   /// @brief このワールドのカメラをBrainから解除して削除する
-   /// @return 管理対象のカメラを削除した場合はtrue
-   bool RemoveVirtualCamera(VirtualCamera* camera);
+   /// @brief 指定IDの仮想カメラをワールドとBrainから取り除く。
+   /// @return 削除前の両方の登録位置。カメラが存在しない場合は空。
+   std::optional<VirtualCameraPosition> RemoveVirtualCamera(const std::string& id);
 
    /// @brief オブジェクトに割り当てられた安定IDを取得する
    /// @param object 対象オブジェクト

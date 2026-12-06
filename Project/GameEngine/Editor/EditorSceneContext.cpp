@@ -15,6 +15,7 @@
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Effects/Particles/ParticleSystem.h"
 #include "GameEngine/Framework/EngineContext.h"
+#include "GameEngine/Assets/ParameterAssetStore.h"
 #include "GameEngine/Object/Model/Model.h"
 #include "GameEngine/Object/Skybox/Skybox.h"
 #include "GameEngine/Scene/Camera/Camera.h"
@@ -34,6 +35,7 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <objbase.h>
 #include <string>
 #include <string_view>
 
@@ -44,6 +46,31 @@ namespace GameEngine {
 using namespace EditorSceneGeometry;
 
 namespace {
+/// @brief 共有設定の確定値を、シーンの保存状態とは独立して復元する。
+class EditParameterAssetCommand final : public IEditorCommand {
+public:
+   /// @brief 対象のIDと、検証・適用に成功した変更前後の設定を保持する。
+   EditParameterAssetCommand(std::string id, nlohmann::json before, nlohmann::json after)
+      : id_(std::move(id)), before_(std::move(before)), after_(std::move(after)) {}
+
+   /// @brief 変更後の設定を復元する。
+   bool Execute(EditorCommandTarget& target) override { return target.ApplyParameterAsset(id_, after_); }
+
+   /// @brief 変更直前の設定を復元する。
+   bool Undo(EditorCommandTarget& target) override { return target.ApplyParameterAsset(id_, before_); }
+
+   /// @brief 変更対象が共有設定ファイルであるためfalseを返す。
+   bool AffectsScene() const override { return false; }
+
+   /// @brief Undo/Redoのメニューに表示する操作名を返す。
+   const char* GetName() const override { return "Edit Shared Settings"; }
+
+private:
+   std::string id_;
+   nlohmann::json before_;
+   nlohmann::json after_;
+};
+
 void FinishCameraEdits(EditorSceneContext& context) {
    auto* session = EngineContext::GetEditorSceneSession();
 
@@ -61,6 +88,7 @@ void EditorSceneContext::Initialize(const SceneDefinition& definition) {
    SetStatus("Editor scene initialized");
    selectedObject_ = nullptr;
    selectedParticleSystem_ = nullptr;
+   FinishParameterEdit();
    commandStack_.Clear();
 
    // 前シーンの非所有ポインターや安定キーを持ち越すと別シーンのEntityへ誤適用されるため一括で破棄する。
@@ -69,6 +97,8 @@ void EditorSceneContext::Initialize(const SceneDefinition& definition) {
 }
 
 void EditorSceneContext::Suspend() {
+   FinishParameterEdit();
+
    // 次のワールドで実体のアドレスが再利用されても、切替前のドラッグを誤って適用しない。
    EditorUI::CancelObjectDrag();
    suspendedObjectId_ = Store().GetId(selectedObject_);
@@ -101,6 +131,7 @@ void EditorSceneContext::Clear() {
 
    selectedObject_ = nullptr;
    selectedParticleSystem_ = nullptr;
+   FinishParameterEdit();
    commandStack_.Clear();
    hierarchyOrder_.clear();
    ClearDirty();
@@ -655,14 +686,22 @@ void EditorSceneContext::RemoveComponentFromSelectedObject(const std::string& ty
 
 void EditorSceneContext::Undo() {
    FinishCameraEdits(*this);
+   FinishParameterEdit();
    CommandOperations operations(*this);
-   FinishCommand(commandStack_.Undo(operations));
+   const bool affectsScene = commandStack_.UndoAffectsScene();
+   if (commandStack_.Undo(operations) && affectsScene) {
+      FinishCommand(true);
+   }
 }
 
 void EditorSceneContext::Redo() {
    FinishCameraEdits(*this);
+   FinishParameterEdit();
    CommandOperations operations(*this);
-   FinishCommand(commandStack_.Redo(operations));
+   const bool affectsScene = commandStack_.RedoAffectsScene();
+   if (commandStack_.Redo(operations) && affectsScene) {
+      FinishCommand(true);
+   }
 }
 
 bool EditorSceneContext::IsObjectAlive(const Object* object) const {
@@ -788,6 +827,47 @@ nlohmann::json EditorSceneContext::GetParticleSnapshot(const ParticleSystem* par
 nlohmann::json EditorSceneContext::GetCameraSnapshot(const std::string& id) const {
    const auto* camera = !id.empty() ? world_->FindVirtualCamera(id) : nullptr;
    return camera ? camera->Serialize() : nlohmann::json::object();
+}
+
+VirtualCamera* EditorSceneContext::CreateCamera(const CameraState& state) {
+   GUID guid{};
+   // 波括弧とハイフンを含むGUID文字列と終端の長さ。
+   constexpr size_t kGuidTextLength = std::size(L"{00000000-0000-0000-0000-000000000000}");
+   wchar_t text[kGuidTextLength]{};
+
+   if (FAILED(CoCreateGuid(&guid)) || !StringFromGUID2(guid, text, static_cast<int>(std::size(text)))) {
+      SetStatus("Create virtual camera failed: could not generate an ID", Logger::LogLevel::Error);
+      return nullptr;
+   }
+
+   // GUIDはASCIIのみ。RedoでもこのIDを使い、初期構図とともに一操作で履歴に記録する。
+   std::string id;
+
+   for (const wchar_t* character = text; *character; ++character) {
+      id.push_back(static_cast<char>(*character));
+   }
+
+   VirtualCamera camera;
+   camera.Initialize(state);
+   camera.SetId(id);
+   camera.SetName("Virtual Camera");
+
+   if (!CommitEdit(std::make_unique<VirtualCameraMembershipCommand>(camera.Serialize(), true))) {
+      return nullptr;
+   }
+
+   return world_->FindVirtualCamera(id);
+}
+
+bool EditorSceneContext::DeleteCamera(const std::string& id) {
+   auto snapshot = GetCameraSnapshot(id);
+
+   if (snapshot.empty()) {
+      SetStatus("Delete virtual camera failed: " + id, Logger::LogLevel::Error);
+      return false;
+   }
+
+   return CommitEdit(std::make_unique<VirtualCameraMembershipCommand>(std::move(snapshot), false));
 }
 
 bool EditorSceneContext::CommitCameraEdit(
@@ -1048,6 +1128,44 @@ bool EditorSceneContext::CommandOperations::ApplySnapshot(
    return found && owner_.Store().ApplyObjectState(found, snapshot);
 }
 
+bool EditorSceneContext::CommandOperations::SetCameraPresent(
+   const nlohmann::json& snapshot, bool present, std::optional<VirtualCameraPosition>& position) {
+   const auto cameraId = snapshot.find("id");
+
+   if (cameraId == snapshot.end() || !cameraId->is_string() || cameraId->get_ref<const std::string&>().empty()) {
+      owner_.SetStatus("Virtual camera snapshot has no valid ID", Logger::LogLevel::Error);
+      return false;
+   }
+
+   const auto& id = cameraId->get_ref<const std::string&>();
+
+   try {
+      if (present) {
+         if (!owner_.world_->RestoreVirtualCamera(snapshot, position)) {
+            owner_.SetStatus("Could not restore virtual camera: " + id, Logger::LogLevel::Error);
+            return false;
+         }
+      } else {
+         const auto removed = owner_.world_->RemoveVirtualCamera(id);
+
+         if (!removed) {
+            owner_.SetStatus("Could not remove virtual camera: " + id, Logger::LogLevel::Error);
+            return false;
+         }
+
+         position = removed;
+      }
+   } catch (const std::exception& error) {
+      owner_.SetStatus("Virtual camera " + id + ": " + error.what(), Logger::LogLevel::Error);
+      return false;
+   }
+
+   // カメラやその部品をキャッシュするコンポーネントが、削除前のアドレスを使わないようにする。
+   owner_.referencesDirty_ = true;
+   owner_.RefreshReferences();
+   return true;
+}
+
 bool EditorSceneContext::CommandOperations::ContainsCamera(const std::string& id) const {
    return !id.empty() && owner_.world_->FindVirtualCamera(id) != nullptr;
 }
@@ -1182,9 +1300,45 @@ void EditorSceneContext::FinishCommand(bool changed) {
    ++editRevision_;
 }
 
+bool EditorSceneContext::CommandOperations::ApplyParameterAsset(const std::string& id, const nlohmann::json& data) {
+   return EngineContext::GetParameterAssetStore().Update(id, data);
+}
+
+void EditorSceneContext::RecordParameterEdit(
+   const std::string& id, const nlohmann::json& before, const nlohmann::json& after, bool active) {
+   if (before != after) {
+      if (parameterEditId_ != id) {
+         FinishCameraEdits(*this);
+         FinishParameterEdit();
+         parameterEditId_ = id;
+         parameterEditBefore_ = before;
+      }
+
+      parameterEditAfter_ = after;
+   }
+
+   if (!active && parameterEditId_ == id) {
+      FinishParameterEdit();
+   }
+}
+
+void EditorSceneContext::FinishParameterEdit() {
+   if (parameterEditId_.empty()) return;
+
+   if (parameterEditBefore_ != parameterEditAfter_) {
+      commandStack_.RecordApplied(std::make_unique<EditParameterAssetCommand>(
+         parameterEditId_, std::move(parameterEditBefore_), std::move(parameterEditAfter_)));
+   }
+
+   parameterEditId_.clear();
+   parameterEditBefore_ = {};
+   parameterEditAfter_ = {};
+}
+
 bool EditorSceneContext::CommitEdit(std::unique_ptr<IEditorCommand> command) {
-   // 他の対象の編集へ移る場合も、先に操作していたカメラを同じ履歴順で確定する。
+   // 別の対象への変更を記録する前に、プレビュー中だった操作を履歴に確定する。
    FinishCameraEdits(*this);
+   FinishParameterEdit();
    CommandOperations operations(*this);
    const bool changed = commandStack_.Execute(std::move(command), operations);
    FinishCommand(changed);
@@ -1210,6 +1364,10 @@ bool EditorSceneContext::CommitParticleTransform(
 }
 
 void EditorSceneContext::FinishEditingFrame() {
+   if (!ImGui::IsAnyItemActive()) {
+      FinishParameterEdit();
+   }
+
    if (selectedObject_ && !IsObjectAlive(selectedObject_)) {
       SelectObject(nullptr);
    }

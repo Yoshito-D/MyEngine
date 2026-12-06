@@ -5,6 +5,7 @@
 #include "GameEngine/Math/Functions/MathConstants.h"
 #include "GameEngine/Math/Functions/MatrixOperations.h"
 #include "GameEngine/Math/Functions/VectorOperations.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 #include <algorithm>
 #include <cmath>
 
@@ -18,35 +19,6 @@ using namespace GameEngine;
 
 namespace App {
 
-// =============================================================================
-// ファイルスコープのユーティリティ関数
-// =============================================================================
-
-constexpr float kDefaultSafeFov = 0.45f;
-constexpr float kMinSafeFov = 0.017453292f; // 1度
-constexpr float kMaxSafeFov = 3.12413936f;  // 179度
-constexpr float kMaxSpringDeltaTime = 0.25f;
-constexpr float kMaxSpringStep = 1.0f / 120.0f;
-
-static float ClampCameraFov(float fov) {
-   if (!std::isfinite(fov)) {
-      return kDefaultSafeFov;
-   }
-
-   return std::clamp(fov, kMinSafeFov, kMaxSafeFov);
-}
-
-/// @brief 任意軸周りの回転（ロドリゲスの回転公式）
-/// @details クォータニオンを使わずに v を axis 周りに angle ラジアン回転させる。
-///          ピッチ回転（right 軸周り）や yaw 回転（up 軸周り）に使用する。
-static Vector3 RotateAroundAxis(const Vector3& v, const Vector3& axis, float angle) {
-   float c = std::cos(angle);
-   float s = std::sin(angle);
-
-   // ロドリゲス公式: v*cos + (axis×v)*sin + axis*(axis・v)*(1-cos)
-   return v * c + axis.Cross(v) * s + axis * (axis.Dot(v) * (1.0f - c));
-}
-
 const bool kRegistered =
    VirtualCamera::RegisterComponentFactory("GravityFollowCamera", [](VirtualCamera& camera) -> ICinemachineComponent* {
       if (auto* existing = camera.GetComponent<GravityFollowCamera>()) {
@@ -56,114 +28,6 @@ const bool kRegistered =
       return camera.AddComponent<GravityFollowCamera>();
    });
 
-/// @brief ベクトルを平面へ投影して正規化する（失敗時はフォールバックを返す）
-/// @details 重力平面への投影に使用する。up 方向成分を除去して水平化する。
-///          結果ベクトルの長さが極小（ほぼ up と平行）な場合は fallback を返す。
-static Vector3 ProjectOnPlaneNorm(const Vector3& v, const Vector3& up, const Vector3& fallback) {
-   Vector3 proj = v - up * up.Dot(v);
-   float len = proj.Length();
-   return len > 1e-4f ? proj * (1.0f / len) : fallback;
-}
-
-/// @brief 指数平滑の補間係数を返す（dt 変動に強く、常に 0..1 未満）
-static float ExpSmoothingFactor(float speed, float deltaTime) {
-   float k = std::max(0.0f, speed);
-   float dt = std::max(0.0f, deltaTime);
-   return 1.0f - std::exp(-k * dt);
-}
-
-/// @brief 1次元Spring（半陰的オイラー）で状態を1ステップ進める
-static void StepSpring1D(
-   float target, float stiffness, float damping, float deltaTime, float& inOutValue, float& inOutVelocity) {
-   float dt = std::clamp(deltaTime, 0.0f, kMaxSpringDeltaTime);
-
-   if (dt <= 0.0f) return;
-
-   float k = std::max(0.0f, stiffness);
-   float c = std::max(0.0f, damping);
-
-   if (!std::isfinite(inOutValue)) {
-      inOutValue = target;
-   }
-
-   if (!std::isfinite(inOutVelocity)) {
-      inOutVelocity = 0.0f;
-   }
-
-   // 起動直後やブレーク復帰時の大きな dt をそのまま入れると、半陰的オイラーでも
-   // ばね速度が反転し過ぎて FOV オフセットが負方向へ大きく飛ぶため、小刻みに積分する。
-   while (dt > 0.0f) {
-      float step = std::min(dt, kMaxSpringStep);
-      float accel = -k * (inOutValue - target) - c * inOutVelocity;
-      inOutVelocity += accel * step;
-      inOutValue += inOutVelocity * step;
-      dt -= step;
-
-      if (!std::isfinite(inOutValue) || !std::isfinite(inOutVelocity)) {
-         inOutValue = target;
-         inOutVelocity = 0.0f;
-         return;
-      }
-   }
-}
-
-/// @brief 現在ベクトルを目標ベクトルへ「最大角速度」で回転させる
-/// @details 180°近傍でもゼロベクトル化を避けるため、線形補間ではなく角度ベースで追従する。
-static Vector3 RotateTowardsUnit(const Vector3& current, const Vector3& target, float maxRadiansDelta) {
-   Vector3 c = current;
-   float cLen = c.Length();
-
-   if (cLen < 1e-6f) {
-      c = {0.0f, 1.0f, 0.0f};
-   } else {
-      c = c * (1.0f / cLen);
-   }
-
-   Vector3 t = target;
-   float tLen = t.Length();
-
-   if (tLen < 1e-6f) {
-      t = {0.0f, 1.0f, 0.0f};
-   } else {
-      t = t * (1.0f / tLen);
-   }
-
-   float dot = std::clamp(c.Dot(t), -1.0f, 1.0f);
-   float angle = std::acos(dot);
-
-   if (angle < 1e-6f) {
-      return t;
-   }
-
-   float step = std::max(0.0f, maxRadiansDelta);
-
-   if (step >= angle) {
-      return t;
-   }
-
-   // ほぼ反平行: 補間中にゼロ化しないよう、直交軸周りに一定角回す
-   if (dot < -0.999f) {
-      Vector3 axis = (std::abs(c.x) < 0.9f) ? Vector3{1.0f, 0.0f, 0.0f} : Vector3{0.0f, 1.0f, 0.0f};
-      axis = c.Cross(axis);
-      float axisLen = axis.Length();
-
-      if (axisLen < 1e-6f) {
-         axis = Vector3{0.0f, 0.0f, 1.0f};
-      } else {
-         axis = axis * (1.0f / axisLen);
-      }
-
-      return RotateAroundAxis(c, axis, step);
-   }
-
-   float tRatio = step / angle;
-   float sinTotal = std::sin(angle);
-   float w0 = std::sin((1.0f - tRatio) * angle) / sinTotal;
-   float w1 = std::sin(tRatio * angle) / sinTotal;
-   Vector3 out = c * w0 + t * w1;
-   float outLen = out.Length();
-   return outLen > 1e-6f ? out * (1.0f / outLen) : t;
-}
 
 // =============================================================================
 // プライベートメソッド実装
@@ -196,7 +60,7 @@ Vector3 GravityFollowCamera::SmoothGravityUp(float deltaTime) {
 
    // 角速度制限付きで目標 Up へ追従（180°近傍でも破綻しない）
    float maxRadiansDelta = gravityUpLerpSpeed * std::max(0.0f, deltaTime);
-   currentGravityUp_ = RotateTowardsUnit(oldUp, targetUp, maxRadiansDelta);
+   currentGravityUp_ = CameraMath::RotateTowardsUnit(oldUp, targetUp, maxRadiansDelta);
 
    // ─────────────────────────────────────────────────────────────
    // 【重要】今フレームの Up デルタ回転を flatForward_ にも適用する
@@ -219,7 +83,7 @@ Vector3 GravityFollowCamera::SmoothGravityUp(float deltaTime) {
       if (axisLen > 1e-6f) {
          rotAxis = rotAxis * (1.0f / axisLen);
          float deltaAngle = std::acos(cosAngle);
-         flatForward_ = RotateAroundAxis(flatForward_, rotAxis, deltaAngle);
+         flatForward_ = RotateAroundUnitAxis(flatForward_, rotAxis, deltaAngle);
          float fLen = flatForward_.Length();
 
          if (fLen > 1e-6f) {
@@ -238,7 +102,7 @@ Vector3 GravityFollowCamera::SmoothGravityUp(float deltaTime) {
 /// @return 正規化済みの right 軸（= up × flatForward_）
 Vector3 GravityFollowCamera::RebuildBasis(const Vector3& up) {
    // flatForward_ を重力平面へ投影して正規化
-   flatForward_ = ProjectOnPlaneNorm(flatForward_, up, flatForward_);
+   TryProjectUnitDirection(flatForward_, up, flatForward_);
 
    // right = up × forward。退化判定を行い、退化時は代替軸から両軸を復元する
    Vector3 right = up.Cross(flatForward_);
@@ -265,7 +129,7 @@ Vector3 GravityFollowCamera::RebuildBasis(const Vector3& up) {
 void GravityFollowCamera::ComputeEyeAndUp(
    const Vector3& up, const Vector3& right, Vector3& outEye, Vector3& outCameraUp) const {
    // ピッチ後の前方方向（pivot から eye への逆方向）
-   Vector3 pitchedForward = RotateAroundAxis(flatForward_, right, pitch_);
+   Vector3 pitchedForward = RotateAroundUnitAxis(flatForward_, right, pitch_);
    float pfLen = pitchedForward.Length();
 
    if (pfLen > 1e-6f) {
@@ -278,7 +142,7 @@ void GravityFollowCamera::ComputeEyeAndUp(
 
    // cameraUp = 重力Upをピッチ軸（right）周りに同量回転させたベクトル
    // ピッチに合わせて Up もチルトさせることで、カメラが自然な傾きを保つ
-   outCameraUp = RotateAroundAxis(up, right, pitch_);
+   outCameraUp = RotateAroundUnitAxis(up, right, pitch_);
    float cuLen = outCameraUp.Length();
 
    if (cuLen > 1e-6f) {
@@ -383,22 +247,22 @@ void GravityFollowCamera::UpdateAccelerationEffect(CameraState& state, float del
    }
 
    // 目標は常に 0（自然長）。Spring の復元力と減衰で収束させる。
-   StepSpring1D(0.0f, springStiffness, springDamping, deltaTime, springFovOffset_, springFovVelocity_);
-   StepSpring1D(0.0f, springStiffness, springDamping, deltaTime, springDistanceOffset_, springDistanceVelocity_);
+   CameraMath::StepSpring1D(0.0f, springStiffness, springDamping, deltaTime, springFovOffset_, springFovVelocity_);
+   CameraMath::StepSpring1D(0.0f, springStiffness, springDamping, deltaTime, springDistanceOffset_, springDistanceVelocity_);
 
    // 目標 FOV = 通常FOV + 速度比例ブースト + Springキック
-   float baseFov = ClampCameraFov(fovDefault);
+   float baseFov = CameraMath::ClampCameraFov(fovDefault);
    float targetFov = baseFov + std::max(0.0f, fovBoostMax) * boostAlpha + springFovOffset_;
-   targetFov = ClampCameraFov(targetFov);
+   targetFov = CameraMath::ClampCameraFov(targetFov);
 
    // 最終FOVは指数平滑で追従
    if (!std::isfinite(currentFov_)) {
       currentFov_ = baseFov;
    }
 
-   float t = ExpSmoothingFactor(fovLerpSpeed, deltaTime);
+   float t = CameraMath::ExpSmoothingFactor(fovLerpSpeed, deltaTime);
    currentFov_ = currentFov_ + (targetFov - currentFov_) * t;
-   currentFov_ = ClampCameraFov(currentFov_);
+   currentFov_ = CameraMath::ClampCameraFov(currentFov_);
 
    state.fov = currentFov_;
 }
@@ -435,7 +299,7 @@ Vector3 GravityFollowCamera::SmoothEye(const Vector3& targetEye, float deltaTime
    // ピボット相対オフセットを補間する
    // → ピボットが動いてもオフセットの方向・長さが滑らかに変化するだけで
    //    補間パスがピボットを挟んで対側へ渡ることはない
-   float t = ExpSmoothingFactor(positionLerpSpeed, deltaTime);
+   float t = CameraMath::ExpSmoothingFactor(positionLerpSpeed, deltaTime);
    currentEyeOffset_ = Vector3::Lerp(currentEyeOffset_, targetOffset, t);
 
    // ワールド座標に戻して返す
@@ -490,7 +354,7 @@ void GravityFollowCamera::ProcessInput(const Vector2& mouseDelta, int32_t wheelD
 
          if (upLen > 1e-6f) {
             up = up * (1.0f / upLen);
-            flatForward_ = RotateAroundAxis(flatForward_, up, mouseDelta.x * rotateSpeed);
+            flatForward_ = RotateAroundUnitAxis(flatForward_, up, mouseDelta.x * rotateSpeed);
             float len = flatForward_.Length();
 
             if (len > 1e-6f) {
@@ -561,7 +425,7 @@ void GravityFollowCamera::ReadParameters(const nlohmann::json& data, [[maybe_unu
    rotateSpeed = GameEngine::JsonValue::ReadFloat(data, "rotateSpeed", rotateSpeed);
    scrollSpeed = GameEngine::JsonValue::ReadFloat(data, "scrollSpeed", scrollSpeed);
    gravityUpLerpSpeed = GameEngine::JsonValue::ReadFloat(data, "gravityUpLerpSpeed", gravityUpLerpSpeed);
-   fovDefault = ClampCameraFov(GameEngine::JsonValue::ReadFloat(data, "fovDefault", fovDefault));
+   fovDefault = CameraMath::ClampCameraFov(GameEngine::JsonValue::ReadFloat(data, "fovDefault", fovDefault));
    fovBoostMax = std::max(0.0f, GameEngine::JsonValue::ReadFloat(data, "fovBoostMax", fovBoostMax));
    fovLerpSpeed = GameEngine::JsonValue::ReadFloat(data, "fovLerpSpeed", fovLerpSpeed);
    speedBoostThreshold = GameEngine::JsonValue::ReadFloat(data, "speedBoostThreshold", speedBoostThreshold);
@@ -620,7 +484,7 @@ void GravityFollowCamera::ReadParameters(const nlohmann::json& data, [[maybe_unu
    if (initializeRuntime) {
       // 保存時の一時的な FOV/spring 状態をゲーム開始時へ持ち越すと、
       // 初回の速度差や大きな dt と合わさって画角が負へ飛ぶため設定値から再開する。
-      currentFov_ = ClampCameraFov(fovDefault);
+      currentFov_ = CameraMath::ClampCameraFov(fovDefault);
       springFovOffset_ = 0.0f;
       springFovVelocity_ = 0.0f;
       springDistanceOffset_ = 0.0f;

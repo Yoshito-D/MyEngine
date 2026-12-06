@@ -133,7 +133,7 @@ void PlayModeController::RequestStep() {
 #ifdef USE_IMGUI
 bool PlayModeController::SaveComponent(Object& object, const std::string& componentTypeName) {
    auto reportFailure = [](const std::string& reason) {
-      Logger::Warning("Play mode component save failed: " + reason, Logger::LogChannel::Editor);
+      Logger::Error("Play mode component save failed: " + reason, Logger::LogChannel::Editor);
       return false;
    };
 
@@ -168,7 +168,7 @@ bool PlayModeController::SaveComponent(Object& object, const std::string& compon
    Scene* scene = EngineContext::GetCurrentScene();
    EditorSceneContext* editorContext = EngineContext::GetEditorSceneContext();
 
-   if (!editorContext) {
+   if (!scene || !editorContext) {
       return reportFailure("editor scene context is not available");
    }
 
@@ -189,6 +189,11 @@ bool PlayModeController::SaveComponent(Object& object, const std::string& compon
       if (!PatchSceneComponentData(
              savedSceneData, object.GetEntityId(), componentTypeName, componentData, object.GetParentEntityId())) {
          return reportFailure("component was not found in " + sceneFilePath.generic_string());
+      }
+      // 再生中だけの親や外部編集で生じた循環を、ディスクと停止時の復元元の両方で拒否する。
+      if (!SceneWorld::IsValidSnapshot(patchedSnapshot) || !SceneWorld::IsValidSnapshot(savedSceneData)) {
+         return reportFailure("invalid scene after patching " + sceneFilePath.generic_string() + ", object=" +
+                              object.GetEntityId() + ", parent=" + object.GetParentEntityId());
       }
    } catch (...) {
       return reportFailure("saved scene data is invalid");

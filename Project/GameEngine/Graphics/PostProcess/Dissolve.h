@@ -7,6 +7,7 @@
 #include <wrl.h>
 
 namespace GameEngine {
+class TextureManager;
 class Texture;
 
 /// @brief ディゾルブの見た目とマスクUVをまとめた実行時パラメーター
@@ -24,6 +25,9 @@ struct DissolveParams {
 /// @brief マスクテクスチャを使ったディゾルブ効果
 class Dissolve : public PostProcess {
 public:
+   /// @brief マスクの名前を解決するテクスチャ管理へ接続する。
+   explicit Dissolve(TextureManager& textures) : textures_(textures) {}
+
    /// @brief HLSLのDissolveCBと同じ定数バッファレイアウト
    struct DissolveCB {
       float threshold;        ///< 可視／消失境界のしきい値
@@ -44,12 +48,6 @@ public:
    /// @brief 入力カラーへ2Dマスクを使ったディゾルブを適用する。
    /// @param inputSrv 入力カラーのSRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
-
-#ifdef USE_IMGUI
-
-   /// @brief ディゾルブ設定とマスクプレビューのエディターUIを描画する。
-   void ImGuiEdit() override;
-#endif
 
    /// @brief エディター表示と保存識別に使用するエフェクト名を取得する。
    /// @return エフェクト名
@@ -89,9 +87,11 @@ public:
    const std::string& GetMaskTextureName() const { return maskTextureName_; }
 
 private:
+   friend class PostProcessInspector;
    DissolveParams params_; ///< 現在の正規化済みパラメーター。
    /// @brief 現在指定されているマスクテクスチャ名。
    std::string maskTextureName_ = "noise0";
+   TextureManager& textures_; ///< マスクの名前を解決するアセットサービス。
    Texture* maskTexture_ = nullptr;     ///< マスクとして参照するテクスチャへの非所有参照。
    bool maskTextureLookupDirty_ = true; ///< マスクテクスチャ名から実体を再検索する必要があるかどうか。
 

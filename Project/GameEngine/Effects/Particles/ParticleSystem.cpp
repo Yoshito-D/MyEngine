@@ -10,7 +10,7 @@
 #include "GameEngine/Math/MathUtils.h"
 #include "GameEngine/Scene/Camera/Camera.h"
 #include "GameEngine/Graphics/Resources/Material.h"
-#include "GameEngine/Framework/EngineContext.h"
+#include "GameEngine/Assets/AssetManager.h"
 #include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Utility/JsonFile.h"
 #include <numbers>
@@ -113,7 +113,7 @@ void ParticleSystem::RebuildParticleMesh() {
    meshModule->RebuildMesh(*quadMesh_);
 }
 
-ParticleSystem::ParticleSystem(GraphicsDevice& device) : device_(device) {
+ParticleSystem::ParticleSystem(GraphicsDevice& device, AssetManager& assets) : device_(device), assets_(assets) {
    gpu_ = std::make_unique<ParticleGpuSimulation>();
    trails_ = std::make_unique<ParticleTrailRuntime>();
 
@@ -509,7 +509,7 @@ Matrix4x4 ParticleSystem::BuildParticleUVTransform(const Particle& particle) con
           (MakeScaleMatrix(Vector3(uSize, vSize, 1.0f)) * MakeTranslateMatrix(Vector3(uOffset, vOffset, 0.0f)));
 }
 
-void ParticleSystem::UpdateMatrix(Camera* camera) {
+void ParticleSystem::UpdateMatrix(Camera* camera, bool simulate) {
    if (!camera || !rendererModule_) return;
 
    const Matrix4x4 viewProjectionMatrix = camera->GetViewProjectionMatrix();
@@ -543,14 +543,8 @@ void ParticleSystem::UpdateMatrix(Camera* camera) {
       Vector4(cameraTransform.translation.x, cameraTransform.translation.y, cameraTransform.translation.z, 1.0f);
    settings.cameraRight = Vector4(cameraRight.x, cameraRight.y, cameraRight.z, 0.0f);
    settings.cameraUp = Vector4(cameraUp.x, cameraUp.y, cameraUp.z, 0.0f);
-   float simulationDeltaTime = gpu_->GetDeltaTime();
-#ifdef USE_IMGUI
-   // ポーズ中はCPU更新が省略されるため、前フレームのGPU用デルタタイムを再利用させない。
-   // ShouldRunRuntimeUpdate はステップ実行中だけtrueになるので、1フレーム送りは従来どおり動作する。
-   if (!EngineContext::ShouldRunRuntimeUpdate()) {
-      simulationDeltaTime = 0.0f;
-   }
-#endif
+   // CPU更新が止まっているフレームでは、前フレームのGPU用デルタタイムを再利用しない。
+   const float simulationDeltaTime = simulate ? gpu_->GetDeltaTime() : 0.0f;
    settings.cameraForward = Vector4(cameraForward.x, cameraForward.y, cameraForward.z, simulationDeltaTime);
    const std::int32_t billboardType = modelAsset_ ? static_cast<std::int32_t>(RendererModule::BillboardType::None)
                                                   : static_cast<std::int32_t>(rendererModule_->GetBillboardType());
@@ -721,7 +715,7 @@ bool ParticleSystem::SetModelAssetId(const std::string& assetId) {
       return true;
    }
 
-   auto asset = EngineContext::LoadModelByAssetId(assetId);
+   auto asset = assets_.GetModelAssetManager()->LoadModelByAssetId(assetId);
 
    if (!asset) {
       return false;
@@ -752,7 +746,7 @@ void ParticleSystem::SetTextureName(const std::string& textureName) {
       return;
    }
 
-   Texture* texture = EngineContext::GetTexture(textureName_);
+   Texture* texture = assets_.GetTextureManager()->GetTexture(textureName_);
 
    if (texture) {
       if (texture->GetMetadata().IsCubemap()) {
@@ -777,7 +771,7 @@ Texture* ParticleSystem::GetRibbonTexture() const {
       return texture_;
    }
 
-   Texture* ribbonTexture = EngineContext::GetTexture(trailModule_->GetTextureName());
+   Texture* ribbonTexture = assets_.GetTextureManager()->GetTexture(trailModule_->GetTextureName());
 
    if (!ribbonTexture || ribbonTexture->GetMetadata().IsCubemap()) {
       return texture_;
@@ -893,9 +887,9 @@ void ParticleSystem::QueueGpuParticleCommand(uint32_t particleIndex, bool overwr
    gpu_->Queue(request);
 }
 
-void ParticleSystem::DispatchGpuSimulation(const PipelineManager* pipelineManager) {
+void ParticleSystem::DispatchGpuSimulation(const PipelineManager* pipelineManager, bool simulate) {
    if (!CanUseGpuSimulation()) return;
-   if (EngineContext::GetDeltaTime() <= 0.0f) {
+   if (!simulate) {
       gpu_->DispatchRender(pipelineManager);
       return;
    }
@@ -1314,7 +1308,7 @@ bool ParticleSystem::FromJson(const nlohmann::json& j) {
       const std::string textureName = j.value("textureName", textureName_);
 
       if (j.contains("textureName")) {
-         texture = textureName.empty() ? nullptr : EngineContext::GetTexture(textureName);
+         texture = textureName.empty() ? nullptr : assets_.GetTextureManager()->GetTexture(textureName);
 
          if (!textureName.empty() && (!texture || texture->GetMetadata().IsCubemap())) {
             Logger::Fail("Invalid particle texture: " + textureName);
@@ -1325,7 +1319,7 @@ bool ParticleSystem::FromJson(const nlohmann::json& j) {
 
       if (const auto id = j.find("modelAssetId"); id != j.end()) {
          const auto& assetId = id->get_ref<const std::string&>();
-         model = assetId.empty() ? nullptr : EngineContext::LoadModelByAssetId(assetId);
+         model = assetId.empty() ? nullptr : assets_.GetModelAssetManager()->LoadModelByAssetId(assetId);
 
          if (!assetId.empty() && !model) {
             Logger::Fail("Could not load particle model: " + assetId);

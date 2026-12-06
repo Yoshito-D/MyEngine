@@ -167,23 +167,21 @@ void RaceManagerComponent::UpdateIntro(float deltaTime) {
 void RaceManagerComponent::UpdateFinished(float deltaTime) {
    // リスタートを選んだ場合は自動遷移より優先し、二重のシーン要求を防ぐ。
    restartRequested_ = restartRequested_ && GameEngine::EngineContext::IsSceneTransitioning();
-   if (restartRequested_ || nextScene_.empty() || autoSceneChangeRequested_) return;
+   if (restartRequested_ || nextScene_.empty() || autoSceneChange_) return;
 
    finishElapsed_ += deltaTime;
 
    if (finishElapsed_ < finishDelay_ || GameEngine::EngineContext::IsSceneTransitioning()) return;
 
-   using GameEngine::SceneRequestStatus;
-   const auto request = GameEngine::EngineContext::RequestSceneChange(nextScene_);
-
-   if (request == SceneRequestStatus::Accepted) {
-      autoSceneChangeRequested_ = true;
-      Logger::GameInfo("Race advancing to next scene: " + nextScene_);
-   } else if (request != SceneRequestStatus::Busy) {
-      const auto* manager = GameEngine::EngineContext::GetSceneManager();
-      const auto reason = manager ? manager->GetLastRequestError() : "scene manager is unavailable";
-      Logger::Fail("Cannot start the race's nextScene " + nextScene_ + ": " + reason, Logger::LogChannel::Game);
+   auto* manager = GameEngine::EngineContext::GetSceneManager();
+   if (!manager) {
+      Logger::Fail("Scene manager unavailable for race transition to " + nextScene_, Logger::LogChannel::Game);
    }
+   autoSceneChange_ = manager->RequestTrackedSceneChange(nextScene_);
+}
+
+bool RaceManagerComponent::HasAutoSceneChangeFailed() const {
+   return autoSceneChange_ && autoSceneChange_->status == GameEngine::SceneLoadStatus::Rejected;
 }
 
 void RaceManagerComponent::OnReferencesChanged(GameEngine::SceneWorld& sceneWorld) {
@@ -279,7 +277,7 @@ void RaceManagerComponent::Restart() {
    startGateExited_ = false;
    gateEvents_ = {};
    finishElapsed_ = 0.0f;
-   autoSceneChangeRequested_ = false;
+   autoSceneChange_.reset();
    recordUpdateFailed_ = false;
    restartRequested_ = false;
    restartAfterUpdate_ = false;

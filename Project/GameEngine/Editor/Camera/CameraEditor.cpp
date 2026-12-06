@@ -135,11 +135,16 @@ void CameraEditor::RecordCameraEdit(VirtualCamera* camera, const nlohmann::json&
 }
 
 void CameraEditor::SetTargetVirtualCamera(VirtualCamera* vcam) {
-   if (targetVirtualCamera_ != vcam) {
+   if (GetTargetVirtualCamera() != vcam) {
       FinishEdits();
    }
 
-   targetVirtualCamera_ = vcam;
+   targetCameraId_ = world_ && vcam ? vcam->GetId() : "";
+   externalVirtualCamera_ = targetCameraId_.empty() ? vcam : nullptr;
+}
+
+VirtualCamera* CameraEditor::GetTargetVirtualCamera() const {
+   return world_ && !targetCameraId_.empty() ? world_->FindVirtualCamera(targetCameraId_) : externalVirtualCamera_;
 }
 
 void CameraEditor::SetTargetBrain(CinemachineBrain* brain) {
@@ -149,23 +154,12 @@ void CameraEditor::SetTargetBrain(CinemachineBrain* brain) {
    // Brain経由で出力カメラの非所有参照を取得する。
    targetCamera_ = brain ? brain->GetOutputCamera() : nullptr;
 
-   // brain変更時は選択状態をリセット
-   // VirtualCameraの所有Registryが切り替わるため、以前のindexと生ポインターを新しい一覧へ持ち越さない。
-   targetVirtualCamera_ = nullptr;
-   selectedVirtualCameraIndex_ = -1;
+   // シーン切替で以前のワールドやデバッグカメラへの参照を持ち越さない。
+   targetCameraId_.clear();
+   externalVirtualCamera_ = nullptr;
 }
 
 void CameraEditor::ShowEditorWindow() {
-   // Reload/Stopでカメラ一覧が再構築されても、別タブのギズモから旧実体へ触れない。
-   if (targetBrain_ && targetVirtualCamera_) {
-      const auto& cameras = targetBrain_->GetVirtualCameras();
-
-      if (std::find(cameras.begin(), cameras.end(), targetVirtualCamera_) == cameras.end()) {
-         targetVirtualCamera_ = nullptr;
-         selectedVirtualCameraIndex_ = -1;
-      }
-   }
-
    bool visible = EngineContext::GetEditorWindowVisibility("CameraEditor", {"カメラエディタ", "Camera Editor"}, false);
 
    if (!visible) {
@@ -255,67 +249,37 @@ void CameraEditor::ShowEditorWindow() {
 void CameraEditor::ShowVirtualCameraTab() {
    // Brainが設定されている場合は登録一覧からVirtualCameraを選択
    if (targetBrain_) {
-      const auto& vcams = targetBrain_->GetVirtualCameras();
-
-      // 選択状態を毎フレーム検証
-      // Scene切替などでBrain側から削除されたCameraをInspectorが参照し続けないようにする。
-      if (targetVirtualCamera_) {
-         std::int32_t foundIndex = -1;
-
-         for (size_t i = 0; i < vcams.size(); ++i) {
-            if (vcams[i] == targetVirtualCamera_) {
-               foundIndex = static_cast<std::int32_t>(i);
-               break;
-            }
-         }
-
-         if (foundIndex == -1) {
-            targetVirtualCamera_ = nullptr;
-            selectedVirtualCameraIndex_ = -1;
-         } else {
-            selectedVirtualCameraIndex_ = foundIndex;
-         }
-      }
-
-      ImGui::BeginDisabled(EngineContext::IsInPlayMode());
+      ImGui::BeginDisabled(!context_ || EngineContext::IsInPlayMode());
 
       if (ImGui::Button(Tr("カメラを作成", "Create Camera"))) {
-         if (auto* world = world_) {
-            if (auto* camera = world->CreateVirtualCamera("Virtual Camera")) {
-               // 現在のビューを初期構図として使い、空シーンでも配置場所が分かるようにする。
-               CameraState state;
+         // 現在のビューを初期構図として使い、空シーンでも配置場所が分かるようにする。
+         CameraState state;
 
-               if (targetCamera_) {
-                  state.transform = targetCamera_->GetTransform();
-                  state.fov = targetCamera_->GetFovY();
-                  state.nearClip = targetCamera_->GetNearClip();
-                  state.farClip = targetCamera_->GetFarClip();
-               }
+         if (targetCamera_) {
+            state.transform = targetCamera_->GetTransform();
+            state.fov = targetCamera_->GetFovY();
+            state.nearClip = targetCamera_->GetNearClip();
+            state.farClip = targetCamera_->GetFarClip();
+         }
 
-               camera->SetState(state);
-               SetTargetVirtualCamera(camera);
-               selectedVirtualCameraIndex_ = static_cast<std::int32_t>(vcams.size()) - 1;
-               EditorUI::MarkChanged();
-            }
+         if (auto* camera = context_->CreateCamera(state)) {
+            SetTargetVirtualCamera(camera);
          }
       }
 
       ImGui::SameLine();
-      ImGui::BeginDisabled(!targetVirtualCamera_ || targetVirtualCamera_->GetId().empty());
+      auto* selected = GetTargetVirtualCamera();
+      ImGui::BeginDisabled(!selected || selected->GetId().empty());
 
       if (ImGui::Button(Tr("カメラを削除", "Delete Camera"))) {
-         FinishEdits();
-         if (auto* world = world_) {
-            if (world->RemoveVirtualCamera(targetVirtualCamera_)) {
-               targetVirtualCamera_ = nullptr;
-               selectedVirtualCameraIndex_ = -1;
-               EditorUI::MarkChanged();
-            }
-         }
+         context_->DeleteCamera(selected->GetId());
       }
 
       ImGui::EndDisabled();
       ImGui::EndDisabled();
+
+      // 追加・削除後の一覧を取得し、このフレームから新しい構成を描画する。
+      const auto vcams = targetBrain_->GetVirtualCameras();
 
       // 左ペイン：カメラ一覧
       ImGui::BeginChild("VCamList", ImVec2(180, 0), true);
@@ -341,8 +305,7 @@ void CameraEditor::ShowVirtualCameraTab() {
             snprintf(label, sizeof(label), "%s%s", vcamName.c_str(), isActive ? " *" : "");
          }
 
-         if (ImGui::Selectable(label, selectedVirtualCameraIndex_ == static_cast<std::int32_t>(i))) {
-            selectedVirtualCameraIndex_ = static_cast<std::int32_t>(i);
+         if (ImGui::Selectable(label, vcam == GetTargetVirtualCamera())) {
             SetTargetVirtualCamera(vcam);
          }
 
@@ -356,8 +319,8 @@ void CameraEditor::ShowVirtualCameraTab() {
       // 右ペイン：選択中VirtualCameraの詳細
       ImGui::BeginChild("VCamInspector", ImVec2(0, 0), false);
 
-      if (targetVirtualCamera_) {
-         ShowVirtualCameraInspector(targetVirtualCamera_);
+      if (auto* camera = GetTargetVirtualCamera()) {
+         ShowVirtualCameraInspector(camera);
       } else {
          ImGui::TextDisabled(
             "%s", Tr("リストから仮想カメラを選択してください", "Select a virtual camera from the list"));
@@ -367,8 +330,8 @@ void CameraEditor::ShowVirtualCameraTab() {
 
    } else {
       // Brainなし：単一のVirtualCameraを直接表示
-      if (targetVirtualCamera_) {
-         ShowVirtualCameraInspector(targetVirtualCamera_);
+      if (auto* camera = GetTargetVirtualCamera()) {
+         ShowVirtualCameraInspector(camera);
       } else {
          ImGui::TextDisabled("%s", Tr("仮想カメラが選択されていません", "No virtual camera selected"));
       }
@@ -523,7 +486,7 @@ void CameraEditor::ShowVirtualCameraInspector(VirtualCamera* vcam) {
                   DrawParameterAssetControls(*component);
                   const auto parametersBefore = component->GetSharedParameters();
                   inspector->DrawInspector();
-                  component->CommitParameterEdit(parametersBefore, ImGui::IsAnyItemActive());
+                  RecordParameterAssetPreview(*component, parametersBefore);
                }
 
                ImGui::TreePop();
@@ -609,25 +572,6 @@ void CameraEditor::ShowBrainInspector(CinemachineBrain* brain) {
    if (ImGui::CollapsingHeader(registeredHeader.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
       const auto& vcams = brain->GetVirtualCameras();
 
-      // 選択状態の検証・同期
-      if (targetVirtualCamera_) {
-         std::int32_t foundIndex = -1;
-
-         for (size_t i = 0; i < vcams.size(); ++i) {
-            if (vcams[i] == targetVirtualCamera_) {
-               foundIndex = static_cast<std::int32_t>(i);
-               break;
-            }
-         }
-
-         if (foundIndex == -1) {
-            targetVirtualCamera_ = nullptr;
-            selectedVirtualCameraIndex_ = -1;
-         } else {
-            selectedVirtualCameraIndex_ = foundIndex;
-         }
-      }
-
       ImGui::Text("%s: %zu", Tr("数", "Count"), vcams.size());
       ImGui::Separator();
 
@@ -645,8 +589,7 @@ void CameraEditor::ShowBrainInspector(CinemachineBrain* brain) {
          snprintf(label, sizeof(label), "[%zu] %s:%d%s", i, Tr("優先度", "Priority"), vcam->GetPriority(),
             isActive ? Tr(" [有効]", " [ACTIVE]") : "");
 
-         if (ImGui::Selectable(label, selectedVirtualCameraIndex_ == static_cast<std::int32_t>(i))) {
-            selectedVirtualCameraIndex_ = static_cast<std::int32_t>(i);
+         if (ImGui::Selectable(label, vcam == GetTargetVirtualCamera())) {
             SetTargetVirtualCamera(vcam);
          }
 
@@ -669,8 +612,8 @@ void CameraEditor::DrawGizmos(Camera* viewCamera) {
    if (!showGizmo_ || !viewCamera) return;
 
    // ImGuizmo と同じ対象だけを表示し、複数カメラの視錐台で編集対象を見失わないようにする。
-   if (targetVirtualCamera_) {
-      gizmo_.DrawFrustum(targetVirtualCamera_, viewCamera);
+   if (auto* camera = GetTargetVirtualCamera()) {
+      gizmo_.DrawFrustum(camera, viewCamera);
       return;
    }
 
@@ -687,17 +630,17 @@ void CameraEditor::DrawSceneGizmos(
       return;
    }
 
-   if (targetVirtualCamera_) {
-      const auto before = targetVirtualCamera_->Serialize();
-      CameraState state = targetVirtualCamera_->GetState();
+   if (auto* camera = GetTargetVirtualCamera()) {
+      const auto before = camera->Serialize();
+      CameraState state = camera->GetState();
 
       if (DrawTransformGizmo(
              state.transform, viewCamera, viewportX, viewportY, viewportWidth, viewportHeight, "VirtualCamera")) {
          // 手動Transformを正本へ戻し、以前のView行列Overrideが編集結果を上書きしないようにする。
          state.hasViewMatrixOverride = false;
-         targetVirtualCamera_->SetState(state);
+         camera->SetState(state);
 
-         RecordCameraEdit(targetVirtualCamera_, before, true);
+         RecordCameraEdit(camera, before, true);
       }
 
       FinishEditsIfIdle();

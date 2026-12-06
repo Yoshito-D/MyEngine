@@ -55,7 +55,11 @@ Microsoft::WRL::ComPtr<ID3D12Resource> CreateUavBufferResource(ID3D12Device* dev
    Microsoft::WRL::ComPtr<ID3D12Resource> resource;
    HRESULT hr = device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc,
       D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(resource.GetAddressOf()));
-   assert(SUCCEEDED(hr));
+   if (FAILED(hr)) {
+      ResourceHelper::CheckGraphicsResult(
+         hr, std::format("Create skinned vertex UAV, {} bytes", sizeInBytes).c_str(), device);
+   }
+
    return resource;
 }
 
@@ -181,15 +185,10 @@ void SkinCluster::CreateOutputSkinningResources(
          skinCluster.skinnedVertexUavHandles_[meshIndex].first);
 
       // 頂点数はDispatch側の範囲外アクセス防止に使う。CBV要件に合わせて確保サイズを整列する。
-      skinCluster.skinningConstantBuffers_[meshIndex] =
-         ResourceHelper::CreateBufferResource(d3dDevice, AlignConstantBufferSize(sizeof(GpuSkinningConstants)));
-      skinCluster.skinningConstantBuffers_[meshIndex]->Map(
-         0, nullptr, reinterpret_cast<void**>(&skinCluster.mappedSkinningConstants_[meshIndex]));
-
-      if (skinCluster.mappedSkinningConstants_[meshIndex]) {
-         skinCluster.mappedSkinningConstants_[meshIndex]->numVertices =
-            static_cast<uint32_t>(mesh.vertices.size());
-      }
+      skinCluster.skinningConstantBuffers_[meshIndex] = ResourceHelper::CreateMappedBufferResource(d3dDevice,
+         AlignConstantBufferSize(sizeof(GpuSkinningConstants)), "skinning constants",
+         skinCluster.mappedSkinningConstants_[meshIndex]);
+      skinCluster.mappedSkinningConstants_[meshIndex]->numVertices = static_cast<uint32_t>(mesh.vertices.size());
    }
 }
 
@@ -230,21 +229,21 @@ bool ModelAsset::LoadFile(GraphicsDevice* device, const std::string& modelPath, 
       // 静的な入力頂点/インデックスは永続MapしたUPLOADリソースへ転送する。
       // 描画中もCPUポインターを保持し、アセット寿命中に再生成しない前提である。
       vertexResources_[i] =
-         ResourceHelper::CreateBufferResource(d3dDevice, sizeof(Mesh::VertexData) * mesh.vertices.size());
+         ResourceHelper::CreateMappedBufferResource(d3dDevice, sizeof(Mesh::VertexData) * mesh.vertices.size(),
+            "model vertices", mappedVertexData_[i]);
 
       vertexBufferViews_[i].BufferLocation = vertexResources_[i]->GetGPUVirtualAddress();
       vertexBufferViews_[i].SizeInBytes = static_cast<UINT>(sizeof(Mesh::VertexData) * mesh.vertices.size());
       vertexBufferViews_[i].StrideInBytes = sizeof(Mesh::VertexData);
 
-      vertexResources_[i]->Map(0, nullptr, reinterpret_cast<void**>(&mappedVertexData_[i]));
       std::memcpy(mappedVertexData_[i], mesh.vertices.data(), sizeof(Mesh::VertexData) * mesh.vertices.size());
 
-      indexResources_[i] = ResourceHelper::CreateBufferResource(d3dDevice, sizeof(uint32_t) * mesh.indices.size());
+      indexResources_[i] = ResourceHelper::CreateMappedBufferResource(d3dDevice, sizeof(uint32_t) * mesh.indices.size(),
+         "model indices", mappedIndexData_[i]);
       indexBufferViews_[i].BufferLocation = indexResources_[i]->GetGPUVirtualAddress();
       indexBufferViews_[i].Format = DXGI_FORMAT_R32_UINT;
       indexBufferViews_[i].SizeInBytes = static_cast<UINT>(sizeof(uint32_t) * mesh.indices.size());
 
-      indexResources_[i]->Map(0, nullptr, reinterpret_cast<void**>(&mappedIndexData_[i]));
       std::memcpy(mappedIndexData_[i], mesh.indices.data(), sizeof(uint32_t) * mesh.indices.size());
    }
 
@@ -286,10 +285,9 @@ std::optional<SkinCluster> SkinCluster::CreateInstance(
    instance.influenceDescriptors_ = influenceDescriptors_;
    ID3D12Device* d3dDevice = device->GetDevice();
 
-   instance.paletteResource_ =
-      ResourceHelper::CreateBufferResource(d3dDevice, sizeof(GpuSkinningPaletteEntry) * skeleton.GetJoints().size());
    GpuSkinningPaletteEntry* paletteData = nullptr;
-   instance.paletteResource_->Map(0, nullptr, reinterpret_cast<void**>(&paletteData));
+   instance.paletteResource_ = ResourceHelper::CreateMappedBufferResource(d3dDevice,
+      sizeof(GpuSkinningPaletteEntry) * skeleton.GetJoints().size(), "skinning palette", paletteData);
    instance.mappedPalette_ = {paletteData, skeleton.GetJoints().size()};
 
    instance.paletteSrvHandle_ = AllocateSrvUavDescriptor(device, instance.paletteDescriptor_);
@@ -533,10 +531,9 @@ SkinCluster SkinCluster::Create(GraphicsDevice* device, const Skeleton& skeleton
    }
 
    // 1) palette用Resourceを確保
-   skinCluster.paletteResource_ =
-      ResourceHelper::CreateBufferResource(d3dDevice, sizeof(GpuSkinningPaletteEntry) * skeleton.GetJoints().size());
    GpuSkinningPaletteEntry* paletteData = nullptr;
-   skinCluster.paletteResource_->Map(0, nullptr, reinterpret_cast<void**>(&paletteData));
+   skinCluster.paletteResource_ = ResourceHelper::CreateMappedBufferResource(d3dDevice,
+      sizeof(GpuSkinningPaletteEntry) * skeleton.GetJoints().size(), "skinning palette", paletteData);
    skinCluster.mappedPalette_ = {paletteData, skeleton.GetJoints().size()};
 
    // 2) palette用SRVを作成
@@ -564,11 +561,9 @@ SkinCluster SkinCluster::Create(GraphicsDevice* device, const Skeleton& skeleton
    // 4) influence用VBVを作成
    for (size_t meshIndex = 0; meshIndex < modelData.meshes.size(); ++meshIndex) {
       const auto& mesh = modelData.meshes[meshIndex];
-      skinCluster.influenceResources_[meshIndex] =
-         ResourceHelper::CreateBufferResource(d3dDevice, sizeof(VertexInfluence) * mesh.vertices.size());
-
       VertexInfluence* mappedInfluence = nullptr;
-      skinCluster.influenceResources_[meshIndex]->Map(0, nullptr, reinterpret_cast<void**>(&mappedInfluence));
+      skinCluster.influenceResources_[meshIndex] = ResourceHelper::CreateMappedBufferResource(d3dDevice,
+         sizeof(VertexInfluence) * mesh.vertices.size(), "vertex influences", mappedInfluence);
       skinCluster.mappedInfluenceData_[meshIndex] = mappedInfluence;
 
       // weightsの0は空きスロット判定に使い、jointIndicesの-1は未割り当てをシェーダーへ明示する。

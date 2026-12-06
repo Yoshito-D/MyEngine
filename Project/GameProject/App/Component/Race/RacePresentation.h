@@ -11,7 +11,7 @@ class SceneWorld;
 }
 
 namespace App {
-class VehicleController;
+class MotionStop;
 class CameraModeSwitcher;
 class VehicleSpeedPostEffectController;
 
@@ -77,7 +77,7 @@ private:
    bool cameraSwitcherEnabledWhenUnlocked_ = false;      ///< 操作ロック解除時に戻すカメラ切り替えの元の有効状態。
    bool speedPostEffectEnabledWhenRacing_ = false;       ///< レース再開時に戻す速度演出制御の元の有効状態。
    /// @brief プレイヤーの車両操作を制御するコンポーネントへの非所有参照。
-   VehicleController* vehicleController_ = nullptr;
+   MotionStop* motionStop_ = nullptr;
    CameraModeSwitcher* cameraSwitcher_ = nullptr;  ///< プレイヤーの仮想カメラ切り替えを行うコンポーネントへの参照。
    /// @brief プレイヤー速度に応じた画面演出を制御するコンポーネントへの参照。
    VehicleSpeedPostEffectController* speedPostEffectController_ = nullptr;

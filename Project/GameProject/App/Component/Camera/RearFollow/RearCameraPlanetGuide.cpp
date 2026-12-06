@@ -1,9 +1,13 @@
 #include "GameProject/App/Component/Camera/RearFollow/RearCameraPlanetGuide.h"
 #include <cstdint>
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 
 namespace App {
-using namespace RearCameraMath;
+using namespace CameraMath;
+
+namespace {
+constexpr float kPlanetVisibilityGainFadeRange = 0.08f;
+}
 
 /// @brief 空中時にカメラ方向を近傍惑星側へ寄せるための方向と係数を更新する
 /// @details 注視点はプレイヤー中心のまま保ち、eye 側の回り込み方向だけを補間する。

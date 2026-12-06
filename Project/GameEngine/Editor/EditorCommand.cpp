@@ -10,10 +10,14 @@ bool EditorCommandStack::Execute(std::unique_ptr<IEditorCommand> command, Editor
       return false;
    }
 
-   // 新しい分岐を実行した時点で以前のRedo履歴は到達不能になるため破棄する。
+   RecordApplied(std::move(command));
+   return true;
+}
+
+void EditorCommandStack::RecordApplied(std::unique_ptr<IEditorCommand> command) {
+   // 新しい分岐を確定した時点で以前のRedo履歴は到達不能になる。
    undoStack_.push_back(std::move(command));
    redoStack_.clear();
-   return true;
 }
 
 bool EditorCommandStack::Undo(EditorCommandTarget& context) {
@@ -134,6 +138,14 @@ bool EditObjectStateCommand::Undo(EditorCommandTarget& context) {
 
 bool EditObjectStateCommand::Apply(EditorCommandTarget& context, const nlohmann::json& snapshot) {
    return context.ApplySnapshot(id_, snapshot, particle_);
+}
+
+bool VirtualCameraMembershipCommand::Execute(EditorCommandTarget& context) {
+   return context.SetCameraPresent(snapshot_, create_, position_);
+}
+
+bool VirtualCameraMembershipCommand::Undo(EditorCommandTarget& context) {
+   return context.SetCameraPresent(snapshot_, !create_, position_);
 }
 
 EditVirtualCameraStateCommand::EditVirtualCameraStateCommand(

@@ -59,6 +59,8 @@ public:
 #endif
 
 private:
+   enum class ResultDisplay { Hidden, Finished, TransitionFailed };
+
    void ReadParameters(const nlohmann::json& data);
 
    void RefreshSelectionText(MenuSelectionAnimationComponent& animation);
@@ -70,7 +72,7 @@ private:
    RaceManagerComponent* raceManager_ = nullptr; ///< 参照解決済みレース管理コンポーネントへの非所有参照。
    MenuNavigation navigation_;                   ///< 共通の選択位置と入力抑制。
    bool resultRequested_ = false;                ///< 結果表示への切り替えを要求済みかどうか。
-   bool showingResult_ = false;                  ///< 現在レース結果のメニューを表示しているかどうか。
+   ResultDisplay display_ = ResultDisplay::Hidden; ///< 現在表示している結果本文。
 };
 
 } // namespace App

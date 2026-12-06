@@ -9,11 +9,9 @@
 
 namespace GameEngine {
 void DirectionalLight::Create(ID3D12Device& device, std::uint32_t color, const Vector3& direction, float intensity) {
-   directionalLightResource_ =
-      ResourceHelper::CreateBufferResource(&device, sizeof(DirectionalLightData));
-
    // 書き込むためのアドレスを取得
-   directionalLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_));
+   directionalLightResource_ = ResourceHelper::CreateMappedBufferResource(
+      &device, sizeof(DirectionalLightData), "directional light", directionalLightData_);
 
    directionalLightData_->color = ConvertUIntToColor(color);
    directionalLightData_->direction = direction;

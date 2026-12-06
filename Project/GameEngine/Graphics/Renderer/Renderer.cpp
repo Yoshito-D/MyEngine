@@ -1,8 +1,4 @@
 #include "GameEngine/pch.h"
-#include "GameEngine/UI/UISystem.h"
-#include "GameEngine/UI/UIComponents.h"
-#include "GameEngine/Scene/Scene.h"
-#include "GameEngine/Input/InputActionService.h"
 #include <cstdint>
 #include <stdexcept>
 #include "GameEngine/Graphics/Renderer/Renderer.h"
@@ -21,13 +17,6 @@
 #include "GameEngine/Scene/Light/SpotLight.h"
 #include "GameEngine/Scene/Light/AreaLight.h"
 #include "GameEngine/Effects/Particles/ParticleSystem.h"
-#include "GameEngine/Graphics/PostProcess/Grayscale.h"
-#include "GameEngine/Graphics/PostProcess/RadialBlur.h"
-#include "GameEngine/Graphics/PostProcess/GaussFilter.h"
-#include "GameEngine/Graphics/PostProcess/Vignette.h"
-#include "GameEngine/Graphics/PostProcess/ChromaticAberration.h"
-#include "GameEngine/Graphics/PostProcess/ShockWave.h"
-#include "GameEngine/Graphics/PostProcess/Pixelation.h"
 #include "GameEngine/Math/MathUtils.h"
 #include "GameEngine/Assets/AssetManager.h"
 #include "GameEngine/Assets/Animation/AnimationAssetManager.h"
@@ -36,16 +25,12 @@
 #include "GameEngine/Object/Component/Animation/AnimationComponent.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Component/Effects/TrailComponent.h"
-#include "GameEngine/Object/Component/Rendering/RenderComponent.h"
-#include "GameEngine/Object/Component/Rendering/MaterialComponent.h"
 #include "GameEngine/Object/Component/Rendering/MeshComponent.h"
 #include "GameEngine/Graphics/Renderer/RenderBootstrapper.h"
 #include "GameEngine/Object/Skybox/Skybox.h"
-#include "GameEngine/Object/Text/UIText.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Object/Component/UI/UIModelComponent.h"
 #include "GameEngine/Graphics/Renderer/Pass/OpaquePass.h"
-#include "GameEngine/Graphics/Renderer/Pass/SphereMapRenderer.h"
 #include "GameEngine/Graphics/Renderer/Pass/TransparentPass.h"
 #include "GameEngine/Graphics/Renderer/Pass/PostEffectPass.h"
 #include <nlohmann/json.hpp>
@@ -57,29 +42,11 @@
 #include <tuple>
 #include <unordered_set>
 
-#ifdef USE_IMGUI
-#include "imgui.h"
-#endif
-
 namespace {
 
 constexpr float kUiCameraFarClip = 10000.0f;
 constexpr float kPerspectiveUiCameraFarClip = 100.0f;
 constexpr float kPerspectiveUiCameraFovY = 0.7853981633974483f;
-
-GameEngine::Texture* ResolvePrimaryTexture(GameEngine::TextureManager& textures,
-   const GameEngine::MaterialComponent* material, const std::string& objectName) {
-   // テクスチャが未指定のマテリアルは白を掛け、設定された色をそのまま描く。
-   const bool hasTexture = material && !material->GetTextureNames().empty() && !material->GetTextureNames()[0].empty();
-   const std::string name = hasTexture ? material->GetTextureNames()[0] : "white1x1";
-   auto* texture = textures.GetTexture(name);
-
-   if (!texture || texture->GetMetadata().IsCubemap()) {
-      Logger::Fail("Expected a 2D texture: " + name + " (object=" + objectName + ")");
-   }
-
-   return texture;
-}
 
 GameEngine::Vector3 ExtractTranslation(const GameEngine::Matrix4x4& matrix) {
    return GameEngine::Vector3(matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]);
@@ -91,22 +58,12 @@ namespace GameEngine {
 Renderer::Renderer() = default;
 
 Renderer::~Renderer() = default;
-#ifdef USE_IMGUI
-void Renderer::SetEditorFrameCallbacks(EditorFrameCallbacks callbacks) {
-   editorCallbacks_ = std::move(callbacks);
-}
-#endif
-
 void Renderer::Initialize(GraphicsDevice* device, Window* window, CameraManager* cameraManager,
    LightManager* lightManager, AssetManager* assetManager) {
    device_ = device;
    cameraManager_ = cameraManager;
    lightManager_ = lightManager;
    assetManager_ = assetManager;
-
-#ifdef USE_IMGUI
-   imGuiManager_->Initialize(window->GetHwnd(), device_);
-#endif
 
    defaultMaterial_ = std::make_unique<Material>(*device_->GetDevice());
    defaultMaterial_->Create(0xFF3399FF, Material::LightingMode::NONE);
@@ -179,6 +136,10 @@ void Renderer::Initialize(GraphicsDevice* device, Window* window, CameraManager*
    BuildDefaultPasses();
 }
 
+bool Renderer::LoadPipelineDefinitions(const std::filesystem::path& directory) {
+   return pipelineManager_->LoadPipelineDefinitions(offscreenRenderTarget_->GetFormat(), directory);
+}
+
 void Renderer::AddPass(std::unique_ptr<IRenderPass> pass) {
    if (pass) {
       const auto position = std::ranges::upper_bound(renderPasses_, pass->GetPassType(), {},
@@ -222,14 +183,6 @@ IRenderPass* Renderer::FindPass(std::string_view name) const {
    return pass == renderPasses_.end() ? nullptr : pass->get();
 }
 
-void Renderer::SubmitSphereMap(const SphereMapFrame& frame) {
-   if (!sphereMapRenderer_) {
-      sphereMapRenderer_ = std::make_unique<SphereMapRenderer>();
-   }
-
-   sphereMapRenderer_->Submit(frame);
-}
-
 void Renderer::SyncRenderTargetSizeToDevice() {
    if (!device_ || !offscreenRenderTarget_) return;
 
@@ -245,29 +198,10 @@ void Renderer::BeginFrame() {
       pass->BeginFrame();
    }
 
-   if (sphereMapRenderer_) {
-      sphereMapRenderer_->BeginFrame();
-   }
-
    // 各パスのキューはフレーム単位。テキストだけは全コマンド確定後に一括アップロードするため、
    // CPU側の頂点・インデックス蓄積もここで開始する。
    renderQueue_.Clear();
    textRenderer_->BeginFrame();
-
-#ifdef USE_IMGUI
-   imGuiManager_->BeginFrame();
-
-   if (editorCallbacks_.begin) {
-      editorCallbacks_.begin();
-   }
-
-   // メニューバーが確保した作業領域にDockSpaceを配置し、上端の重なりを防ぐ。
-   imGuiManager_->ShowMainMenuBar(editorCallbacks_.menu);
-
-   if (imGuiManager_->IsDockSpaceVisible()) {
-      imGuiManager_->ShowDockSpace();
-   }
-#endif
 
    // エディターの遅延操作を反映した最新状態をGPUレイアウトへ詰める。
    if (lightManager_) {
@@ -326,7 +260,7 @@ void Renderer::Draw(ParticleSystem* particleSystem) {
 
    if (!particleSystem || !camera) return;
 
-   ParticleCommandFactory::Submit({*particleSystem, *camera}, MakeDrawSubmissionContext());
+   ParticleCommandFactory::Submit({*particleSystem, *camera, simulateParticles_}, MakeDrawSubmissionContext());
 }
 
 void Renderer::DrawUI(Sprite* sprite, Texture* texture, Sprite::AnchorPoint anchorPoint,
@@ -575,41 +509,19 @@ void Renderer::DrawSkeleton(
    }
 }
 
-void Renderer::EndFrame(SceneWorld* world, bool editing, [[maybe_unused]] bool playing) {
-   if (world) {
-      world->PrepareDraw({cameraManager_ ? cameraManager_->GetActiveCamera() : nullptr, editing, *this});
-   }
-
-#ifdef USE_IMGUI
-   if (editorCallbacks_.panels) {
-      editorCallbacks_.panels();
-   }
-#endif
+void Renderer::EndFrame() {
    // ラインレンダラーを終了
    lineRenderer_->End();
    postProcessLineRenderer_->End();
 
-   // 描画中のワールドから提出し、プレビューや準備中の別ワールドを混ぜない。
-   if (world) {
-      const auto objects = world->GetObjectStore().GetObjects();
-      SubmitSceneObjects(objects, world->GetUI());
-
-      for (auto* particle : world->GetParticles()) {
-         Draw(particle);
-      }
-
-      DrawSceneTrails(*world);
+   // 専用画像を使うパスも、テキストやUIを実行前の共通キューへ追加する。
+   for (const auto& pass : renderPasses_) {
+      pass->Prepare(*this, frameCtx_);
    }
-
-   QueueSphereMap();
 
    // ポストエフェクト対象のラインと対象外ラインを別キューへ送り、合成前後の位置を固定する。
    FlushLineRenderer(lineRenderer_.get(), RenderPass::Opaque);
    FlushLineRenderer(postProcessLineRenderer_.get(), RenderPass::PostProcess);
-
-   if (world) {
-      DrawManagedUI(*world, editing);
-   }
 
    DrawCameraLetterbox();
    textRenderer_->UploadBuffers();
@@ -640,226 +552,42 @@ void Renderer::EndFrame(SceneWorld* world, bool editing, [[maybe_unused]] bool p
 
    // シーンを退出する共通暗転はUIまで合成した最終画像へ適用する。
    ApplySceneTransitionOverlay();
+}
 
-   // 中間面の全合成が終わってからバックバッファをRTV化し、最終画像を一度だけ転送する。
-   device_->PreDraw();
-
-#ifdef USE_IMGUI
-   bool isDockSpaceVisible = imGuiManager_->IsDockSpaceVisible();
-   imGuiManager_->ShowEngineSettings(isDockSpaceVisible);
-
-   if (isDockSpaceVisible) {
-      imGuiManager_->ShowViewport(offscreenRenderTarget_.get(), isSceneHovered_, editorCallbacks_.sceneOverlay);
-      bool gameHovered = false;
-      if (playing && !gameUIWasPlaying_) {
-         ImGui::SetNextWindowFocus();
-      }
-      gameUIWasPlaying_ = playing;
-      imGuiManager_->ShowViewport(
-         offscreenRenderTarget_.get(), gameHovered,
-         [this](float x, float y, float width, float height) {
-            gameUIOrigin_ = {x, y};
-            gameUISize_ = {width, height};
-            gameUIActive_ = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
-         },
-         true);
-
-      if (editorCallbacks_.postProcess) {
-         editorCallbacks_.postProcess();
-      }
-   } else {
-      DrawFullscreenTriangle(offscreenRenderTarget_->GetSrvHandleGpu());
-   }
-
-   imGuiManager_->ShowLogWindow();
-   imGuiManager_->EndFrame(device_->GetCommandList());
-#else
+void Renderer::BlitFrameOutput() {
    DrawFullscreenTriangle(offscreenRenderTarget_->GetSrvHandleGpu());
-#endif
-
-   device_->PostDraw();
-
-#ifdef USE_IMGUI
-   imGuiManager_->PresentPlatformWindows();
-#endif
 }
 
-void Renderer::SubmitSceneObjects(std::span<Object* const> objects, const UISystem& ui) {
-   SubmitSceneModels(objects);
-   SubmitSceneSprites(objects, ui);
-   SubmitSceneTexts(objects, ui);
-
-   for (auto* object : objects) {
-      if (auto* skybox = dynamic_cast<Skybox*>(object)) {
-         DrawSkybox(skybox);
-      }
-   }
+void Renderer::DrawUIModel(Model& model, Texture& texture, UIModelComponent& layout, bool applyPostProcess) {
+   Camera* camera = layout.DescribeSettings().projectionType == UIModelComponent::ProjectionType::Perspective
+      ? perspectiveUiCamera_.get() : uiCamera_.get();
+   layout.ApplyLayout(*camera, Window::kUiReferenceWidth, Window::kUiReferenceHeight);
+   DrawModelWithCamera(&model, &texture, camera, std::nullopt, applyPostProcess);
 }
 
-void Renderer::SubmitSceneModels(std::span<Object* const> objects) {
-   auto* textureManager = assetManager_ ? assetManager_->GetTextureManager() : nullptr;
-
-   if (!textureManager) return;
-
-   for (auto* object : objects) {
-      auto* model = dynamic_cast<Model*>(object);
-
-      if (!model) {
-         continue;
-      }
-
-      auto* renderComponent = model->GetComponent<RenderComponent>();
-
-      if (!renderComponent) {
-         continue;
-      }
-
-      if (!renderComponent->IsEnabled() || !renderComponent->DescribeSettings().autoRender ||
-          !renderComponent->DescribeSettings().visible) {
-         continue;
-      }
-
-      auto* materialComp = model->GetComponent<MaterialComponent>();
-
-      Texture* texture = ResolvePrimaryTexture(*textureManager, materialComp, model->GetObjectName());
-
-      if (materialComp && !materialComp->GetEnvironmentTextureName().empty()) {
-         const auto& textureName = materialComp->GetEnvironmentTextureName();
-         auto* envTex = textureManager->GetTexture(textureName);
-
-         if (!envTex || !envTex->GetMetadata().IsCubemap()) {
-            Logger::Fail("Expected an environment cubemap: " + textureName);
-         }
-
-         SetEnvironmentTexture(envTex);
-      } else {
-         SetEnvironmentTexture(nullptr);
-      }
-
-      auto* uiModelComponent = model->GetComponent<UIModelComponent>();
-
-      if (uiModelComponent && uiModelComponent->IsEnabled()) {
-         Camera* uiModelCamera =
-            uiModelComponent->DescribeSettings().projectionType == UIModelComponent::ProjectionType::Perspective
-               ? perspectiveUiCamera_.get()
-               : uiCamera_.get();
-         const uint32_t screenWidth = Window::kUiReferenceWidth;
-         const uint32_t screenHeight = Window::kUiReferenceHeight;
-         uiModelComponent->ApplyLayout(*uiModelCamera, screenWidth, screenHeight);
-         DrawModelWithCamera(
-            model, texture, uiModelCamera, std::nullopt, renderComponent->DescribeSettings().applyPostProcess);
-      } else {
-         Draw(model, texture, std::nullopt, renderComponent->DescribeSettings().applyPostProcess);
-      }
-   }
-}
-
-void Renderer::SubmitSceneSprites(std::span<Object* const> objects, const UISystem& ui) {
-   auto* textureManager = assetManager_ ? assetManager_->GetTextureManager() : nullptr;
-
-   if (!textureManager) return;
-
-   for (auto* object : objects) {
-      auto* sprite = dynamic_cast<Sprite*>(object);
-
-      if (!sprite || ui.IsManaged(*sprite)) {
-         continue;
-      }
-
-      auto* renderComponent = sprite->GetComponent<RenderComponent>();
-
-      if (!renderComponent) {
-         continue;
-      }
-
-      if (!renderComponent->IsEnabled() || !renderComponent->DescribeSettings().autoRender ||
-          !renderComponent->DescribeSettings().visible) {
-         continue;
-      }
-
-      auto* materialComp = sprite->GetComponent<MaterialComponent>();
-
-      Texture* texture = ResolvePrimaryTexture(*textureManager, materialComp, sprite->GetObjectName());
-
-      if (renderComponent->DescribeSettings().renderSpace == RenderComponent::RenderSpace::Screen) {
-         const uint32_t screenWidth = Window::kUiReferenceWidth;
-         const uint32_t screenHeight = Window::kUiReferenceHeight;
-         DrawUI(sprite, texture, sprite->GetScreenAnchorPoint(), std::nullopt,
-            renderComponent->DescribeSettings().applyPostProcess, screenWidth, screenHeight);
-      } else {
-         Draw(sprite, texture, std::nullopt, renderComponent->DescribeSettings().applyPostProcess);
-      }
-   }
-}
-
-void Renderer::DrawSceneTrails(SceneWorld& world) {
+void Renderer::DrawTrail(TrailComponent& trail) {
    auto* camera = cameraManager_ ? cameraManager_->GetActiveCamera() : nullptr;
 
    if (!camera) return;
 
-   auto& objects = world.GetObjectStore();
-
-   for (auto* object : objects.GetObjects()) {
-      auto* trail = object->GetComponent<TrailComponent>();
-
-      if (!trail) {
-         continue;
-      }
-
-      if (const auto position = trail->GetSortPosition()) {
-         renderQueue_.Enqueue(DrawCommand(RenderPass::Transparent, TrailDrawData{trail, camera, *position}));
-      }
+   if (const auto position = trail.GetSortPosition()) {
+      SubmitDrawCommand(DrawCommand(RenderPass::Transparent, TrailDrawData{&trail, camera, *position}));
    }
 }
 
-void Renderer::SubmitSceneTexts(std::span<Object* const> objects, const UISystem& ui) {
-   FontManager* fontManager = assetManager_ ? assetManager_->GetFontManager() : nullptr;
+void Renderer::DrawSceneText(UITextComponent& text, const Transform& pose, FontManager& fonts) {
+   const auto commands = textRenderer_->QueueText(text.GetLayout(fonts), text.GetStyle(), pose,
+      text.GetVisibleGlyphCount(), Window::kUiReferenceWidth, Window::kUiReferenceHeight,
+      uiViewportSize_.x, uiViewportSize_.y);
 
-   if (!fontManager || !textRenderer_) return;
-
-   // 同じsortingOrder内ではワールドの並びを保ち、文字の重なりを安定させる。
-   std::vector<UIText*> texts;
-
-   for (auto* object : objects) {
-      if (auto* text = dynamic_cast<UIText*>(object); text && !ui.IsManaged(*text)) {
-         texts.push_back(text);
-      }
-   }
-
-   std::stable_sort(texts.begin(), texts.end(), [](const UIText* lhs, const UIText* rhs) {
-      const auto* leftText = lhs ? lhs->GetComponent<UITextComponent>() : nullptr;
-      const auto* rightText = rhs ? rhs->GetComponent<UITextComponent>() : nullptr;
-      const int32_t leftOrder = leftText ? leftText->GetStyle().sortingOrder : 0;
-      const int32_t rightOrder = rightText ? rightText->GetStyle().sortingOrder : 0;
-      return leftOrder < rightOrder;
-   });
-
-   for (UIText* text : texts) {
-      const auto* renderComponent = text->GetComponent<RenderComponent>();
-      auto* textComponent = text->GetComponent<UITextComponent>();
-      const auto* transformComponent = text->GetComponent<TransformComponent>();
-
-      if (!textComponent || !textComponent->IsEnabled() || !transformComponent ||
-          (renderComponent && (!renderComponent->IsEnabled() || !renderComponent->DescribeSettings().visible ||
-                                !renderComponent->DescribeSettings().autoRender))) {
-         continue;
-      }
-
-      const TextLayoutResult& layout = textComponent->GetLayout(*fontManager);
-      const auto drawDataList = textRenderer_->QueueText(layout, textComponent->GetStyle(),
-         transformComponent->GetLocalPose(), textComponent->GetVisibleGlyphCount(), Window::kUiReferenceWidth,
-         Window::kUiReferenceHeight, uiViewportSize_.x, uiViewportSize_.y);
-
-      for (const TextDrawData& textData : drawDataList) {
-         SubmitDrawCommand(DrawCommand(RenderPass::PostProcess, textData));
-      }
+   for (const auto& command : commands) {
+      SubmitDrawCommand(DrawCommand(RenderPass::PostProcess, command));
    }
 }
 
 void Renderer::Finalize() {
    // GPU完了後、GraphicsDeviceより先にパスの資源とSRVスロットを返す。
    ClearPasses();
-   sphereMapRenderer_.reset();
 
    if (sceneTransitionHorizontalConstantBuffer_ && sceneTransitionHorizontalConstants_) {
       sceneTransitionHorizontalConstantBuffer_->Unmap(0, nullptr);
@@ -887,11 +615,6 @@ void Renderer::Finalize() {
    if (textRenderer_) {
       textRenderer_->Finalize();
    }
-#ifdef USE_IMGUI
-   if (imGuiManager_) {
-      imGuiManager_->Finalize();
-   }
-#endif
 }
 
 void Renderer::SetBlendMode(BlendMode blendMode) {
@@ -1148,20 +871,6 @@ void Renderer::FlushLineRenderer(LineRenderer* renderer, RenderPass renderPass) 
 }
 
 } // namespace GameEngine
-
-#ifdef USE_IMGUI
-namespace GameEngine {
-
-bool Renderer::GetEditorWindowVisibility(const char* stableId, ImGuiHelper::LocalizedText label, bool defaultVisible) {
-   return imGuiManager_ && imGuiManager_->GetEditorWindowVisibility(stableId, label, defaultVisible);
-}
-
-bool Renderer::SetEditorWindowVisibility(const char* stableId, bool visible) {
-   return imGuiManager_ && imGuiManager_->SetEditorWindowVisibility(stableId, visible);
-}
-
-} // namespace GameEngine
-#endif
 
 namespace GameEngine {
 

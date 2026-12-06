@@ -14,9 +14,6 @@ struct PrimitiveMeshDefinition {
    bool supportsPlaneOrientation;              ///< 生成平面を変更できるか。
    bool supportsOriginY;                       ///< Y方向原点を変更できるか。
    void (*build)(Mesh&, const MeshComponent&); ///< 設定から新しいMeshを構築するStrategy。
-#ifdef USE_IMGUI
-   bool (*drawInspector)(MeshComponent&); ///< 形状固有の入力欄を描画し、設定変更時にtrueを返すStrategy。
-#endif
 };
 
 /// @brief 登録されたStrategyを選び、形状ごとのGPUメッシュを所有権付きで生成するFactory。

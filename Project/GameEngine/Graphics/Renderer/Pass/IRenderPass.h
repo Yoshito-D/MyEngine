@@ -4,6 +4,7 @@
 
 namespace GameEngine {
 struct FrameContext;
+class Renderer;
 
 /// @brief レンダーパスの種別
 enum class RenderPassType {
@@ -22,6 +23,11 @@ public:
 
    /// @brief 前フレームの一時データをリセットする。
    virtual void BeginFrame() {}
+
+   /// @brief 共通描画パスの実行前に、専用画像を生成し描画コマンドを登録する。
+   /// @param renderer 現在の描画要求の提出先。
+   /// @param ctx このフレームで共有する描画資源。
+   virtual void Prepare([[maybe_unused]] Renderer& renderer, [[maybe_unused]] FrameContext& ctx) {}
 
    /// @brief パスを実行する
    /// @param ctx 今フレームのフレームコンテキスト

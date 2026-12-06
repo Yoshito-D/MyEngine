@@ -195,6 +195,9 @@ public:
    void ApplyTextureCoordinates(Texture* texture, const Vector2& leftTop, const Vector2& size);
 
 private:
+#ifdef USE_IMGUI
+   bool DrawPrimitiveInspector();
+#endif
    friend class PrimitiveMeshFactory;
 
    void ReadParameters(const nlohmann::json& data, bool initializeRuntime);

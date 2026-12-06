@@ -1,9 +1,13 @@
 #include "GameProject/App/Component/Camera/RearFollow/RearCameraDirectionTracker.h"
 #include <cstdint>
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
 
 namespace App {
-using namespace RearCameraMath;
+using namespace CameraMath;
+
+namespace {
+constexpr float kGroundDirectionProjectionBlendRange = 0.15f;
+}
 
 void RearCameraDirectionTracker::TransportWithGravity(
    const GameEngine::Vector3& oldUp, const GameEngine::Vector3& newUp) {

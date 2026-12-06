@@ -33,9 +33,6 @@ public:
    /// @param inputSrv 入力SRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-   void ImGuiEdit() override;
-#endif
    const char* GetEffectName() const override { return "Radial Blur"; }
 
    /// @brief 放射ブラーの中心・強度・サンプル数をシーン保存用JSONへ変換する。
@@ -59,6 +56,15 @@ public:
    void SetSampleCount(int32_t count);
 
 private:
+   friend class PostProcessInspector;
+   static RadialBlurParams NormalizeRadialBlurParams(const RadialBlurParams& source);
+
+   static constexpr int32_t kSampleCountMax = 32;
+   static constexpr int32_t kSampleCountMin = 2;
+   static constexpr float kBlurStrengthMax = 0.1f;
+   static constexpr float kBlurStrengthMin = 0.0f;
+   static constexpr float kNormalizedCoordinateMax = 1.0f;
+   static constexpr float kNormalizedCoordinateMin = 0.0f;
    RadialBlurParams params_; ///< CPU側で保持する効果の設定値。
 
    Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_; ///< この処理の設定をGPUへ渡す所有定数バッファ。

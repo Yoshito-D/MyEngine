@@ -4,10 +4,11 @@
 
 namespace GameEngine {
 class Camera;
-struct PlayerShadowFrameData;
 }
 
 namespace App {
+struct PlayerShadowFrameData;
+
 /// @brief 車両の着地先への影描画を準備する。操作制御とは独立して有効化する。
 class PlayerShadowComponent final : public GameEngine::IObjectComponent {
 public:
@@ -36,6 +37,6 @@ private:
    /// @return 有効な車両モデルと惑星モデル、正の半径を取得できた場合true。
    /// @note PlanetSwitcherの3引数版で同じ候補のモデル・中心・半径を取得する。
    /// 位置は親変換を含むワールド座標にそろえ、入力収集の段階ではGPU定数を書き換えない。
-   bool TryBuildPlayerShadowFrameData(GameEngine::Camera* camera, GameEngine::PlayerShadowFrameData& outFrameData);
+   bool TryBuildPlayerShadowFrameData(GameEngine::Camera* camera, PlayerShadowFrameData& outFrameData);
 };
 } // namespace App

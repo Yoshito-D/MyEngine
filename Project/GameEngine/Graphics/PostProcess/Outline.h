@@ -28,12 +28,6 @@ public:
    /// @param inputSrv 入力カラーのSRV
    void Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) override;
 
-#ifdef USE_IMGUI
-
-   /// @brief アウトライン設定のエディターUIを描画する。
-   void ImGuiEdit() override;
-#endif
-
    /// @brief エディター表示と保存識別に使用するエフェクト名を取得する。
    /// @return エフェクト名
    const char* GetEffectName() const override { return "Outline"; }
@@ -67,6 +61,7 @@ public:
    void SetIntensity(float intensity);
 
 private:
+   friend class PostProcessInspector;
    float outlineColor_[4] = {0.1f, 0.1f, 0.1f, 1.0f}; ///< 輪郭のRGB色と寄与率として使うアルファ。
    float thickness_ = 1.4f;                           ///< 深度近傍のサンプリング間隔倍率。
    float depthThreshold_ = 0.6f;                      ///< 深度勾配を輪郭強度へ正規化するしきい値。

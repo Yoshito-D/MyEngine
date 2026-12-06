@@ -4,6 +4,7 @@
 #include "GameEngine/Utility/StateMachine.h"
 #include <chrono>
 #include <functional>
+#include <memory>
 #include <optional>
 
 namespace GameEngine {
@@ -16,6 +17,7 @@ class Renderer;
 
 /// @brief 起動・置換・復旧を実行した結果。
 enum class SceneLoadStatus {
+   Pending, ///< 予約は受理済みで、暗転後の置換を待っている。
    Succeeded,
    Rejected,
    Fatal
@@ -46,6 +48,11 @@ public:
 
    /// @brief 最初の有効な遷移を予約し、遷移中の追加要求を拒否する。
    SceneRequestStatus RequestSceneChange(const std::string& name);
+
+   /// @brief シーン切替を予約し、この要求専用の結果を返す。
+   /// @param name カタログに登録された遷移先。
+   /// @return 予約中はPending、確定・失敗・取消時はその結果と理由。メインスレッドで参照する。
+   std::shared_ptr<const SceneLoadResult> RequestTrackedSceneChange(const std::string& name);
 
    /// @brief 現在のシーン名をカタログで再解決し、登録先から再読込する操作を予約する。
    SceneRequestStatus RequestReload();
@@ -109,6 +116,7 @@ private:
    SceneCatalog& catalog_;                           ///< 共有カタログ。
    std::unique_ptr<Scene> currentScene_;             ///< 現在実行・編集している所有シーン。
    std::optional<SceneSnapshot> pending_;            ///< フレーム境界で適用する読み込み済みのシーン切り替え要求。
+   std::shared_ptr<SceneLoadResult> pendingResult_;   ///< 呼び出し元が確定結果を必要とする予約の通知先。
    StateMachine<TransitionState> transitionMachine_; ///< 暗転・シーン置換待ち・復帰の入場と更新を管理する。
    std::chrono::steady_clock::time_point transitionUpdateTime_; ///< フェード開始以降の時間だけを計測する基準時刻。
    float elapsed_ = 0.0f;                                       ///< 処理を開始してからの経過時間（秒）。

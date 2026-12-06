@@ -2,9 +2,6 @@
 #include "GameEngine/Graphics/PostProcess/GaussFilter.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
-#ifdef USE_IMGUI
-#include "imgui.h"
-#endif
 
 namespace GameEngine {
 
@@ -34,30 +31,6 @@ void GaussFilter::UpdateConstantBuffer() {
    }
 }
 
-#ifdef USE_IMGUI
-void GaussFilter::ImGuiEdit() {
-   ImGui::PushID(GetImGuiID());
-
-   if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_None, "%s",
-          LocalizeEditorText("ガウシアンフィルターのパラメータ", "Gauss Filter Parameters"))) {
-
-      bool changed = false;
-      changed |= ImGui::SliderFloat(LocalizeEditorText("強度", "Intensity"), &intensity_, 0.0f, 1.0f);
-      changed |= ImGui::SliderInt(LocalizeEditorText("カーネル半径", "Kernel Radius"), &kernelSize_, 1, 32);
-      ImGui::Text(
-         "%s: %dx%d", LocalizeEditorText("カーネルサイズ", "Kernel Size"), kernelSize_ * 2 + 1, kernelSize_ * 2 + 1);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("シグマ", "Sigma"), &sigma_, 0.1f, 5.0f);
-
-      if (changed) {
-         UpdateConstantBuffer();
-      }
-
-      ImGui::TreePop();
-   }
-
-   ImGui::PopID();
-}
-#endif
 
 }
 

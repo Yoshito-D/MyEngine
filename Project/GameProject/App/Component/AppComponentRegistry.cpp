@@ -10,6 +10,7 @@
 #include "GameProject/App/Component/Character/ScreenSpaceBasis.h"
 #include "GameProject/App/Component/Gravity/GravityAttractorLink.h"
 #include "GameProject/App/Component/Gravity/GravityBody.h"
+#include "GameProject/App/Component/Gravity/MotionStop.h"
 #include "GameProject/App/Component/Gravity/MeshNormalGravityAttractor.h"
 #include "GameProject/App/Component/Gravity/PlanetSwitcher.h"
 #include "GameProject/App/Component/Gravity/SphericalGravityAttractor.h"
@@ -65,6 +66,7 @@ const bool kRegisteredAppComponents[] = {
    RegisterAppComponent<App::CharacterWalker>(),
    RegisterAppComponent<App::GravityAttractorLink>(),
    RegisterAppComponent<App::GravityBody>(),
+   RegisterAppComponent<App::MotionStop>(),
    RegisterAppComponent<App::MeshNormalGravityAttractor>(),
    RegisterAppComponent<App::PlanetSwitcher>(),
    RegisterAppComponent<App::SphericalGravityAttractor>(),

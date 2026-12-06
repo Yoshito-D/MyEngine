@@ -10,6 +10,10 @@
 #include <chrono>
 #include <queue>
 
+namespace DirectX {
+class ScratchImage;
+}
+
 namespace GameEngine {
 class GraphicsDevice;
 
@@ -121,6 +125,11 @@ public:
    /// @brief 深度バッファをコピー元として読める状態に遷移する
    void TransitionDepthStencilToCopySource();
 
+   /// @brief テクスチャへの転送を記録し、転送元と転送先をGPUの完了まで保持する。
+   /// @param texture COPY_DEST状態の転送先。
+   /// @param image 転送先と同じ形式・寸法の画像。CPU側のデータは呼び出し中にコピーする。
+   void RecordTextureUpload(ID3D12Resource* texture, const DirectX::ScratchImage& image);
+
    /// @brief コマンドリストを実行し、完了を待機
    /// @details コマンドリストを実行し、GPUが完了するまで待機
    void ExecuteCommandListAndWait();
@@ -191,6 +200,11 @@ private:
    Microsoft::WRL::ComPtr<ID3D12Fence> fence_ = nullptr;                ///< GPU処理の完了をCPU側から確認する所有同期オブジェクト。
    UINT64 fenceValue_ = 0;                              ///< 最後にGPUへ完了通知を要求したフェンス値。
    Microsoft::WRL::Wrappers::Event fenceEvent_;         ///< フェンスの完了をCPUへ通知する所有イベント。
+   struct TextureUpload {
+      ComPtr<ID3D12Resource> texture;
+      ComPtr<ID3D12Resource> intermediate;
+   };
+   std::vector<TextureUpload> pendingTextureUploads_; ///< 記録中または送信済みの転送が参照する資源。
    bool commandsInFlight_ = false;                     ///< 送信後に完了をまだ確認していないコマンドがあるか。
    int32_t backBufferWidth_ = 0;                        ///< 表示用バックバッファの横幅（ピクセル）。
    int32_t backBufferHeight_ = 0;                       ///< 表示用バックバッファの高さ（ピクセル）。

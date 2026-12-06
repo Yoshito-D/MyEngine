@@ -1,6 +1,7 @@
-#include "GameProject/App/Component/Camera/RearFollow/RearCameraMath.h"
+#include "GameProject/App/Component/Camera/CameraMath.h"
+#include "GameEngine/Math/Functions/VectorOperations.h"
 
-namespace App::RearCameraMath {
+namespace App::CameraMath {
 
 float ClampCameraFov(float fov) {
    if (!std::isfinite(fov)) {
@@ -115,10 +116,7 @@ GameEngine::Vector3 RotateTowardsUnit(const GameEngine::Vector3& current, const 
 
       axis = axisLen > 1e-6f ? axis * (1.0f / axisLen) : Vector3{0.0f, 0.0f, 1.0f};
 
-      // ロドリゲス回転
-      float cs = std::cos(step);
-      float sn = std::sin(step);
-      return c * cs + axis.Cross(c) * sn + axis * (axis.Dot(c) * (1.0f - cs));
+      return RotateAroundUnitAxis(c, axis, step);
    }
 
    float tRatio = step / angle;
@@ -152,10 +150,7 @@ GameEngine::Vector3 RotateAroundAxisUnit(
    const GameEngine::Vector3& value, const GameEngine::Vector3& axis, float radians) {
    GameEngine::Vector3 v = NormalizeOrFallback(value, {0.0f, 0.0f, 1.0f});
    GameEngine::Vector3 n = NormalizeOrFallback(axis, {0.0f, 1.0f, 0.0f});
-   float cs = std::cos(radians);
-   float sn = std::sin(radians);
-   GameEngine::Vector3 out = v * cs + n.Cross(v) * sn + n * (n.Dot(v) * (1.0f - cs));
-   return NormalizeOrFallback(out, v);
+   return NormalizeOrFallback(GameEngine::RotateAroundUnitAxis(v, n, radians), v);
 }
 
 float SignedAngleAroundAxis(const GameEngine::Vector3& from, const GameEngine::Vector3& to,
@@ -198,26 +193,16 @@ GameEngine::Vector3 ProjectOnPlaneNorm(
    const GameEngine::Vector3& v, const GameEngine::Vector3& up, const GameEngine::Vector3& fallback) {
    using namespace GameEngine;
 
-   Vector3 proj = v - up * up.Dot(v);
-   float len = proj.Length();
+   Vector3 projected;
 
-   if (len > 1e-4f) {
-      return proj * (1.0f / len);
+   if (TryProjectUnitDirection(v, up, projected) || TryProjectUnitDirection(fallback, up, projected)) {
+      return projected;
    }
 
-   // v がほぼ up と平行 → fallback を投影して使う
-   Vector3 fb = fallback - up * up.Dot(fallback);
-   float fbLen = fb.Length();
-
-   if (fbLen > 1e-4f) {
-      return fb * (1.0f / fbLen);
-   }
-
-   // それも失敗（up と fallback が平行）→ 代替軸を構築して返す
-   Vector3 axis = (std::abs(up.x) < 0.9f) ? Vector3{1.0f, 0.0f, 0.0f} : Vector3{0.0f, 0.0f, 1.0f};
-   Vector3 out = axis - up * up.Dot(axis);
-   float outLen = out.Length();
-   return outLen > 1e-4f ? out * (1.0f / outLen) : Vector3{0.0f, 0.0f, 1.0f};
+   // 元の向きと予備方向のどちらも法線に平行なら、平行になりにくい座標軸を選ぶ。
+   constexpr float kAxisAlignmentLimit = 0.9f;
+   const Vector3 axis = std::abs(up.x) < kAxisAlignmentLimit ? Vector3{1.0f, 0.0f, 0.0f} : Vector3{0.0f, 0.0f, 1.0f};
+   return TryProjectUnitDirection(axis, up, projected) ? projected : Vector3{0.0f, 0.0f, 1.0f};
 }
 
-} // namespace App::RearCameraMath
+} // namespace App::CameraMath

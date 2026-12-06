@@ -9,10 +9,9 @@
 
 namespace GameEngine {
 void PointLight::Create(ID3D12Device& device, std::uint32_t color, const Vector3& position, float intensity, float radius, float decay) {
-   pointLightResource_ = ResourceHelper::CreateBufferResource(&device, sizeof(PointLightData));
-
    // 書き込むためのアドレスを取得
-   pointLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&pointLightData_));
+   pointLightResource_ = ResourceHelper::CreateMappedBufferResource(
+      &device, sizeof(PointLightData), "point light", pointLightData_);
 
    *pointLightData_ = {};
    pointLightData_->color = ConvertUIntToColor(color);

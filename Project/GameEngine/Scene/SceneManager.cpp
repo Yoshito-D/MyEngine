@@ -146,6 +146,7 @@ SceneLoadResult SceneManager::LoadInitialScene(const std::string& name) {
 
 SceneRequestStatus SceneManager::RequestSceneChange(const std::string& name) {
    if (!currentScene_ || lastResult_.status == SceneLoadStatus::Fatal) {
+      lastRequestError_ = "Scene manager is unavailable";
       return SceneRequestStatus::Unavailable;
    }
 
@@ -166,6 +167,17 @@ SceneRequestStatus SceneManager::RequestSceneChange(const std::string& name) {
    lastRequestError_.clear();
    Logger::Info("Scene change queued: " + GetCurrentSceneName() + " -> " + name);
    return SceneRequestStatus::Accepted;
+}
+
+std::shared_ptr<const SceneLoadResult> SceneManager::RequestTrackedSceneChange(const std::string& name) {
+   auto result = std::make_shared<SceneLoadResult>();
+   if (RequestSceneChange(name) == SceneRequestStatus::Accepted) {
+      result->status = SceneLoadStatus::Pending;
+      pendingResult_ = result;
+   } else {
+      *result = {SceneLoadStatus::Rejected, lastRequestError_};
+   }
+   return result;
 }
 
 SceneRequestStatus SceneManager::RequestReload() {
@@ -300,7 +312,12 @@ void SceneManager::CommitPendingSceneChange() {
    if (transitionMachine_.GetCurrentState() == TransitionState::WaitingForCommit && pending_) {
       auto snapshot = std::move(*pending_);
       pending_.reset();
+      // 置換が旧シーンを破棄しても結果を確定できるよう、この予約の通知先を保持する。
+      auto completion = std::move(pendingResult_);
       const auto result = Replace(snapshot);
+      if (completion) {
+         *completion = result;
+      }
 
       if (result.status == SceneLoadStatus::Rejected) {
          CancelTransition();
@@ -314,6 +331,10 @@ void SceneManager::CommitPendingSceneChange() {
 }
 
 void SceneManager::CancelTransition() {
+   if (pendingResult_) {
+      *pendingResult_ = {SceneLoadStatus::Rejected, "Scene change cancelled: " + pending_->definition.name};
+      pendingResult_.reset();
+   }
    pending_.reset();
    // 取消は通常の遷移規則にかかわらず、予約と表示を初期状態へ戻す。
    transitionMachine_.Stop();

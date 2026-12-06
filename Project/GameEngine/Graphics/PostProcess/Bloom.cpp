@@ -7,9 +7,6 @@
 #include <cstring>
 #include <exception>
 
-#ifdef USE_IMGUI
-#include <imgui/imgui.h>
-#endif
 
 namespace GameEngine {
 
@@ -187,37 +184,6 @@ void Bloom::UpdateConstantBuffer() {
    }
 }
 
-#ifdef USE_IMGUI
-void Bloom::ImGuiEdit() {
-   ImGui::PushID(GetImGuiID());
-
-   if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_None, "%s",
-          LocalizeEditorText("ブルームのパラメータ", "Bloom Parameters"))) {
-
-      bool changed = false;
-      changed |= ImGui::SliderFloat(LocalizeEditorText("しきい値", "Threshold"), &threshold_, 0.0f, 2.0f);
-      changed |=
-         ImGui::SliderFloat(LocalizeEditorText("ソフトしきい値", "Soft Threshold"), &softThreshold_, 0.0f, 1.0f);
-
-      if (ImGui::IsItemHovered()) {
-         ImGui::SetTooltip("%s", LocalizeEditorText("ブルームしきい値の遷移の滑らかさを調整します",
-                                    "Controls the smoothness of the bloom threshold transition"));
-      }
-
-      changed |= ImGui::SliderFloat(LocalizeEditorText("強度", "Intensity"), &intensity_, 0.0f, 5.0f);
-      changed |= ImGui::SliderFloat(
-         LocalizeEditorText("ブラー半径 (px)", "Blur Radius (px)"), &blurRadius_, 0.0f, kMaxBlurRadius);
-
-      if (changed) {
-         UpdateConstantBuffer();
-      }
-
-      ImGui::TreePop();
-   }
-
-   ImGui::PopID();
-}
-#endif
 
 void Bloom::SetThreshold(float threshold) {
    threshold_ = threshold;

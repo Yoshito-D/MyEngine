@@ -75,6 +75,7 @@ struct TextDrawData {
 struct ParticleDrawData {
    ParticleSystem* particleSystem = nullptr; ///< 更新と描画の対象への非所有参照。
    Camera* camera = nullptr;                 ///< 描画時のカメラへの非所有参照。
+   bool simulate = false;                   ///< 記録したGPUシミュレーションを実行する場合はtrue。
 };
 
 /// @brief 透明パスで描画するオブジェクトの軌跡と、登録時点の位置（m）。

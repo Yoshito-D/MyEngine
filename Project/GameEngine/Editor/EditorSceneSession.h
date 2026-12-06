@@ -36,6 +36,12 @@ public:
    /// @brief 現在の編集コンテキストを取得する。未接続の場合はnullptrを返す。
    EditorSceneContext* GetContext() const { return scene_ ? context_.get() : nullptr; }
 
+   /// @brief 再生中は開始前の編集シーン、それ以外は現在のシーンに未保存の編集があるか返す。
+   bool HasUnsavedScene() const;
+
+   /// @brief シーン保存・切替・再生の判断前に、カメラとビューポートの編集中の操作を確定する。
+   void FinishViewportEdits();
+
    /// @brief カメラ編集機能を取得する。
    CameraEditor* GetCameraEditor() const { return cameraEditor_.get(); }
 
@@ -55,6 +61,7 @@ private:
    using GizmoOperation = EditorSceneContext::GizmoOperation;
    using GizmoMode = EditorSceneContext::GizmoMode;
    bool HasTransformChanged(const Transform& lhs, const Transform& rhs) const;
+   void FinishTransformEdits();
    void SubmitTransformIfNeeded(const Transform& before, const Transform& after, Object* object);
    void SubmitParticleTransformIfNeeded(const Transform& before, const Transform& after, ParticleSystem* particle);
    void UpdateEditorLightProxies(float deltaTime);

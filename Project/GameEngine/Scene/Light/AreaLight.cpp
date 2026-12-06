@@ -9,9 +9,8 @@
 namespace GameEngine {
 void AreaLight::Create(ID3D12Device& device, const Vector3& position, const Vector3& normal, const Vector3& tangent, const Vector2& size,
    const Vector3& color, float intensity) {
-   areaLightResource_ = ResourceHelper::CreateBufferResource(&device, sizeof(AreaLightData));
-
-   areaLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&areaLightData_));
+   areaLightResource_ = ResourceHelper::CreateMappedBufferResource(
+      &device, sizeof(AreaLightData), "area light", areaLightData_);
 
    *areaLightData_ = {};
    AreaLightData requested{};

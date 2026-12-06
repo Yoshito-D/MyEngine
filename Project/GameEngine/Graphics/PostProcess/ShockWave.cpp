@@ -2,9 +2,6 @@
 #include "GameEngine/Graphics/PostProcess/ShockWave.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
-#ifdef USE_IMGUI
-#include "imgui.h"
-#endif
 
 namespace GameEngine {
 
@@ -42,34 +39,6 @@ void ShockWave::UpdateConstantBuffer() {
    }
 }
 
-#ifdef USE_IMGUI
-void ShockWave::ImGuiEdit() {
-   ImGui::PushID(GetImGuiID());
-
-   if (ImGui::TreeNodeEx("Parameters", ImGuiTreeNodeFlags_None, "%s",
-          LocalizeEditorText("ショックウェーブのパラメータ", "Shock Wave Parameters"))) {
-
-      bool changed = false;
-      changed |= ImGui::SliderFloat(LocalizeEditorText("中心 X", "Center X"), &centerX_, 0.0f, 1.0f);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("中心 Y", "Center Y"), &centerY_, 0.0f, 1.0f);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("波紋半径", "Wave Radius"), &waveRadius_, 0.0f, 1.0f);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("波紋幅", "Wave Thickness"), &waveThickness_, 0.01f, 0.5f);
-      changed |=
-         ImGui::SliderFloat(LocalizeEditorText("歪み強度", "Distortion Strength"), &distortionStrength_, 0.0f, 0.5f);
-      changed |= ImGui::SliderFloat(LocalizeEditorText("フェード範囲", "Fade Out Radius"), &fadeOutRadius_, 0.5f, 2.0f);
-      changed |= ImGui::SliderFloat(
-         LocalizeEditorText("ハイライト強度", "Highlight Intensity"), &highlightIntensity_, 0.0f, 1.0f);
-
-      if (changed) {
-         UpdateConstantBuffer();
-      }
-
-      ImGui::TreePop();
-   }
-
-   ImGui::PopID();
-}
-#endif
 
 }
 
