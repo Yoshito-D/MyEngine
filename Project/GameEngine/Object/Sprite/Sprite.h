@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameEngine/Math/VectorMath.h"
+#include "GameEngine/UI/Text/TextTypes.h"
 #include "GameEngine/Scene/Camera/Camera.h"
 #include "GameEngine/Window/Window.h"
 #include "GameEngine/Object/Object.h"
@@ -37,15 +38,15 @@ public:
 
    /// @brief UI描画用のアンカーポイント
    enum class AnchorPoint {
-      TopLeft,      ///< 左上
-      TopCenter,    ///< 上中央
-      TopRight,     ///< 右上
-      MiddleLeft,   ///< 左中央
-      MiddleCenter, ///< 中央
-      MiddleRight,  ///< 右中央
-      BottomLeft,   ///< 左下
-      BottomCenter, ///< 下中央
-      BottomRight   ///< 右下
+      TopLeft = static_cast<int>(UIAnchor::TopLeft),           ///< 左上
+      TopCenter = static_cast<int>(UIAnchor::TopCenter),       ///< 上中央
+      TopRight = static_cast<int>(UIAnchor::TopRight),         ///< 右上
+      MiddleLeft = static_cast<int>(UIAnchor::MiddleLeft),     ///< 左中央
+      MiddleCenter = static_cast<int>(UIAnchor::MiddleCenter), ///< 中央
+      MiddleRight = static_cast<int>(UIAnchor::MiddleRight),   ///< 右中央
+      BottomLeft = static_cast<int>(UIAnchor::BottomLeft),     ///< 左下
+      BottomCenter = static_cast<int>(UIAnchor::BottomCenter), ///< 下中央
+      BottomRight = static_cast<int>(UIAnchor::BottomRight)    ///< 右下
    };
 
    /// @brief Quadのサイズ・マテリアル・頂点アンカーを設定して生成する

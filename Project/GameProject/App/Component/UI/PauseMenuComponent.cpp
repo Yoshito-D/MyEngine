@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/UI/PauseMenuComponent.h"
+#include <span>
 #include "GameProject/App/Component/UI/IPauseMenuBlocker.h"
 #include "GameProject/App/Component/UI/UIFrameFlow.h"
 #include "GameEngine/Audio/Audio.h"
@@ -146,10 +147,16 @@ void PauseMenuComponent::Update(float deltaTime) {
    // 背景と枠は下の画面に残し、設定の表示中はメニューの中身だけを隠す。
    SetMenuContentVisible(!showingSettings);
 
-   if (showingSettings) {
-      UpdateSelectionVisuals(settingsScreenId_, {"master", "bgm", "se", "back"}, deltaTime);
-   } else if (showingPause) {
-      UpdateSelectionVisuals(pauseScreenId_, {"resume", "settings", "restart", "title"}, deltaTime);
+   constexpr const char* kSettingsKeys[] = {"master", "bgm", "se", "back"};
+   constexpr const char* kPauseKeys[] = {"resume", "settings", "restart", "title"};
+   const std::pair<const std::string*, std::span<const char* const>> selection[] = {
+      {&pauseScreenId_, kPauseKeys},
+      {&settingsScreenId_, kSettingsKeys},
+   };
+   const auto& [selectionScreen, keys] = selection[showingSettings];
+
+   if (showingPause) {
+      UpdateSelectionVisuals(*selectionScreen, keys, deltaTime);
    }
 
    // ポーズ固有の適用条件と演出値はゲーム側で決め、エンジンへは汎用の描画・音量操作だけを渡す。
@@ -389,7 +396,7 @@ void PauseMenuComponent::UpdateSelectionSound(const std::string& screenId) {
 }
 
 void PauseMenuComponent::UpdateSelectionVisuals(
-   const std::string& screenId, std::initializer_list<const char*> keys, float deltaTime) {
+   const std::string& screenId, std::span<const char* const> keys, float deltaTime) {
    const auto focused = world_->GetUI().GetFocusedElementId(screenId);
 
    // 枠と背景だけを選択に合わせて表示し、文字やスライダーの表示とヒット判定を維持する。

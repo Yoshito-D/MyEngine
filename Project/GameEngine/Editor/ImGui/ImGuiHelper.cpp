@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include <cstdint>
 #ifdef USE_IMGUI
 #include "GameEngine/Editor/ImGui/ImGuiHelper.h"
@@ -215,14 +216,11 @@ const char* Localize(const LocalizedText& text) {
 }
 
 const char* LanguageDisplayName(EditorLanguage language) {
-   switch (language) {
-      case EditorLanguage::Japanese:
-         return "日本語";
-      case EditorLanguage::English:
-         return "English";
-      default:
-         return "";
-   }
+   constexpr GameEngine::NamedValue<EditorLanguage> kNames[] = {
+      {"日本語", EditorLanguage::Japanese},
+      {"English", EditorLanguage::English},
+   };
+   return GameEngine::NameForValue(language, kNames, "");
 }
 
 float RadiansToDegrees(float radians) {

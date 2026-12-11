@@ -1,4 +1,6 @@
 #include "GameEngine/pch.h"
+#include <optional>
+#include <span>
 #include "GameEngine/Utility/Logger.h"
 #include "GameEngine/UI/UIAnimationComponent.h"
 #include "GameEngine/Object/Component/Base/ComponentRegistry.h"
@@ -78,8 +80,10 @@ void UIAnimationComponent::Configure(const Settings& settings) {
 
       for (auto& key : clip.keys) {
          key.time = std::clamp(RequireFinite(key.time, "key.time"), 0.0f, 1.0f);
-         key.pose.offset = {RequireFinite(key.pose.offset.x, "key.pose.offset.x"), RequireFinite(key.pose.offset.y, "key.pose.offset.y")};
-         key.pose.scale = {RequireFinite(key.pose.scale.x, "key.pose.scale.x"), RequireFinite(key.pose.scale.y, "key.pose.scale.y")};
+         key.pose.offset = {RequireFinite(key.pose.offset.x, "key.pose.offset.x"),
+            RequireFinite(key.pose.offset.y, "key.pose.offset.y")};
+         key.pose.scale = {
+            RequireFinite(key.pose.scale.x, "key.pose.scale.x"), RequireFinite(key.pose.scale.y, "key.pose.scale.y")};
          key.pose.rotation = RequireFinite(key.pose.rotation, "key.pose.rotation");
          key.pose.opacity = std::clamp(RequireFinite(key.pose.opacity, "key.pose.opacity"), 0.0f, 1.0f);
       }
@@ -115,75 +119,79 @@ void UIAnimationComponent::Configure(const Settings& settings) {
 }
 
 UIAnimationClip UIAnimationComponent::MakePreset(UIAnimationPreset preset, UIAnimationEvent event) {
-   UIAnimationClip clip;
-   clip.enabled = preset > UIAnimationPreset::None && preset < UIAnimationPreset::Count;
-   const bool leaving = event == UIAnimationEvent::Hide || event == UIAnimationEvent::Unfocus;
-   UIAnimationPose altered;
+   constexpr UIAnimationKeyframe kFade[] = {{0.0f, {.opacity = 0.0f}}, {1.0f, {}}};
+   constexpr UIAnimationKeyframe kSlideLeft[] = {
+      {0.0f, {.offset = {-kSlideDistancePixels, 0.0f}, .opacity = 0.0f}}, {1.0f, {}}};
+   constexpr UIAnimationKeyframe kSlideRight[] = {
+      {0.0f, {.offset = {kSlideDistancePixels, 0.0f}, .opacity = 0.0f}}, {1.0f, {}}};
+   constexpr UIAnimationKeyframe kSlideUp[] = {
+      {0.0f, {.offset = {0.0f, -kSlideDistancePixels}, .opacity = 0.0f}}, {1.0f, {}}};
+   constexpr UIAnimationKeyframe kSlideDown[] = {
+      {0.0f, {.offset = {0.0f, kSlideDistancePixels}, .opacity = 0.0f}}, {1.0f, {}}};
+   constexpr UIAnimationKeyframe kPop[] = {{0.0f, {.scale = {kPopScale, kPopScale}, .opacity = 0.0f}}, {1.0f, {}}};
+   constexpr UIAnimationKeyframe kEmphasis[] = {{0.0f, {}}, {1.0f, {.scale = {kSelectedScale, kSelectedScale}}}};
+   constexpr UIAnimationKeyframe kPress[] = {
+      {0.0f, {}}, {0.35f, {.scale = {kPressedScale, kPressedScale}}}, {1.0f, {}}};
+   constexpr UIAnimationKeyframe kFloat[] = {{0.0f, {}}, {1.0f, {.offset = {0.0f, -kFloatDistancePixels}}}};
+   constexpr UIAnimationPose kShakeLeft{.offset = {-kShakeDistancePixels, 0.0f}};
+   constexpr UIAnimationPose kShakeRight{.offset = {kShakeDistancePixels, 0.0f}};
+   constexpr UIAnimationKeyframe kShake[] = {
+      {0.0f, {}}, {0.2f, kShakeLeft}, {0.4f, kShakeRight}, {0.6f, kShakeLeft}, {0.8f, kShakeRight}, {1.0f, {}}};
+   constexpr UIAnimationKeyframe kSpin[] = {{0.0f, {}}, {1.0f, {.rotation = MathConstants::kTwoPi}}};
 
-   switch (preset) {
-      case UIAnimationPreset::Fade:
-         altered.opacity = 0.0f;
-         break;
-      case UIAnimationPreset::SlideLeft:
-      case UIAnimationPreset::SlideRight:
-         altered.offset.x = preset == UIAnimationPreset::SlideLeft ? -kSlideDistancePixels : kSlideDistancePixels;
-         altered.opacity = 0.0f;
-         break;
-      case UIAnimationPreset::SlideUp:
-      case UIAnimationPreset::SlideDown:
-         altered.offset.y = preset == UIAnimationPreset::SlideUp ? -kSlideDistancePixels : kSlideDistancePixels;
-         altered.opacity = 0.0f;
-         break;
-      case UIAnimationPreset::Pop:
-         altered.scale = {kPopScale, kPopScale};
-         altered.opacity = 0.0f;
-         clip.easing = UIEasingType::EaseOutBack;
-         break;
-      case UIAnimationPreset::Emphasis:
-         altered.scale = {kSelectedScale, kSelectedScale};
-         clip.keys = leaving ? std::vector<UIAnimationKeyframe>{{0.0f, altered}, {1.0f, {}}}
-                             : std::vector<UIAnimationKeyframe>{{0.0f, {}}, {1.0f, altered}};
-         return clip;
-      case UIAnimationPreset::Press:
-         altered.scale = {kPressedScale, kPressedScale};
-         clip.duration = 0.16f;
-         clip.keys = {{0.0f, {}}, {0.35f, altered}, {1.0f, {}}};
-         return clip;
-      case UIAnimationPreset::Pulse:
-         altered.scale = {kSelectedScale, kSelectedScale};
-         clip.duration = 0.65f;
-         clip.playback = CanRepeat(event) ? UIPlaybackMode::PingPong : UIPlaybackMode::Once;
-         clip.easing = UIEasingType::EaseInOutSine;
-         clip.keys = {{0.0f, {}}, {1.0f, altered}};
-         return clip;
-      case UIAnimationPreset::Float:
-         altered.offset.y = -kFloatDistancePixels;
-         clip.duration = 0.8f;
-         clip.playback = CanRepeat(event) ? UIPlaybackMode::PingPong : UIPlaybackMode::Once;
-         clip.easing = UIEasingType::EaseInOutSine;
-         clip.keys = {{0.0f, {}}, {1.0f, altered}};
-         return clip;
-      case UIAnimationPreset::Shake: {
-         auto left = altered;
-         left.offset.x = -kShakeDistancePixels;
-         altered.offset.x = kShakeDistancePixels;
-         clip.easing = UIEasingType::Linear;
-         clip.keys = {{0.0f, {}}, {0.2f, left}, {0.4f, altered}, {0.6f, left}, {0.8f, altered}, {1.0f, {}}};
-         return clip;
-      }
-      case UIAnimationPreset::Spin:
-         altered.rotation = MathConstants::kTwoPi;
-         clip.duration = 1.5f;
-         clip.easing = UIEasingType::Linear;
-         clip.playback = CanRepeat(event) ? UIPlaybackMode::Loop : UIPlaybackMode::Once;
-         clip.keys = {{0.0f, {}}, {1.0f, altered}};
-         return clip;
-      default:
-         break;
+   struct PresetDefinition {
+      UIAnimationPreset preset;
+      std::span<const UIAnimationKeyframe> keys;
+      std::optional<float> duration;
+      std::optional<UIEasingType> easing;
+      UIPlaybackMode playback = UIPlaybackMode::Once;
+      bool reverseOnLeave = false;
+   };
+
+   const PresetDefinition definitions[] = {
+      {.preset = UIAnimationPreset::Fade, .keys = kFade, .reverseOnLeave = true},
+      {.preset = UIAnimationPreset::SlideLeft, .keys = kSlideLeft, .reverseOnLeave = true},
+      {.preset = UIAnimationPreset::SlideRight, .keys = kSlideRight, .reverseOnLeave = true},
+      {.preset = UIAnimationPreset::SlideUp, .keys = kSlideUp, .reverseOnLeave = true},
+      {.preset = UIAnimationPreset::SlideDown, .keys = kSlideDown, .reverseOnLeave = true},
+      {.preset = UIAnimationPreset::Pop, .keys = kPop, .easing = UIEasingType::EaseOutBack, .reverseOnLeave = true},
+      {.preset = UIAnimationPreset::Emphasis, .keys = kEmphasis, .reverseOnLeave = true},
+      {.preset = UIAnimationPreset::Press, .keys = kPress, .duration = 0.16f},
+      {.preset = UIAnimationPreset::Pulse,
+         .keys = kEmphasis,
+         .duration = 0.65f,
+         .easing = UIEasingType::EaseInOutSine,
+         .playback = UIPlaybackMode::PingPong},
+      {.preset = UIAnimationPreset::Float,
+         .keys = kFloat,
+         .duration = 0.8f,
+         .easing = UIEasingType::EaseInOutSine,
+         .playback = UIPlaybackMode::PingPong},
+      {.preset = UIAnimationPreset::Shake, .keys = kShake, .easing = UIEasingType::Linear},
+      {.preset = UIAnimationPreset::Spin,
+         .keys = kSpin,
+         .duration = 1.5f,
+         .easing = UIEasingType::Linear,
+         .playback = UIPlaybackMode::Loop},
+   };
+   const auto definition = std::ranges::find(definitions, preset, &PresetDefinition::preset);
+   UIAnimationClip clip;
+
+   if (definition == std::end(definitions)) {
+      return clip;
    }
 
-   clip.keys = leaving ? std::vector<UIAnimationKeyframe>{{0.0f, {}}, {1.0f, altered}}
-                       : std::vector<UIAnimationKeyframe>{{0.0f, altered}, {1.0f, {}}};
+   clip.enabled = true;
+   clip.duration = definition->duration.value_or(clip.duration);
+   clip.easing = definition->easing.value_or(clip.easing);
+   clip.playback = CanRepeat(event) ? definition->playback : UIPlaybackMode::Once;
+   clip.keys.assign(definition->keys.begin(), definition->keys.end());
+
+   // 画面の退場やフォーカス解除では、反転を指定した2点間の演出だけを逆向きに再生する。
+   if (definition->reverseOnLeave && (event == UIAnimationEvent::Hide || event == UIAnimationEvent::Unfocus)) {
+      std::swap(clip.keys.front().pose, clip.keys.back().pose);
+   }
+
    return clip;
 }
 
@@ -208,18 +216,11 @@ void UIAnimationComponent::ApplyButtonPreset() {
 }
 
 UIAnimationComponent::Channel UIAnimationComponent::GetChannel(UIAnimationEvent event) {
-   switch (event) {
-      case UIAnimationEvent::Show:
-      case UIAnimationEvent::Hide:
-         return Channel::Visibility;
-      case UIAnimationEvent::Focus:
-      case UIAnimationEvent::Unfocus:
-         return Channel::Selection;
-      case UIAnimationEvent::Click:
-         return Channel::Feedback;
-      default:
-         return Channel::Ambient;
-   }
+   constexpr Channel kChannels[] = {Channel::Visibility, Channel::Visibility, Channel::Selection, Channel::Selection,
+      Channel::Feedback, Channel::Ambient};
+   static_assert(std::size(kChannels) == UIAnimationComponent::kEventCount);
+   const auto index = static_cast<size_t>(event);
+   return index < std::size(kChannels) ? kChannels[index] : Channel::Ambient;
 }
 
 UIAnimationPose UIAnimationComponent::Sample(const UIAnimationClip& clip, float elapsed) {

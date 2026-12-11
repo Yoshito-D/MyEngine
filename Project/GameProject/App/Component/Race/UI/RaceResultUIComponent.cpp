@@ -130,12 +130,12 @@ void RaceResultUIComponent::ReadParameters(const nlohmann::json& data) {
 }
 
 void RaceResultUIComponent::RefreshSelectionText(MenuSelectionAnimationComponent& animation) {
-   if (auto* text = animation.GetOptionText(0)) {
-      text->SetText("タイトル");
-   }
+   constexpr const char* kLabels[] = {"タイトル", "リスタート"};
 
-   if (auto* text = animation.GetOptionText(1)) {
-      text->SetText("リスタート");
+   for (size_t index = 0; index < std::size(kLabels); ++index) {
+      if (auto* text = animation.GetOptionText(index)) {
+         text->SetText(kLabels[index]);
+      }
    }
 }
 

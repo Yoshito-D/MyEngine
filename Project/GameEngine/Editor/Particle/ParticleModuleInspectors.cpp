@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <span>
 
 #ifdef USE_IMGUI
 
@@ -37,6 +38,35 @@ constexpr float kInspectorColumnWidth = 140.0f;
 
 const char* L(const ImGuiHelper::LocalizedText& text) {
    return ImGuiHelper::Localize(text);
+}
+
+template <class Module, class Shape> struct ParticleFloatField {
+   Shape type;
+   ImGuiHelper::LocalizedText label;
+   float (Module::*get)() const;
+   void (Module::*set)(float);
+   float reset;
+   float step;
+   float minimum;
+   float maximum;
+   bool displayDegrees = false;
+};
+
+template <class Module, class Shape, size_t N>
+void DrawParticleFloatFields(Module& module, Shape shape, const ParticleFloatField<Module, Shape> (&fields)[N]) {
+   for (const auto& field : fields) {
+      if (field.type != shape) {
+         continue;
+      }
+
+      const float stored = (module.*field.get)();
+      float value = field.displayDegrees ? ImGuiHelper::RadiansToDegrees(stored) : stored;
+
+      if (ImGuiHelper::DrawFloatControl(
+             L(field.label), value, field.reset, kInspectorColumnWidth, field.step, field.minimum, field.maximum)) {
+         (module.*field.set)(field.displayDegrees ? ImGuiHelper::DegreesToRadians(value) : value);
+      }
+   }
 }
 
 uint32_t PackColor(const Vector4& color) {
@@ -495,112 +525,42 @@ void ShapeModule::DrawInspector() {
    }
 
    // 共有パラメーターの意味が形状ごとに異なるため、現在のShapeが利用する設定だけを表示する。
-   switch (GetShapeType()) {
-      case ShapeType::Sphere:
-      case ShapeType::Hemisphere: {
-         float radius = GetRadius();
+   const ShapeType shape = GetShapeType();
+   constexpr ParticleFloatField<ShapeModule, ShapeType> kFields[] = {
+      {ShapeType::Sphere, {"半径 (m)", "Radius (m)"}, &ShapeModule::GetRadius, &ShapeModule::SetRadius, 1.0f, 0.1f,
+         0.1f, 100.0f},
+      {ShapeType::Hemisphere, {"半径 (m)", "Radius (m)"}, &ShapeModule::GetRadius, &ShapeModule::SetRadius, 1.0f, 0.1f,
+         0.1f, 100.0f},
+      {ShapeType::Cone, {"角度 (deg)", "Angle (deg)"}, &ShapeModule::GetAngle, &ShapeModule::SetAngle, 25.0f, 1.0f,
+         0.0f, 90.0f, true},
+      {ShapeType::Cone, {"半径 (m)", "Radius (m)"}, &ShapeModule::GetRadius, &ShapeModule::SetRadius, 1.0f, 0.1f, 0.1f,
+         100.0f},
+      {ShapeType::Cone, {"長さ (m)", "Length (m)"}, &ShapeModule::GetLength, &ShapeModule::SetLength, 5.0f, 0.1f, 0.1f,
+         100.0f},
+      {ShapeType::Circle, {"半径 (m)", "Radius (m)"}, &ShapeModule::GetRadius, &ShapeModule::SetRadius, 1.0f, 0.1f,
+         0.1f, 100.0f},
+      {ShapeType::Circle, {"円弧 (deg)", "Arc (deg)"}, &ShapeModule::GetArc, &ShapeModule::SetArc, 360.0f, 1.0f, 0.0f,
+         360.0f, true},
+      {ShapeType::Circle, {"外向き速度 (m/s)", "Outward Velocity (m/s)"}, &ShapeModule::GetCircleOutwardVelocity,
+         &ShapeModule::SetCircleOutwardVelocity, 0.0f, 0.1f, 0.0f, 100.0f},
+      {ShapeType::Cylinder, {"半径 (m)", "Radius (m)"}, &ShapeModule::GetRadius, &ShapeModule::SetRadius, 1.0f, 0.1f,
+         0.0f, 100.0f},
+      {ShapeType::Cylinder, {"高さ (m)", "Height (m)"}, &ShapeModule::GetLength, &ShapeModule::SetLength, 5.0f, 0.1f,
+         0.0f, 100.0f},
+      {ShapeType::Torus, {"主半径", "Major Radius"}, &ShapeModule::GetTorusMajorRadius,
+         &ShapeModule::SetTorusMajorRadius, 1.0f, 0.1f, 0.0f, 100.0f},
+      {ShapeType::Torus, {"副半径", "Minor Radius"}, &ShapeModule::GetRadius, &ShapeModule::SetRadius, 1.0f, 0.1f, 0.0f,
+         100.0f},
+   };
+   DrawParticleFloatFields(*this, shape, kFields);
 
-         if (ImGuiHelper::DrawFloatControl(
-                L({"半径 (m)", "Radius (m)"}), radius, 1.0f, kInspectorColumnWidth, 0.1f, 0.1f, 100.0f)) {
-            SetRadius(radius);
-         }
+   if (shape == ShapeType::Box) {
+      Vector3 boxSize = GetBoxSize();
 
-         break;
+      if (ImGuiHelper::DrawVec3Control(
+             L({"箱サイズ (m)", "Box Size (m)"}), boxSize, 1.0f, kInspectorColumnWidth, 0.1f, 0.1f, 100.0f)) {
+         SetBoxSize(boxSize);
       }
-      case ShapeType::Cone: {
-         float angle = ImGuiHelper::RadiansToDegrees(GetAngle());
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"角度 (deg)", "Angle (deg)"}), angle, 25.0f, kInspectorColumnWidth, 1.0f, 0.0f, 90.0f)) {
-            SetAngle(ImGuiHelper::DegreesToRadians(angle));
-         }
-
-         float radius = GetRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"半径 (m)", "Radius (m)"}), radius, 1.0f, kInspectorColumnWidth, 0.1f, 0.1f, 100.0f)) {
-            SetRadius(radius);
-         }
-
-         float length = GetLength();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"長さ (m)", "Length (m)"}), length, 5.0f, kInspectorColumnWidth, 0.1f, 0.1f, 100.0f)) {
-            SetLength(length);
-         }
-
-         break;
-      }
-      case ShapeType::Box: {
-         Vector3 boxSize = GetBoxSize();
-
-         if (ImGuiHelper::DrawVec3Control(
-                L({"箱サイズ (m)", "Box Size (m)"}), boxSize, 1.0f, kInspectorColumnWidth, 0.1f, 0.1f, 100.0f)) {
-            SetBoxSize(boxSize);
-         }
-
-         break;
-      }
-      case ShapeType::Circle: {
-         float radius = GetRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"半径 (m)", "Radius (m)"}), radius, 1.0f, kInspectorColumnWidth, 0.1f, 0.1f, 100.0f)) {
-            SetRadius(radius);
-         }
-
-         float arc = ImGuiHelper::RadiansToDegrees(GetArc());
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"円弧 (deg)", "Arc (deg)"}), arc, 360.0f, kInspectorColumnWidth, 1.0f, 0.0f, 360.0f)) {
-            SetArc(ImGuiHelper::DegreesToRadians(arc));
-         }
-
-         float outwardVelocity = GetCircleOutwardVelocity();
-
-         if (ImGuiHelper::DrawFloatControl(L({"外向き速度 (m/s)", "Outward Velocity (m/s)"}), outwardVelocity, 0.0f,
-                kInspectorColumnWidth, 0.1f, 0.0f, 100.0f)) {
-            SetCircleOutwardVelocity(outwardVelocity);
-         }
-
-         break;
-      }
-      case ShapeType::Cylinder: {
-         float radius = GetRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"半径 (m)", "Radius (m)"}), radius, 1.0f, kInspectorColumnWidth, 0.1f, 0.0f, 100.0f)) {
-            SetRadius(radius);
-         }
-
-         float height = GetLength();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"高さ (m)", "Height (m)"}), height, 5.0f, kInspectorColumnWidth, 0.1f, 0.0f, 100.0f)) {
-            SetLength(height);
-         }
-
-         break;
-      }
-      case ShapeType::Torus: {
-         float majorRadius = GetTorusMajorRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"主半径", "Major Radius"}), majorRadius, 1.0f, kInspectorColumnWidth, 0.1f, 0.0f, 100.0f)) {
-            SetTorusMajorRadius(majorRadius);
-         }
-
-         float minorRadius = GetRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"副半径", "Minor Radius"}), minorRadius, 1.0f, kInspectorColumnWidth, 0.1f, 0.0f, 100.0f)) {
-            SetRadius(minorRadius);
-         }
-
-         break;
-      }
-      default:
-         break;
    }
 
    ImGui::Separator();
@@ -799,40 +759,62 @@ void UVTransformModule::DrawInspector() {
       {ValueMode::Curve, {"開始から終了", "Start To End"}},
    };
 
-   ValueMode scrollMode = GetScrollMode();
+   struct VectorEditor {
+      ImGuiHelper::LocalizedText modeLabel;
+      ImGuiHelper::LocalizedText randomLabel;
+      ValueMode UVTransformModule::* mode;
+      RandomVector2 UVTransformModule::* random;
+      float reset;
+      float minimum;
+      float maximum;
+      std::pair<ImGuiHelper::LocalizedText, Vector2 UVTransformModule::*> fields[3];
+   };
 
-   if (ImGuiHelper::DrawLocalizedEnumCombo(
-          L({"スクロールモード", "Scroll Mode"}), scrollMode, valueModes, kInspectorColumnWidth)) {
-      SetScrollMode(scrollMode);
-   }
+   constexpr VectorEditor kScroll = {
+      {"スクロールモード", "Scroll Mode"},
+      {"スクロール範囲", "Scroll Range"},
+      &UVTransformModule::scrollMode_,
+      &UVTransformModule::scrollRandom_,
+      0.0f,
+      -10.0f,
+      10.0f,
+      {{{"スクロール", "Scroll"}, &UVTransformModule::scrollConstant_},
+         {{"開始スクロール", "Start Scroll"}, &UVTransformModule::scrollCurveStart_},
+         {{"終了スクロール", "End Scroll"}, &UVTransformModule::scrollCurveEnd_}},
+   };
+   constexpr VectorEditor kScale = {
+      {"スケールモード", "Scale Mode"},
+      {"スケール範囲", "Scale Range"},
+      &UVTransformModule::scaleMode_,
+      &UVTransformModule::scaleRandom_,
+      1.0f,
+      0.0f,
+      10.0f,
+      {{{"スケール", "Scale"}, &UVTransformModule::scaleConstant_},
+         {{"開始スケール", "Start Scale"}, &UVTransformModule::scaleCurveStart_},
+         {{"終了スケール", "End Scale"}, &UVTransformModule::scaleCurveEnd_}},
+   };
+   const auto editVector = [&](const VectorEditor& editor) {
+      constexpr float kVectorStep = 0.01f;
+      auto& mode = this->*editor.mode;
+      ImGuiHelper::DrawLocalizedEnumCombo(L(editor.modeLabel), mode, valueModes, kInspectorColumnWidth);
 
-   if (GetScrollMode() == ValueMode::Constant) {
-      Vector2 value = GetScrollConstant();
-
-      if (ImGuiHelper::DrawVec2Control(
-             L({"スクロール", "Scroll"}), value, 0.0f, kInspectorColumnWidth, 0.01f, -10.0f, 10.0f)) {
-         SetScrollConstant(value);
+      if (mode == ValueMode::RandomBetweenTwoConstants) {
+         DrawRandomVector2(L(editor.randomLabel), this->*editor.random, kVectorStep, editor.minimum, editor.maximum);
+         return;
       }
-   } else if (GetScrollMode() == ValueMode::RandomBetweenTwoConstants) {
-      RandomVector2 value = GetScrollRandom();
 
-      if (DrawRandomVector2(L({"スクロール範囲", "Scroll Range"}), value, 0.01f, -10.0f, 10.0f)) {
-         SetScrollRandom(value);
-      }
-   } else {
-      Vector2 start = GetScrollCurveStart();
-      Vector2 end = GetScrollCurveEnd();
+      constexpr size_t kConstantFieldCount = 1;
+      const auto fields = std::span{editor.fields};
+      const auto visible =
+         mode == ValueMode::Constant ? fields.first(kConstantFieldCount) : fields.subspan(kConstantFieldCount);
 
-      if (ImGuiHelper::DrawVec2Control(
-             L({"開始スクロール", "Start Scroll"}), start, 0.0f, kInspectorColumnWidth, 0.01f, -10.0f, 10.0f)) {
-         SetScrollCurveStart(start);
+      for (const auto& [label, value] : visible) {
+         ImGuiHelper::DrawVec2Control(
+            L(label), this->*value, editor.reset, kInspectorColumnWidth, kVectorStep, editor.minimum, editor.maximum);
       }
-
-      if (ImGuiHelper::DrawVec2Control(
-             L({"終了スクロール", "End Scroll"}), end, 0.0f, kInspectorColumnWidth, 0.01f, -10.0f, 10.0f)) {
-         SetScrollCurveEnd(end);
-      }
-   }
+   };
+   editVector(kScroll);
 
    ImGui::Separator();
 
@@ -843,14 +825,7 @@ void UVTransformModule::DrawInspector() {
       SetRotationMode(rotationMode);
    }
 
-   if (GetRotationMode() == ValueMode::Constant) {
-      float valueDegrees = ImGuiHelper::RadiansToDegrees(GetRotationConstant());
-
-      if (ImGuiHelper::DrawFloatControl(
-             L({"回転 (deg)", "Rotation (deg)"}), valueDegrees, 0.0f, kInspectorColumnWidth, 0.1f, -360.0f, 360.0f)) {
-         SetRotationConstant(ImGuiHelper::DegreesToRadians(valueDegrees));
-      }
-   } else if (GetRotationMode() == ValueMode::RandomBetweenTwoConstants) {
+   if (GetRotationMode() == ValueMode::RandomBetweenTwoConstants) {
       RandomFloat value = GetRotationRandom();
       value = RandomFloat(ImGuiHelper::RadiansToDegrees(value.Minimum()),
          ImGuiHelper::RadiansToDegrees(value.Maximum()), value.IsRandomized());
@@ -861,56 +836,28 @@ void UVTransformModule::DrawInspector() {
          SetRotationRandom(value);
       }
    } else {
-      float startDegrees = ImGuiHelper::RadiansToDegrees(GetRotationCurveStart());
-      float endDegrees = ImGuiHelper::RadiansToDegrees(GetRotationCurveEnd());
+      const std::pair<ImGuiHelper::LocalizedText, float UVTransformModule::*> fields[] = {
+         {{"回転 (deg)", "Rotation (deg)"}, &UVTransformModule::rotationConstant_},
+         {{"開始回転 (deg)", "Start Rotation (deg)"}, &UVTransformModule::rotationCurveStart_},
+         {{"終了回転 (deg)", "End Rotation (deg)"}, &UVTransformModule::rotationCurveEnd_},
+      };
+      const auto values = std::span{fields};
+      constexpr size_t kConstantFieldCount = 1;
+      const auto visible = GetRotationMode() == ValueMode::Constant ? values.first(kConstantFieldCount)
+                                                                    : values.subspan(kConstantFieldCount);
 
-      if (ImGuiHelper::DrawFloatControl(L({"開始回転 (deg)", "Start Rotation (deg)"}), startDegrees, 0.0f,
-             kInspectorColumnWidth, 0.1f, -360.0f, 360.0f)) {
-         SetRotationCurveStart(ImGuiHelper::DegreesToRadians(startDegrees));
-      }
+      for (const auto& [label, field] : visible) {
+         float degrees = ImGuiHelper::RadiansToDegrees(this->*field);
 
-      if (ImGuiHelper::DrawFloatControl(L({"終了回転 (deg)", "End Rotation (deg)"}), endDegrees, 0.0f,
-             kInspectorColumnWidth, 0.1f, -360.0f, 360.0f)) {
-         SetRotationCurveEnd(ImGuiHelper::DegreesToRadians(endDegrees));
+         if (ImGuiHelper::DrawFloatControl(L(label), degrees, 0.0f, kInspectorColumnWidth, 0.1f, -360.0f, 360.0f)) {
+            this->*field = ImGuiHelper::DegreesToRadians(degrees);
+         }
       }
    }
 
    ImGui::Separator();
 
-   ValueMode scaleMode = GetScaleMode();
-
-   if (ImGuiHelper::DrawLocalizedEnumCombo(
-          L({"スケールモード", "Scale Mode"}), scaleMode, valueModes, kInspectorColumnWidth)) {
-      SetScaleMode(scaleMode);
-   }
-
-   if (GetScaleMode() == ValueMode::Constant) {
-      Vector2 value = GetScaleConstant();
-
-      if (ImGuiHelper::DrawVec2Control(
-             L({"スケール", "Scale"}), value, 1.0f, kInspectorColumnWidth, 0.01f, 0.0f, 10.0f)) {
-         SetScaleConstant(value);
-      }
-   } else if (GetScaleMode() == ValueMode::RandomBetweenTwoConstants) {
-      RandomVector2 value = GetScaleRandom();
-
-      if (DrawRandomVector2(L({"スケール範囲", "Scale Range"}), value, 0.01f, 0.0f, 10.0f)) {
-         SetScaleRandom(value);
-      }
-   } else {
-      Vector2 start = GetScaleCurveStart();
-      Vector2 end = GetScaleCurveEnd();
-
-      if (ImGuiHelper::DrawVec2Control(
-             L({"開始スケール", "Start Scale"}), start, 1.0f, kInspectorColumnWidth, 0.01f, 0.0f, 10.0f)) {
-         SetScaleCurveStart(start);
-      }
-
-      if (ImGuiHelper::DrawVec2Control(
-             L({"終了スケール", "End Scale"}), end, 1.0f, kInspectorColumnWidth, 0.01f, 0.0f, 10.0f)) {
-         SetScaleCurveEnd(end);
-      }
-   }
+   editVector(kScale);
 }
 
 void TextureSheetAnimationModule::DrawInspector() {
@@ -1210,185 +1157,85 @@ void ParticleMeshModule::DrawInspector() {
       }
    }
 
-   switch (meshType) {
-      case MeshType::Ring: {
-         float inner = GetRingInnerRadius();
+   constexpr ParticleFloatField<ParticleMeshModule, MeshType> kFloatFields[] = {
+      {MeshType::Ring, {"内半径", "Inner Radius"}, &ParticleMeshModule::GetRingInnerRadius,
+         &ParticleMeshModule::SetRingInnerRadius, 0.4f, 0.01f, 0.0f, 10.0f},
+      {MeshType::Ring, {"外半径", "Outer Radius"}, &ParticleMeshModule::GetRingOuterRadius,
+         &ParticleMeshModule::SetRingOuterRadius, 0.5f, 0.01f, 0.0f, 10.0f},
+      {MeshType::Sphere, {"半径 (m)", "Radius (m)"}, &ParticleMeshModule::GetSphereRadius,
+         &ParticleMeshModule::SetSphereRadius, 0.5f, 0.01f, 0.01f, 10.0f},
+      {MeshType::Cylinder, {"上半径", "Top Radius"}, &ParticleMeshModule::GetCylinderTopRadius,
+         &ParticleMeshModule::SetCylinderTopRadius, 0.5f, 0.01f, 0.0f, 10.0f},
+      {MeshType::Cylinder, {"下半径", "Bottom Radius"}, &ParticleMeshModule::GetCylinderBottomRadius,
+         &ParticleMeshModule::SetCylinderBottomRadius, 0.5f, 0.01f, 0.0f, 10.0f},
+      {MeshType::Cylinder, {"高さ (m)", "Height (m)"}, &ParticleMeshModule::GetCylinderHeight,
+         &ParticleMeshModule::SetCylinderHeight, 1.0f, 0.01f, 0.01f, 20.0f},
+      {MeshType::Cone, {"半径 (m)", "Radius (m)"}, &ParticleMeshModule::GetConeRadius,
+         &ParticleMeshModule::SetConeRadius, 0.5f, 0.01f, 0.01f, 10.0f},
+      {MeshType::Cone, {"高さ (m)", "Height (m)"}, &ParticleMeshModule::GetConeHeight,
+         &ParticleMeshModule::SetConeHeight, 1.0f, 0.01f, 0.01f, 20.0f},
+      {MeshType::Circle, {"半径 (m)", "Radius (m)"}, &ParticleMeshModule::GetCircleRadius,
+         &ParticleMeshModule::SetCircleRadius, 0.5f, 0.01f, 0.01f, 10.0f},
+      {MeshType::Plane, {"幅", "Width"}, &ParticleMeshModule::GetPlaneWidth, &ParticleMeshModule::SetPlaneWidth, 1.0f,
+         0.01f, 0.01f, 20.0f},
+      {MeshType::Plane, {"奥行き", "Depth"}, &ParticleMeshModule::GetPlaneDepth, &ParticleMeshModule::SetPlaneDepth,
+         1.0f, 0.01f, 0.01f, 20.0f},
+      {MeshType::Torus, {"主半径", "Major Radius"}, &ParticleMeshModule::GetTorusMajorRadius,
+         &ParticleMeshModule::SetTorusMajorRadius, 0.5f, 0.01f, 0.01f, 10.0f},
+      {MeshType::Torus, {"副半径", "Minor Radius"}, &ParticleMeshModule::GetTorusMinorRadius,
+         &ParticleMeshModule::SetTorusMinorRadius, 0.2f, 0.01f, 0.01f, 10.0f},
+   };
+   DrawParticleFloatFields(*this, meshType, kFloatFields);
 
-         if (ImGuiHelper::DrawFloatControl(
-                L({"内半径", "Inner Radius"}), inner, 0.4f, kInspectorColumnWidth, 0.01f, 0.0f, 10.0f)) {
-            SetRingInnerRadius(inner);
-         }
+   if (meshType == MeshType::Box) {
+      Vector3 size = GetBoxSize();
 
-         float outer = GetRingOuterRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"外半径", "Outer Radius"}), outer, 0.5f, kInspectorColumnWidth, 0.01f, 0.0f, 10.0f)) {
-            SetRingOuterRadius(outer);
-         }
-
-         std::int32_t segments = static_cast<std::int32_t>(GetRingSegments());
-
-         if (ImGuiHelper::DrawIntControl(
-                L({"分割数", "Segments"}), segments, 32, kInspectorColumnWidth, 1.0f, 3, 128)) {
-            SetRingSegments(static_cast<uint32_t>(std::max(segments, 3)));
-         }
-
-         break;
+      if (ImGuiHelper::DrawVec3Control(L({"サイズ", "Size"}), size, 1.0f, kInspectorColumnWidth, 0.01f, 0.01f, 10.0f)) {
+         SetBoxSize(size);
       }
-      case MeshType::Sphere: {
-         float radius = GetSphereRadius();
+   }
 
-         if (ImGuiHelper::DrawFloatControl(
-                L({"半径 (m)", "Radius (m)"}), radius, 0.5f, kInspectorColumnWidth, 0.01f, 0.01f, 10.0f)) {
-            SetSphereRadius(radius);
-         }
+   struct SegmentField {
+      MeshType type;
+      ImGuiHelper::LocalizedText label;
+      std::uint32_t (ParticleMeshModule::*get)() const;
+      void (ParticleMeshModule::*set)(std::uint32_t);
+      std::int32_t reset;
+      float step;
+      std::int32_t minimum;
+      std::int32_t maximum;
+   };
 
-         std::int32_t stacks = static_cast<std::int32_t>(GetSphereStacks());
+   constexpr SegmentField kSegmentFields[] = {
+      {MeshType::Ring, {"分割数", "Segments"}, &ParticleMeshModule::GetRingSegments,
+         &ParticleMeshModule::SetRingSegments, 32, 1.0f, 3, 128},
+      {MeshType::Sphere, {"スタック", "Stacks"}, &ParticleMeshModule::GetSphereStacks,
+         &ParticleMeshModule::SetSphereStacks, 16, 1.0f, 2, 64},
+      {MeshType::Sphere, {"スライス", "Slices"}, &ParticleMeshModule::GetSphereSlices,
+         &ParticleMeshModule::SetSphereSlices, 32, 1.0f, 3, 128},
+      {MeshType::Cylinder, {"分割数", "Segments"}, &ParticleMeshModule::GetCylinderSegments,
+         &ParticleMeshModule::SetCylinderSegments, 32, 1.0f, 3, 128},
+      {MeshType::Cone, {"分割数", "Segments"}, &ParticleMeshModule::GetConeSegments,
+         &ParticleMeshModule::SetConeSegments, 32, 1.0f, 3, 128},
+      {MeshType::Circle, {"分割数", "Segments"}, &ParticleMeshModule::GetCircleSegments,
+         &ParticleMeshModule::SetCircleSegments, 32, 1.0f, 3, 128},
+      {MeshType::Torus, {"主分割数", "Major Segments"}, &ParticleMeshModule::GetTorusMajorSegments,
+         &ParticleMeshModule::SetTorusMajorSegments, 32, 1.0f, 3, 128},
+      {MeshType::Torus, {"副分割数", "Minor Segments"}, &ParticleMeshModule::GetTorusMinorSegments,
+         &ParticleMeshModule::SetTorusMinorSegments, 16, 1.0f, 3, 128},
+   };
 
-         if (ImGuiHelper::DrawIntControl(L({"スタック", "Stacks"}), stacks, 16, kInspectorColumnWidth, 1.0f, 2, 64)) {
-            SetSphereStacks(static_cast<uint32_t>(std::max(stacks, 2)));
-         }
-
-         std::int32_t slices = static_cast<std::int32_t>(GetSphereSlices());
-
-         if (ImGuiHelper::DrawIntControl(L({"スライス", "Slices"}), slices, 32, kInspectorColumnWidth, 1.0f, 3, 128)) {
-            SetSphereSlices(static_cast<uint32_t>(std::max(slices, 3)));
-         }
-
-         break;
+   for (const auto& field : kSegmentFields) {
+      if (field.type != meshType) {
+         continue;
       }
-      case MeshType::Box: {
-         Vector3 size = GetBoxSize();
 
-         if (ImGuiHelper::DrawVec3Control(
-                L({"サイズ", "Size"}), size, 1.0f, kInspectorColumnWidth, 0.01f, 0.01f, 10.0f)) {
-            SetBoxSize(size);
-         }
+      auto value = static_cast<std::int32_t>((this->*field.get)());
 
-         break;
+      if (ImGuiHelper::DrawIntControl(
+             L(field.label), value, field.reset, kInspectorColumnWidth, field.step, field.minimum, field.maximum)) {
+         (this->*field.set)(static_cast<std::uint32_t>(std::max(value, field.minimum)));
       }
-      case MeshType::Cylinder: {
-         float topRadius = GetCylinderTopRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"上半径", "Top Radius"}), topRadius, 0.5f, kInspectorColumnWidth, 0.01f, 0.0f, 10.0f)) {
-            SetCylinderTopRadius(topRadius);
-         }
-
-         float bottomRadius = GetCylinderBottomRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"下半径", "Bottom Radius"}), bottomRadius, 0.5f, kInspectorColumnWidth, 0.01f, 0.0f, 10.0f)) {
-            SetCylinderBottomRadius(bottomRadius);
-         }
-
-         float height = GetCylinderHeight();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"高さ (m)", "Height (m)"}), height, 1.0f, kInspectorColumnWidth, 0.01f, 0.01f, 20.0f)) {
-            SetCylinderHeight(height);
-         }
-
-         std::int32_t segments = static_cast<std::int32_t>(GetCylinderSegments());
-
-         if (ImGuiHelper::DrawIntControl(
-                L({"分割数", "Segments"}), segments, 32, kInspectorColumnWidth, 1.0f, 3, 128)) {
-            SetCylinderSegments(static_cast<uint32_t>(std::max(segments, 3)));
-         }
-
-         break;
-      }
-      case MeshType::Cone: {
-         float radius = GetConeRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"半径 (m)", "Radius (m)"}), radius, 0.5f, kInspectorColumnWidth, 0.01f, 0.01f, 10.0f)) {
-            SetConeRadius(radius);
-         }
-
-         float height = GetConeHeight();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"高さ (m)", "Height (m)"}), height, 1.0f, kInspectorColumnWidth, 0.01f, 0.01f, 20.0f)) {
-            SetConeHeight(height);
-         }
-
-         std::int32_t segments = static_cast<std::int32_t>(GetConeSegments());
-
-         if (ImGuiHelper::DrawIntControl(
-                L({"分割数", "Segments"}), segments, 32, kInspectorColumnWidth, 1.0f, 3, 128)) {
-            SetConeSegments(static_cast<uint32_t>(std::max(segments, 3)));
-         }
-
-         break;
-      }
-      case MeshType::Circle: {
-         float radius = GetCircleRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"半径 (m)", "Radius (m)"}), radius, 0.5f, kInspectorColumnWidth, 0.01f, 0.01f, 10.0f)) {
-            SetCircleRadius(radius);
-         }
-
-         std::int32_t segments = static_cast<std::int32_t>(GetCircleSegments());
-
-         if (ImGuiHelper::DrawIntControl(
-                L({"分割数", "Segments"}), segments, 32, kInspectorColumnWidth, 1.0f, 3, 128)) {
-            SetCircleSegments(static_cast<uint32_t>(std::max(segments, 3)));
-         }
-
-         break;
-      }
-      case MeshType::Plane: {
-         float width = GetPlaneWidth();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"幅", "Width"}), width, 1.0f, kInspectorColumnWidth, 0.01f, 0.01f, 20.0f)) {
-            SetPlaneWidth(width);
-         }
-
-         float depth = GetPlaneDepth();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"奥行き", "Depth"}), depth, 1.0f, kInspectorColumnWidth, 0.01f, 0.01f, 20.0f)) {
-            SetPlaneDepth(depth);
-         }
-
-         break;
-      }
-      case MeshType::Torus: {
-         float majorRadius = GetTorusMajorRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"主半径", "Major Radius"}), majorRadius, 0.5f, kInspectorColumnWidth, 0.01f, 0.01f, 10.0f)) {
-            SetTorusMajorRadius(majorRadius);
-         }
-
-         float minorRadius = GetTorusMinorRadius();
-
-         if (ImGuiHelper::DrawFloatControl(
-                L({"副半径", "Minor Radius"}), minorRadius, 0.2f, kInspectorColumnWidth, 0.01f, 0.01f, 10.0f)) {
-            SetTorusMinorRadius(minorRadius);
-         }
-
-         std::int32_t majorSegments = static_cast<std::int32_t>(GetTorusMajorSegments());
-
-         if (ImGuiHelper::DrawIntControl(
-                L({"主分割数", "Major Segments"}), majorSegments, 32, kInspectorColumnWidth, 1.0f, 3, 128)) {
-            SetTorusMajorSegments(static_cast<uint32_t>(std::max(majorSegments, 3)));
-         }
-
-         std::int32_t minorSegments = static_cast<std::int32_t>(GetTorusMinorSegments());
-
-         if (ImGuiHelper::DrawIntControl(
-                L({"副分割数", "Minor Segments"}), minorSegments, 16, kInspectorColumnWidth, 1.0f, 3, 128)) {
-            SetTorusMinorSegments(static_cast<uint32_t>(std::max(minorSegments, 3)));
-         }
-
-         break;
-      }
-      default:
-         break;
    }
 }
 

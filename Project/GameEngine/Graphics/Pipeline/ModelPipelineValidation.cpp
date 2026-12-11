@@ -1,4 +1,6 @@
 #include "GameEngine/pch.h"
+#include <string_view>
+#include <span>
 #include <cstdint>
 #include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Graphics/Pipeline/ShaderManager.h"
@@ -24,48 +26,51 @@ bool MatchesField(const ShaderVariableInfo& field, UINT offset, UINT columns,
 
 bool ValidateBuiltinBuffer(const std::string& semantic, const ShaderConstantBufferInfo& buffer) {
    // これらのオフセットはCPU/GPU間ABIである。サイズだけではフィールド順や型の変更を検出できない。
-   std::map<std::string, std::tuple<UINT, UINT, D3D_SHADER_VARIABLE_TYPE, UINT>> fields;
-   UINT size = 0;
+   using ExpectedField = std::pair<std::string_view, std::tuple<UINT, UINT, D3D_SHADER_VARIABLE_TYPE, UINT>>;
+   constexpr ExpectedField kMaterialFields[] = {
+      {"color", {static_cast<UINT>(offsetof(Material::MaterialData, color)), 4, D3D_SVT_FLOAT, 1}},
+      {"lightingMode", {static_cast<UINT>(offsetof(Material::MaterialData, lightingMode)), 1, D3D_SVT_INT, 1}},
+      {"environmentCoefficient",
+         {static_cast<UINT>(offsetof(Material::MaterialData, environmentCoefficient)), 1, D3D_SVT_FLOAT, 1}},
+      {"uvTransform", {static_cast<UINT>(offsetof(Material::MaterialData, uvTransform)), 4, D3D_SVT_FLOAT, 4}},
+      {"shininess", {static_cast<UINT>(offsetof(Material::MaterialData, shininess)), 1, D3D_SVT_FLOAT, 1}},
+      {"rimLightIntensity",
+         {static_cast<UINT>(offsetof(Material::MaterialData, rimLightIntensity)), 1, D3D_SVT_FLOAT, 1}},
+      {"rimLightPower", {static_cast<UINT>(offsetof(Material::MaterialData, rimLightPower)), 1, D3D_SVT_FLOAT, 1}},
+      {"fillLightIntensity",
+         {static_cast<UINT>(offsetof(Material::MaterialData, fillLightIntensity)), 1, D3D_SVT_FLOAT, 1}},
+      {"rimLightColor", {static_cast<UINT>(offsetof(Material::MaterialData, rimLightColor)), 4, D3D_SVT_FLOAT, 1}},
+      {"fillLightColor", {static_cast<UINT>(offsetof(Material::MaterialData, fillLightColor)), 4, D3D_SVT_FLOAT, 1}}};
+   constexpr ExpectedField kTransformFields[] = {{"wVP", {0, 4, D3D_SVT_FLOAT, 4}},
+      {"world", {64, 4, D3D_SVT_FLOAT, 4}}, {"worldInverseTranspose", {128, 4, D3D_SVT_FLOAT, 4}}};
+   constexpr ExpectedField kCameraFields[] = {{"worldPosition", {0, 3, D3D_SVT_FLOAT, 1}}};
+   constexpr ExpectedField kLightcountFields[] = {{"directionalLightCount", {0, 1, D3D_SVT_UINT, 1}},
+      {"pointLightCount", {4, 1, D3D_SVT_UINT, 1}}, {"spotLightCount", {8, 1, D3D_SVT_UINT, 1}},
+      {"areaLightCount", {12, 1, D3D_SVT_UINT, 1}}};
 
-   if (semantic == "material") {
-      size = sizeof(Material::MaterialData);
-      fields = {{"color", {static_cast<UINT>(offsetof(Material::MaterialData, color)), 4, D3D_SVT_FLOAT, 1}},
-         {"lightingMode", {static_cast<UINT>(offsetof(Material::MaterialData, lightingMode)), 1, D3D_SVT_INT, 1}},
-         {"environmentCoefficient",
-            {static_cast<UINT>(offsetof(Material::MaterialData, environmentCoefficient)), 1, D3D_SVT_FLOAT, 1}},
-         {"uvTransform", {static_cast<UINT>(offsetof(Material::MaterialData, uvTransform)), 4, D3D_SVT_FLOAT, 4}},
-         {"shininess", {static_cast<UINT>(offsetof(Material::MaterialData, shininess)), 1, D3D_SVT_FLOAT, 1}},
-         {"rimLightIntensity",
-            {static_cast<UINT>(offsetof(Material::MaterialData, rimLightIntensity)), 1, D3D_SVT_FLOAT, 1}},
-         {"rimLightPower", {static_cast<UINT>(offsetof(Material::MaterialData, rimLightPower)), 1, D3D_SVT_FLOAT, 1}},
-         {"fillLightIntensity",
-            {static_cast<UINT>(offsetof(Material::MaterialData, fillLightIntensity)), 1, D3D_SVT_FLOAT, 1}},
-         {"rimLightColor", {static_cast<UINT>(offsetof(Material::MaterialData, rimLightColor)), 4, D3D_SVT_FLOAT, 1}},
-         {"fillLightColor",
-            {static_cast<UINT>(offsetof(Material::MaterialData, fillLightColor)), 4, D3D_SVT_FLOAT, 1}}};
-   } else if (semantic == "transform") {
-      size = 192;
-      fields = {{"wVP", {0, 4, D3D_SVT_FLOAT, 4}}, {"world", {64, 4, D3D_SVT_FLOAT, 4}},
-         {"worldInverseTranspose", {128, 4, D3D_SVT_FLOAT, 4}}};
-   } else if (semantic == "camera") {
-      size = 16;
-      fields = {{"worldPosition", {0, 3, D3D_SVT_FLOAT, 1}}};
-   } else if (semantic == "lightcount") {
-      size = 16;
-      fields = {{"directionalLightCount", {0, 1, D3D_SVT_UINT, 1}}, {"pointLightCount", {4, 1, D3D_SVT_UINT, 1}},
-         {"spotLightCount", {8, 1, D3D_SVT_UINT, 1}}, {"areaLightCount", {12, 1, D3D_SVT_UINT, 1}}};
-   } else {
-      return false;
-   }
+   struct ExpectedBuffer {
+      std::string_view semantic;
+      size_t size;
+      std::span<const ExpectedField> fields;
+   };
 
-   if (buffer.size != size || buffer.variables.size() != fields.size()) {
+   const ExpectedBuffer definitions[] = {
+      {"material", sizeof(Material::MaterialData), kMaterialFields},
+      {"transform", 192, kTransformFields},
+      {"camera", 16, kCameraFields},
+      {"lightcount", 16, kLightcountFields},
+   };
+   const auto definition = std::ranges::find(definitions, semantic, &ExpectedBuffer::semantic);
+
+   if (definition == std::end(definitions) || buffer.size != definition->size ||
+       buffer.variables.size() != definition->fields.size()) {
       return false;
    }
 
    for (const auto& field : buffer.variables) {
-      const auto it = fields.find(field.name);
+      const auto it = std::ranges::find(definition->fields, field.name, &ExpectedField::first);
 
-      if (it == fields.end()) {
+      if (it == definition->fields.end()) {
          return false;
       }
 

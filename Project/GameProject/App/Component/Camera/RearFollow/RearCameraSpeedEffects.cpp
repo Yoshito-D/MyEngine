@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Camera/RearFollow/RearCameraSpeedEffects.h"
+#include <utility>
 #include <cstdint>
 #include "GameProject/App/Component/Camera/CameraMath.h"
 
@@ -50,24 +51,19 @@ float RearCameraSpeedEffects::UpdateAccelerationEffect(const RearCameraInput& in
       state_.previousPlayerSpeed = input.playerSpeed;
    }
 
-   if (speedDelta > 0.0f) {
+   // 減速時は自動前進速度を下回った場合だけFOVを絞り、ブースト後の自然回復中はキックを出さない。
+   if (speedDelta > 0.0f || (speedDelta < 0.0f && input.playerSpeed < input.autoSpeed)) {
       // 同じ速度差へ係数とターボ量を二重加算せず、最大キック量だけで強さを決める。
-      float kickAlpha = std::clamp(speedDelta / kSpeedDeltaForMaxKick, 0.0f, 1.0f);
-      float fovImpulse = kickAlpha * std::max(0.0f, settings.speedChangeFovKickMax);
-      float distImpulse = kickAlpha * std::max(0.0f, settings.speedChangeDistanceKickMax);
+      const float kickAlpha = std::clamp(std::abs(speedDelta) / kSpeedDeltaForMaxKick, 0.0f, 1.0f);
+      const float signedStiffness = speedDelta > 0.0f ? settings.springStiffness : -settings.springStiffness;
+      const std::pair<float, float*> impulses[] = {
+         {settings.speedChangeFovKickMax, &state_.springFovVelocity},
+         {settings.speedChangeDistanceKickMax, &state_.springDistanceVelocity},
+      };
 
-      state_.springFovVelocity += fovImpulse * settings.springStiffness;
-      state_.springDistanceVelocity += distImpulse * settings.springStiffness;
-   } else if (speedDelta < 0.0f && input.playerSpeed < input.autoSpeed) {
-      // input.autoSpeed 以下に落ちたときのみ逆向きキックを与え、FOV を絞りつつカメラを近づける
-      // ブースト後の autoSpeed への自然回復中は発火しない
-      float decel = -speedDelta;
-      float kickAlpha = std::clamp(decel / kSpeedDeltaForMaxKick, 0.0f, 1.0f);
-      float fovImpulse = kickAlpha * std::max(0.0f, settings.speedChangeFovKickMax);
-      float distImpulse = kickAlpha * std::max(0.0f, settings.speedChangeDistanceKickMax);
-
-      state_.springFovVelocity -= fovImpulse * settings.springStiffness;
-      state_.springDistanceVelocity -= distImpulse * settings.springStiffness;
+      for (const auto& [maximum, velocity] : impulses) {
+         *velocity += kickAlpha * std::max(0.0f, maximum) * signedStiffness;
+      }
    }
 
    // 目標は常に 0（自然長）。Spring の復元力と減衰で収束させる。

@@ -23,6 +23,27 @@ float3 CalculateBlinnPhongSpecular(float3 normal, float3 lightDirection, float3 
    return float3(1.0f, 1.0f, 1.0f) * specularPow;
 }
 
+// 拡散と鏡面で光の方向規約が異なる呼び出し元もあるため、それぞれの方向を引数で受け取る。
+float3 EvaluateDiffuseLighting(int mode, float3 normal, float3 lightDirection) {
+   if (mode == LIGHTING_LAMBERT) {
+      return CalculateLambert(normal, lightDirection);
+   }
+
+   return CalculateHalfLambert(normal, lightDirection);
+}
+
+float3 EvaluateSpecularLighting(int mode, float3 normal, float3 lightDirection, float3 toEye, float shininess) {
+   if (mode == LIGHTING_PHONG) {
+      return CalculatePhongSpecular(normal, lightDirection, toEye, shininess);
+   }
+
+   if (mode == LIGHTING_BLINN_PHONG) {
+      return CalculateBlinnPhongSpecular(normal, lightDirection, toEye, shininess);
+   }
+
+   return float3(0.0f, 0.0f, 0.0f);
+}
+
 float3 CalculateRimLight(float3 normal, float3 toEye, float3 color, float intensity, float power) {
    // 視線に対して横を向く面だけを強調し、シルエットに沿った補助光を作る。
    float rimFactor = 1.0f - saturate(dot(normal, toEye));
@@ -80,21 +101,8 @@ float3 CalculateAreaLightContribution(float3 surfacePos, float3 surfaceNormal, f
       return float3(0.0f, 0.0f, 0.0f);
    }
 
-   float3 diffuse;
-
-   if (lightingMode == 1) {
-      diffuse = CalculateLambert(surfaceNormal, -lightDirFromClosest);
-   } else {
-      diffuse = CalculateHalfLambert(surfaceNormal, -lightDirFromClosest);
-   }
-
-   specular = float3(0.0f, 0.0f, 0.0f);
-
-   if (lightingMode == 3) {
-      specular = CalculatePhongSpecular(surfaceNormal, lightDirFromClosest, toEye, shininess);
-   } else if (lightingMode == 4) {
-      specular = CalculateBlinnPhongSpecular(surfaceNormal, lightDirFromClosest, toEye, shininess);
-   }
+   const float3 diffuse = EvaluateDiffuseLighting(lightingMode, surfaceNormal, -lightDirFromClosest);
+   specular = EvaluateSpecularLighting(lightingMode, surfaceNormal, lightDirFromClosest, toEye, shininess);
 
    float distSq = max(distToClosest * distToClosest, 0.01f);
    float attenuation = lightCosTheta / distSq;

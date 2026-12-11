@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Character/CharacterWalker.h"
+#include <utility>
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameProject/App/Component/Character/ScreenSpaceBasis.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
@@ -33,8 +34,11 @@ void CharacterWalker::ApplyMovement(const Vector2& input, const Vector3& gravity
    Vector3 rProj = basis->GetRightBasis(gravityUp);
 
    // 接地状態で加減速特性を切り替え
-   const float accel = isGrounded ? acceleration : airAcceleration;
-   const float decel = isGrounded ? friction : airFriction;
+   const std::pair<float, float> accelerationAndFriction[] = {
+      {airAcceleration, airFriction},
+      {acceleration, friction},
+   };
+   const auto [accel, decel] = accelerationAndFriction[isGrounded];
 
    // 入力ベクトルを移動方向へ変換
    Vector3 inputDir = fProj * input.y + rProj * input.x;

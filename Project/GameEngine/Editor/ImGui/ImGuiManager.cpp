@@ -94,18 +94,13 @@ std::string StableWindowLabel(const char* visibleLabel, const char* stableId) {
 }
 
 ImVec4 GetLogTextColor(Logger::LogLevel level) {
-   switch (level) {
-      case Logger::LogLevel::Trace:
-      case Logger::LogLevel::Debug:
-         return ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
-      case Logger::LogLevel::Warning:
-         return {1.0f, 0.79f, 0.38f, 1.0f};
-      case Logger::LogLevel::Error:
-      case Logger::LogLevel::Critical:
-         return {1.0f, 0.51f, 0.50f, 1.0f};
-      default:
-         return ImGui::GetStyleColorVec4(ImGuiCol_Text);
-   }
+   const auto disabled = ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
+   const auto normal = ImGui::GetStyleColorVec4(ImGuiCol_Text);
+   constexpr ImVec4 kWarningColor{1.0f, 0.79f, 0.38f, 1.0f};
+   constexpr ImVec4 kErrorColor{1.0f, 0.51f, 0.50f, 1.0f};
+   const ImVec4 colors[] = {disabled, disabled, normal, kWarningColor, kErrorColor, kErrorColor};
+   const auto index = static_cast<size_t>(level);
+   return index < std::size(colors) ? colors[index] : normal;
 }
 
 }

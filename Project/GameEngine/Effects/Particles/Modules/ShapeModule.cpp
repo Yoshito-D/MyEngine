@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <utility>
 #include <cstdint>
 #include "GameEngine/Effects/Particles/Modules/ShapeModule.h"
 #include "GameEngine/Assets/Model/ModelAsset.h"
@@ -30,6 +31,13 @@ Vector3 ResolveSkinnedVertexPosition(
 }
 }
 
+namespace {
+float GetSpherePolarLimit(ShapeModule::ShapeType shape) {
+   constexpr float kPolarLimits[] = {MathConstants::kPi, MathConstants::kHalfPi};
+   return kPolarLimits[shape == ShapeModule::ShapeType::Hemisphere];
+}
+}
+
 ShapeModule::ShapeModule() = default;
 
 Vector3 ShapeModule::GetRandomEmissionPosition() const {
@@ -37,18 +45,10 @@ Vector3 ShapeModule::GetRandomEmissionPosition() const {
    const Vector3& scale = transform_.scale;
 
    switch (shapeType_) {
-      case ShapeType::Sphere: {
-         float theta = RandomRange(0.0f, MathConstants::kTwoPi);
-         float phi = RandomRange(0.0f, MathConstants::kPi);
-         float r = (emitFrom_ == EmitFrom::Shell) ? radius_ : RandomRange(0.0f, radius_);
-         localOffset.x += r * std::sin(phi) * std::cos(theta) * scale.x;
-         localOffset.y += r * std::cos(phi) * scale.y;
-         localOffset.z += r * std::sin(phi) * std::sin(theta) * scale.z;
-         break;
-      }
+      case ShapeType::Sphere:
       case ShapeType::Hemisphere: {
          float theta = RandomRange(0.0f, MathConstants::kTwoPi);
-         float phi = RandomRange(0.0f, MathConstants::kHalfPi);
+         float phi = RandomRange(0.0f, GetSpherePolarLimit(shapeType_));
          float r = (emitFrom_ == EmitFrom::Shell) ? radius_ : RandomRange(0.0f, radius_);
          localOffset.x += r * std::sin(phi) * std::cos(theta) * scale.x;
          localOffset.y += r * std::cos(phi) * scale.y;
@@ -70,27 +70,19 @@ Vector3 ShapeModule::GetRandomEmissionPosition() const {
             localOffset.y += RandomRange(-boxSize_.y * 0.5f, boxSize_.y * 0.5f) * scale.y;
             localOffset.z += RandomRange(-boxSize_.z * 0.5f, boxSize_.z * 0.5f) * scale.z;
          } else {
-            std::int32_t face = static_cast<std::int32_t>(RandomRange(0.0f, 6.0f));
+            constexpr std::pair<float Vector3::*, float> kFaces[] = {
+               {&Vector3::x, 1.0f},
+               {&Vector3::x, -1.0f},
+               {&Vector3::y, 1.0f},
+               {&Vector3::y, -1.0f},
+               {&Vector3::z, 1.0f},
+               {&Vector3::z, -1.0f},
+            };
+            const auto face = static_cast<size_t>(RandomRange(0.0f, static_cast<float>(std::size(kFaces))));
 
-            switch (face) {
-               case 0:
-                  localOffset.x += boxSize_.x * 0.5f * scale.x;
-                  break;
-               case 1:
-                  localOffset.x -= boxSize_.x * 0.5f * scale.x;
-                  break;
-               case 2:
-                  localOffset.y += boxSize_.y * 0.5f * scale.y;
-                  break;
-               case 3:
-                  localOffset.y -= boxSize_.y * 0.5f * scale.y;
-                  break;
-               case 4:
-                  localOffset.z += boxSize_.z * 0.5f * scale.z;
-                  break;
-               case 5:
-                  localOffset.z -= boxSize_.z * 0.5f * scale.z;
-                  break;
+            if (face < std::size(kFaces)) {
+               const auto [axis, sign] = kFaces[face];
+               localOffset.*axis += sign * (boxSize_.*axis * 0.5f * scale.*axis);
             }
          }
 
@@ -203,8 +195,7 @@ Vector3 ShapeModule::GetRandomEmissionDirection() const {
       case ShapeType::Sphere:
       case ShapeType::Hemisphere: {
          float theta = RandomRange(0.0f, MathConstants::kTwoPi);
-         float phi = (shapeType_ == ShapeType::Hemisphere) ? RandomRange(0.0f, MathConstants::kHalfPi)
-                                                           : RandomRange(0.0f, MathConstants::kPi);
+         float phi = RandomRange(0.0f, GetSpherePolarLimit(shapeType_));
          direction.x = std::sin(phi) * std::cos(theta);
          direction.y = std::cos(phi);
          direction.z = std::sin(phi) * std::sin(theta);

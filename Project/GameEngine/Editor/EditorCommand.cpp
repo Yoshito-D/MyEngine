@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Editor/EditorCommand.h"
 
 #ifdef USE_IMGUI
@@ -59,28 +60,18 @@ CreateObjectCommand::CreateObjectCommand(Kind kind, Transform transform, std::st
 }
 
 const char* CreateObjectCommand::GetName() const {
-   switch (kind_) {
-      case Kind::Model:
-         return "Create Model";
-      case Kind::Sprite:
-         return "Create Sprite";
-      case Kind::UIText:
-         return "Create UI Text";
-      case Kind::Skybox:
-         return "Create Skybox";
-      case Kind::Particle:
-         return "Create Particle System";
-      case Kind::DirectionalLight:
-         return "Create Directional Light";
-      case Kind::PointLight:
-         return "Create Point Light";
-      case Kind::SpotLight:
-         return "Create Spot Light";
-      case Kind::AreaLight:
-         return "Create Area Light";
-      default:
-         return "Create Empty Object";
-   }
+   constexpr GameEngine::NamedValue<Kind> kNames[] = {
+      {"Create Model", Kind::Model},
+      {"Create Sprite", Kind::Sprite},
+      {"Create UI Text", Kind::UIText},
+      {"Create Skybox", Kind::Skybox},
+      {"Create Particle System", Kind::Particle},
+      {"Create Directional Light", Kind::DirectionalLight},
+      {"Create Point Light", Kind::PointLight},
+      {"Create Spot Light", Kind::SpotLight},
+      {"Create Area Light", Kind::AreaLight},
+   };
+   return GameEngine::NameForValue(kind_, kNames, "Create Empty Object");
 }
 
 bool CreateObjectCommand::Execute(EditorCommandTarget& context) {

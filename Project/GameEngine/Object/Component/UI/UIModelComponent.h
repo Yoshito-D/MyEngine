@@ -5,6 +5,7 @@
 #endif
 
 #include <cmath>
+#include "GameEngine/UI/Text/TextTypes.h"
 #include <algorithm>
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
@@ -34,15 +35,15 @@ public:
 
    /// @brief 画面上の配置基準
    enum class AnchorPoint {
-      TopLeft,
-      TopCenter,
-      TopRight,
-      MiddleLeft,
-      MiddleCenter,
-      MiddleRight,
-      BottomLeft,
-      BottomCenter,
-      BottomRight
+      TopLeft = static_cast<int>(UIAnchor::TopLeft),
+      TopCenter = static_cast<int>(UIAnchor::TopCenter),
+      TopRight = static_cast<int>(UIAnchor::TopRight),
+      MiddleLeft = static_cast<int>(UIAnchor::MiddleLeft),
+      MiddleCenter = static_cast<int>(UIAnchor::MiddleCenter),
+      MiddleRight = static_cast<int>(UIAnchor::MiddleRight),
+      BottomLeft = static_cast<int>(UIAnchor::BottomLeft),
+      BottomCenter = static_cast<int>(UIAnchor::BottomCenter),
+      BottomRight = static_cast<int>(UIAnchor::BottomRight)
    };
 
    /// @brief 保存データとコンポーネント検索に使う型名を返す。

@@ -1,4 +1,6 @@
 #include "GameEngine/pch.h"
+#include <array>
+#include <span>
 #include "GameEngine/Utility/Logger.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
@@ -25,25 +27,14 @@ const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFa
    GameEngine::UITextComponent::kDisplayName, GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
 
 const char* ToAnchorName(GameEngine::UIAnchor anchor) {
-   // 列挙値そのものではなく意味のある文字列で保存し、JSON の可読性と値追加時の互換性を保つ。
-   static constexpr const char* kNames[] = {"TopLeft", "TopCenter", "TopRight", "MiddleLeft", "MiddleCenter",
-      "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"};
-   const size_t index = static_cast<size_t>(anchor);
-   return index < std::size(kNames) ? kNames[index] : kNames[0];
+   // 列挙値そのものではなく意味のある文字列で保存し、JSONの可読性と値追加時の互換性を保つ。
+   return GameEngine::GetUIAnchorDefinition(anchor, GameEngine::UIAnchor::TopLeft).name;
 }
 
 GameEngine::UIAnchor ParseAnchor(const nlohmann::json& value) {
-   if (!value.is_string()) {
-      Logger::Fail("Invalid screenAnchor value: " + value.dump());
-   }
-
-   const std::string name = value.get<std::string>();
-
-   for (std::int32_t index = 0; index <= static_cast<std::int32_t>(GameEngine::UIAnchor::BottomRight); ++index) {
-      const auto anchor = static_cast<GameEngine::UIAnchor>(index);
-
-      if (name == ToAnchorName(anchor)) {
-         return anchor;
+   if (value.is_string()) {
+      if (const auto anchor = GameEngine::FindUIAnchor(value.get<std::string>())) {
+         return *anchor;
       }
    }
 
@@ -51,35 +42,19 @@ GameEngine::UIAnchor ParseAnchor(const nlohmann::json& value) {
 }
 
 const char* ToAlignmentName(GameEngine::TextHorizontalAlignment alignment) {
-   switch (alignment) {
-      case GameEngine::TextHorizontalAlignment::Center:
-         return "Center";
-      case GameEngine::TextHorizontalAlignment::Right:
-         return "Right";
-      case GameEngine::TextHorizontalAlignment::Left:
-      default:
-         return "Left";
-   }
+   return GameEngine::GetTextAlignment(alignment).name;
 }
 
 GameEngine::TextHorizontalAlignment ParseAlignment(
    const nlohmann::json& value) {
-   if (!value.is_string()) {
-      Logger::Fail("Invalid horizontalAlignment value: " + value.dump());
-   }
+   if (value.is_string()) {
+      const auto name = value.get<std::string>();
+      const auto alignments = std::span{GameEngine::kTextAlignments};
+      const auto alignment = std::ranges::find(alignments, name, &GameEngine::TextAlignmentDefinition::name);
 
-   const std::string name = value.get<std::string>();
-
-   if (name == "Center") {
-      return GameEngine::TextHorizontalAlignment::Center;
-   }
-
-   if (name == "Right") {
-      return GameEngine::TextHorizontalAlignment::Right;
-   }
-
-   if (name == "Left") {
-      return GameEngine::TextHorizontalAlignment::Left;
+      if (alignment != alignments.end()) {
+         return static_cast<GameEngine::TextHorizontalAlignment>(alignment - alignments.begin());
+      }
    }
 
    Logger::Fail("Invalid horizontalAlignment value: " + value.dump());
@@ -296,12 +271,12 @@ void UITextComponent::DrawInspector() {
    ImGui::DragFloat(ImGuiHelper::Localize({"行間", "Line Spacing"}), &editedStyle.lineSpacing, 0.01f, 0.1f, 10.0f);
    ImGui::DragInt(ImGuiHelper::Localize({"描画順", "Sorting Order"}), &editedStyle.sortingOrder);
 
-   const char* anchorNames[] = {"Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right",
-      "Bottom Left", "Bottom Center", "Bottom Right"};
+   std::array<const char*, std::size(kUIAnchors)> anchorNames{};
+   std::ranges::transform(kUIAnchors, anchorNames.begin(), &UIAnchorDefinition::label);
    std::int32_t anchorIndex = static_cast<std::int32_t>(editedStyle.screenAnchor);
 
-   if (ImGui::Combo(ImGuiHelper::Localize({"画面アンカー", "Screen Anchor"}), &anchorIndex, anchorNames,
-          static_cast<std::int32_t>(std::size(anchorNames)))) {
+   if (ImGui::Combo(ImGuiHelper::Localize({"画面アンカー", "Screen Anchor"}), &anchorIndex, anchorNames.data(),
+          static_cast<std::int32_t>(anchorNames.size()))) {
       editedStyle.screenAnchor = static_cast<UIAnchor>(anchorIndex);
    }
 

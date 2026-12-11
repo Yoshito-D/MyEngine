@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <string_view>
 #include <cstdint>
 #include "GameEngine/Graphics/Pipeline/ShaderManager.h"
 #include "GameEngine/Utility/Logger.h"
@@ -10,6 +11,22 @@
 #include <unordered_set>
 
 namespace GameEngine {
+namespace {
+struct ShaderStage {
+   ShaderType type;
+   std::string_view suffix;
+   D3D12_SHADER_VERSION_TYPE versionType;
+};
+
+constexpr ShaderStage kShaderStages[] = {
+   {ShaderType::Vertex, "VS", D3D12_SHVER_VERTEX_SHADER},
+   {ShaderType::Pixel, "PS", D3D12_SHVER_PIXEL_SHADER},
+   {ShaderType::Compute, "CS", D3D12_SHVER_COMPUTE_SHADER},
+   {ShaderType::Geometry, "GS", D3D12_SHVER_GEOMETRY_SHADER},
+   {ShaderType::Hull, "HS", D3D12_SHVER_HULL_SHADER},
+   {ShaderType::Domain, "DS", D3D12_SHVER_DOMAIN_SHADER},
+};
+}
 bool ShaderManager::Initialize(const std::wstring& shaderDirectory) {
    if (!dxcUtils_ && FAILED(DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&dxcUtils_)))) {
       Logger::Error("[ShaderManager] Failed to initialize DXC utilities.");
@@ -78,7 +95,7 @@ bool ShaderManager::LoadShaderDirectory(const std::wstring& shaderDirectory) {
 bool ShaderManager::ReadShaderBinary(const std::wstring& filePath, CompiledShader& shader) const {
    const std::filesystem::path path(filePath);
    const std::string fileName = path.filename().string();
-   static const std::regex pattern(R"(^([A-Za-z_][A-Za-z0-9_]*)\.(VS|PS|CS|GS|HS|DS)\.cso$)");
+   static const std::regex pattern(R"(^([A-Za-z_][A-Za-z0-9_]*)\.([A-Z]{2})\.cso$)");
    std::smatch match;
 
    if (!dxcUtils_ || !std::regex_match(fileName, match, pattern)) {
@@ -86,21 +103,14 @@ bool ShaderManager::ReadShaderBinary(const std::wstring& filePath, CompiledShade
       return false;
    }
 
-   const std::string stage = match[2].str();
-   ShaderType type = ShaderType::Vertex;
+   const auto stage = std::ranges::find(kShaderStages, match[2].str(), &ShaderStage::suffix);
 
-   if (stage == "PS") {
-      type = ShaderType::Pixel;
-   } else if (stage == "CS") {
-      type = ShaderType::Compute;
-   } else if (stage == "GS") {
-      type = ShaderType::Geometry;
-   } else if (stage == "HS") {
-      type = ShaderType::Hull;
-   } else if (stage == "DS") {
-      type = ShaderType::Domain;
+   if (stage == std::end(kShaderStages)) {
+      Logger::Error(L"[ShaderManager] Expected <Name>.<VS|PS|CS|GS|HS|DS>.cso: " + filePath);
+      return false;
    }
 
+   const auto type = stage->type;
    Microsoft::WRL::ComPtr<IDxcBlobEncoding> blob;
 
    if (FAILED(dxcUtils_->LoadFile(filePath.c_str(), nullptr, &blob)) || !blob || blob->GetBufferSize() == 0) {
@@ -231,10 +241,9 @@ ShaderReflectionInfo ShaderManager::ExtractReflectionInfo(IDxcBlob* shaderBlob, 
    }
 
    // 改名された別ステージのバイナリをPSOへ渡さないよう、ファイル名と実体も照合する。
-   constexpr D3D12_SHADER_VERSION_TYPE stageTypes[] = {D3D12_SHVER_VERTEX_SHADER, D3D12_SHVER_PIXEL_SHADER,
-      D3D12_SHVER_COMPUTE_SHADER, D3D12_SHVER_GEOMETRY_SHADER, D3D12_SHVER_HULL_SHADER, D3D12_SHVER_DOMAIN_SHADER};
+   const auto stage = std::ranges::find(kShaderStages, type, &ShaderStage::type);
 
-   if (D3D12_SHVER_GET_TYPE(shaderDesc.Version) != static_cast<UINT>(stageTypes[static_cast<size_t>(type)])) {
+   if (stage == std::end(kShaderStages) || D3D12_SHVER_GET_TYPE(shaderDesc.Version) != stage->versionType) {
       return info;
    }
 

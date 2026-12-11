@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
@@ -240,39 +241,22 @@ void LightComponent::ReleaseRuntimeLight() {
    runtimeLightKey_.clear();
 }
 
-const char* LightComponent::TypeToString(Type type) {
-   switch (type) {
-      case Type::Directional:
-         return "directional";
-      case Type::Point:
-         return "point";
-      case Type::Spot:
-         return "spot";
-      case Type::Area:
-         return "area";
-   }
+using Type = LightComponent::Type;
 
-   return "directional";
+constexpr GameEngine::NamedValue<Type> kLightTypes[] = {
+   {"directional", Type::Directional},
+   {"point", Type::Point},
+   {"spot", Type::Spot},
+   {"area", Type::Area},
+};
+
+const char* LightComponent::TypeToString(Type type) {
+   return GameEngine::NameForValue(type, kLightTypes, "directional");
 }
 
 bool LightComponent::TryParseType(const std::string& value, Type& type) {
-   if (value == "directional") {
-      type = Type::Directional;
-      return true;
-   }
-
-   if (value == "point") {
-      type = Type::Point;
-      return true;
-   }
-
-   if (value == "spot") {
-      type = Type::Spot;
-      return true;
-   }
-
-   if (value == "area") {
-      type = Type::Area;
+   if (const auto parsed = GameEngine::FindNamedValue(value, kLightTypes)) {
+      type = *parsed;
       return true;
    }
 

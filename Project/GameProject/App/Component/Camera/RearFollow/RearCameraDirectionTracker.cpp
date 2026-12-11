@@ -107,14 +107,8 @@ void RearCameraDirectionTracker::UpdateBackwardVector(const RearCameraInput& inp
       return;
    }
 
-   if (input.isAirborne) {
-      // 空中では速度後方をそのまま使えるよう、重力平面へ押し戻さない。
-      state_.currentBackward = NormalizeOrFallback(state_.currentBackward, desiredBackward);
-   } else {
-      // 着地直後の空中後方を先に水平投影すると、垂直落下時に方位が一度で地上側へ飛ぶ。
-      // 現在の3D方向を保持し、下の角度補間そのものに地上復帰を任せる。
-      state_.currentBackward = NormalizeOrFallback(state_.currentBackward, desiredBackward);
-   }
+   // 空中と着地直後の3D方向を保持し、重力平面への復帰は下の角度補間に任せる。
+   state_.currentBackward = NormalizeOrFallback(state_.currentBackward, desiredBackward);
 
    float followSpeed = settings.rearLerpSpeed;
 

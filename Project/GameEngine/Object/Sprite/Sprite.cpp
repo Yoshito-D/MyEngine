@@ -14,69 +14,14 @@ namespace GameEngine {
 
 namespace {
 const char* ToSpriteAnchorPointName(Sprite::AnchorPoint anchorPoint) {
-   switch (anchorPoint) {
-      case Sprite::AnchorPoint::TopLeft:
-         return "TopLeft";
-      case Sprite::AnchorPoint::TopCenter:
-         return "TopCenter";
-      case Sprite::AnchorPoint::TopRight:
-         return "TopRight";
-      case Sprite::AnchorPoint::MiddleLeft:
-         return "MiddleLeft";
-      case Sprite::AnchorPoint::MiddleCenter:
-         return "MiddleCenter";
-      case Sprite::AnchorPoint::MiddleRight:
-         return "MiddleRight";
-      case Sprite::AnchorPoint::BottomLeft:
-         return "BottomLeft";
-      case Sprite::AnchorPoint::BottomCenter:
-         return "BottomCenter";
-      case Sprite::AnchorPoint::BottomRight:
-         return "BottomRight";
-      default:
-         return "MiddleCenter";
-   }
+   return GetUIAnchorDefinition(static_cast<UIAnchor>(anchorPoint), UIAnchor::MiddleCenter).name;
 }
 
 Sprite::AnchorPoint ParseSpriteAnchorPoint(const nlohmann::json& value) {
+   // 現行形式はenumの並び替えに影響されない名前で保存する。
    if (value.is_string()) {
-      // 現行形式はenumの並び替えに影響されない名前で保存する。
-      const std::string name = value.get<std::string>();
-
-      if (name == "TopLeft") {
-         return Sprite::AnchorPoint::TopLeft;
-      }
-
-      if (name == "TopCenter") {
-         return Sprite::AnchorPoint::TopCenter;
-      }
-
-      if (name == "TopRight") {
-         return Sprite::AnchorPoint::TopRight;
-      }
-
-      if (name == "MiddleLeft") {
-         return Sprite::AnchorPoint::MiddleLeft;
-      }
-
-      if (name == "MiddleCenter") {
-         return Sprite::AnchorPoint::MiddleCenter;
-      }
-
-      if (name == "MiddleRight") {
-         return Sprite::AnchorPoint::MiddleRight;
-      }
-
-      if (name == "BottomLeft") {
-         return Sprite::AnchorPoint::BottomLeft;
-      }
-
-      if (name == "BottomCenter") {
-         return Sprite::AnchorPoint::BottomCenter;
-      }
-
-      if (name == "BottomRight") {
-         return Sprite::AnchorPoint::BottomRight;
+      if (const auto anchor = FindUIAnchor(value.get<std::string>())) {
+         return static_cast<Sprite::AnchorPoint>(*anchor);
       }
    }
 
@@ -428,52 +373,12 @@ void Sprite::UpdateMatrixForUI(
 }
 
 Vector3 Sprite::CalculateAnchorPosition(AnchorPoint anchorPoint, uint32_t screenWidth, uint32_t screenHeight) const {
-   Vector3 position = {0.0f, 0.0f, 0.0f};
+   const auto direction = GetUIAnchorDefinition(static_cast<UIAnchor>(anchorPoint), UIAnchor::MiddleCenter).direction;
 
-   // 入力寸法はピクセルそのものではなくRendererが選んだ論理UI領域で、中心から各辺までの距離へ変換する。
-   float halfWidth = screenWidth * 0.5f;
-   float halfHeight = screenHeight * 0.5f;
-
-   switch (anchorPoint) {
-      case AnchorPoint::TopLeft:
-         position.x = -halfWidth;
-         position.y = halfHeight; // 上部なのでプラス
-         break;
-      case AnchorPoint::TopCenter:
-         position.x = 0.0f;
-         position.y = halfHeight; // 上部なのでプラス
-         break;
-      case AnchorPoint::TopRight:
-         position.x = halfWidth;
-         position.y = halfHeight; // 上部なのでプラス
-         break;
-      case AnchorPoint::MiddleLeft:
-         position.x = -halfWidth;
-         position.y = 0.0f;
-         break;
-      case AnchorPoint::MiddleCenter:
-         position.x = 0.0f;
-         position.y = 0.0f;
-         break;
-      case AnchorPoint::MiddleRight:
-         position.x = halfWidth;
-         position.y = 0.0f;
-         break;
-      case AnchorPoint::BottomLeft:
-         position.x = -halfWidth;
-         position.y = -halfHeight; // 下部なのでマイナス
-         break;
-      case AnchorPoint::BottomCenter:
-         position.x = 0.0f;
-         position.y = -halfHeight; // 下部なのでマイナス
-         break;
-      case AnchorPoint::BottomRight:
-         position.x = halfWidth;
-         position.y = -halfHeight; // 下部なのでマイナス
-         break;
-   }
-
-   return position;
+   // Rendererが選んだ論理UI領域で、画面中心から各辺までの距離を求める。Yは上向き。
+   const float halfWidth = screenWidth * 0.5f;
+   const float halfHeight = screenHeight * 0.5f;
+   return {halfWidth * direction.x, halfHeight * direction.y, 0.0f};
 }
 
 void Sprite::UpdateVertexPositions() {

@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Object/Component/Collision/TriggerVolumeComponent.h"
@@ -33,6 +34,10 @@ constexpr float kInspectorColumnWidth = 140.0f;
 }
 
 namespace GameEngine {
+namespace {
+using Shape = TriggerVolumeComponent::Shape;
+constexpr NamedValue<Shape> kTriggerShapes[] = {{"Sphere", Shape::Sphere}, {"AABB", Shape::Aabb}};
+}
 
 void TriggerVolumeComponent::OnSceneLoaded(SceneWorld& sceneWorld) {
    // 全Objectの復元後に通知されるSceneWorldを非所有で保持し、ID参照をデシリアライズ順に依存させない。
@@ -75,7 +80,7 @@ void TriggerVolumeComponent::Update(float deltaTime) {
 
 nlohmann::json TriggerVolumeComponent::Serialize() const {
    // enum値ではなく名前を保存して列挙順の変更に耐えさせ、フレーム依存の接触状態は次回ロードへ持ち越さない。
-   return nlohmann::json{{"targetObjectId", targetObjectId_}, {"shape", shape_ == Shape::Sphere ? "Sphere" : "AABB"},
+   return nlohmann::json{{"targetObjectId", targetObjectId_}, {"shape", NameForValue(shape_, kTriggerShapes, "AABB")},
       {"centerOffset", {centerOffset_.x, centerOffset_.y, centerOffset_.z}},
       {"halfExtents", {halfExtents_.x, halfExtents_.y, halfExtents_.z}}, {"radius", radius_},
       {"debugDraw", debugDraw_}};
@@ -102,7 +107,7 @@ void TriggerVolumeComponent::ReadParameters(const nlohmann::json& data, [[maybe_
    }
 
    if (data.contains("shape") && data.at("shape").is_string()) {
-      shape_ = data.at("shape").get<std::string>() == "Sphere" ? Shape::Sphere : Shape::Aabb;
+      shape_ = FindNamedValue(data.at("shape").get<std::string>(), kTriggerShapes).value_or(Shape::Aabb);
    }
 
    auto readVector = [&data](const char* key, Vector3& value) {
@@ -164,11 +169,11 @@ void TriggerVolumeComponent::DrawInspector() {
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    GameEngine::EditorUI::ObjectReference("Target", targetObjectId_, "TransformComponent");
-   const char* shapes[] = {"Sphere", "AABB"};
+   constexpr auto kShapeLabels = NamedValueLabels(kTriggerShapes);
    std::int32_t shapeIndex = shape_ == Shape::Sphere ? 0 : 1;
 
-   if (ImGui::Combo("Shape", &shapeIndex, shapes, 2)) {
-      shape_ = shapeIndex == 0 ? Shape::Sphere : Shape::Aabb;
+   if (ImGui::Combo("Shape", &shapeIndex, kShapeLabels.data(), static_cast<int>(kShapeLabels.size()))) {
+      shape_ = kTriggerShapes[shapeIndex].value;
    }
 
    ImGui::DragFloat3("Center Offset", &centerOffset_.x, 0.1f);

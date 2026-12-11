@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Tutorial/TutorialProgressComponent.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameProject/App/Component/Tutorial/TutorialStagePlacement.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameEngine/Framework/EngineContext.h"
@@ -602,32 +603,20 @@ void TutorialProgressComponent::ReadParameters(const nlohmann::json& data) {
 }
 
 const char* TutorialProgressComponent::GetPhaseName() const {
-   switch (GetPhase()) {
-      case Phase::DrivingIntro:
-         return "DrivingIntro";
-      case Phase::DriftIntro:
-         return "DriftIntro";
-      case Phase::DriftPractice:
-         return "DriftPractice";
-      case Phase::JumpIntro:
-         return "JumpIntro";
-      case Phase::JumpPractice:
-         return "JumpPractice";
-      case Phase::AirControlIntro:
-         return "AirControlIntro";
-      case Phase::AirControlPractice:
-         return "AirControlPractice";
-      case Phase::GoalGuidanceIntro:
-         return "GoalGuidanceIntro";
-      case Phase::PlanetTransfer:
-         return "PlanetTransfer";
-      case Phase::Goal:
-         return "Goal";
-      case Phase::Complete:
-         return "Complete";
-   }
-
-   return "Unknown";
+   constexpr GameEngine::NamedValue<Phase> kNames[] = {
+      {"DrivingIntro", Phase::DrivingIntro},
+      {"DriftIntro", Phase::DriftIntro},
+      {"DriftPractice", Phase::DriftPractice},
+      {"JumpIntro", Phase::JumpIntro},
+      {"JumpPractice", Phase::JumpPractice},
+      {"AirControlIntro", Phase::AirControlIntro},
+      {"AirControlPractice", Phase::AirControlPractice},
+      {"GoalGuidanceIntro", Phase::GoalGuidanceIntro},
+      {"PlanetTransfer", Phase::PlanetTransfer},
+      {"Goal", Phase::Goal},
+      {"Complete", Phase::Complete},
+   };
+   return GameEngine::NameForValue(GetPhase(), kNames, "Unknown");
 }
 
 #ifdef USE_IMGUI

@@ -4,6 +4,8 @@
 #include "GameEngine/Editor/IEditorInspectable.h"
 #endif
 #include "GameProject/App/Component/UI/MenuNavigation.h"
+#include <array>
+#include "GameEngine/Utility/NamedValue.h"
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Utility/StateMachine.h"
@@ -88,12 +90,37 @@ private:
    void RevealMenu(MenuSelectionAnimationComponent& animation);
    void RefreshSelectionText(MenuSelectionAnimationComponent& animation);
 
-   std::string tutorialScene_ = "Tutorial";       ///< チュートリアル開始時に読み込む登録シーン名。
-   std::string stageScene_ = "GameTest";          ///< 通常プレイ開始時に読み込む登録シーン名。
    std::string titleTextId_;                      ///< 音量設定の表示中に隠すタイトル名のObject ID。
    std::optional<float> titleOpacity_;            ///< 音量設定を開く前のタイトル名の不透明度。
    GameEngine::StateMachine<State> stateMachine_; ///< メニュー階層・演出待ち・要求済み状態を一元管理する。
    MenuNavigation navigation_;                    ///< 共通の選択位置と入力抑制。
+
+   static constexpr GameEngine::NamedValue<State> kMainMenu[] = {
+      {"はじめる", State::OpeningStartMenu},
+      {"設定", State::OpeningSettings},
+      {"やめる", State::Quitting},
+   };
+
+   struct StartOption {
+      const char* label;
+      const char* sceneKey;
+      const char* defaultScene;
+      const char* editorLabel;
+   };
+
+   static constexpr StartOption kStartMenu[] = {
+      {"チュートリアルから", "tutorialScene", "Tutorial", "Tutorial Scene"},
+      {"ステージから", "stageScene", "GameTest", "Stage Scene"},
+   };
+   std::array<std::string, std::size(kStartMenu)> startScenes_ = [] {
+      std::array<std::string, std::size(kStartMenu)> scenes{};
+
+      for (size_t index = 0; index < scenes.size(); ++index) {
+         scenes[index] = kStartMenu[index].defaultScene;
+      }
+
+      return scenes;
+   }();
 };
 
 } // namespace App

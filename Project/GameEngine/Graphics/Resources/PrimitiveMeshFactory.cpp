@@ -7,15 +7,11 @@
 namespace GameEngine {
 namespace {
 GameEngine::Mesh::PlaneOrientation ToMeshPlaneOrientation(GameEngine::MeshComponent::PlaneOrientation orientation) {
-   switch (orientation) {
-      case GameEngine::MeshComponent::PlaneOrientation::XZ:
-         return GameEngine::Mesh::PlaneOrientation::XZ;
-      case GameEngine::MeshComponent::PlaneOrientation::YZ:
-         return GameEngine::Mesh::PlaneOrientation::YZ;
-      case GameEngine::MeshComponent::PlaneOrientation::XY:
-      default:
-         return GameEngine::Mesh::PlaneOrientation::XY;
-   }
+   using MeshOrientation = Mesh::PlaneOrientation;
+   constexpr MeshOrientation kOrientations[] = {MeshOrientation::XY, MeshOrientation::XZ, MeshOrientation::YZ};
+   static_assert(std::size(kOrientations) == static_cast<size_t>(MeshComponent::PlaneOrientation::YZ) + 1);
+   const auto index = static_cast<size_t>(orientation);
+   return index < std::size(kOrientations) ? kOrientations[index] : MeshOrientation::XY;
 }
 
 } // namespace

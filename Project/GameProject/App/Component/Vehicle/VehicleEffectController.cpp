@@ -21,8 +21,57 @@
 
 namespace App {
 namespace {
-constexpr std::array kRoleNames = {"DriftDust", "TurboReady", "TurboBurst", "TurboFlame", "Landing", "LandingFailure",
-   "Jump", "LandingDebris", "JumpDebris", "DriveDust", "DriveDebris", "FlightSmoke"};
+enum class Playback {
+   Continuous,
+   EmissionOnly,
+   Event,
+   TurboFlame,
+   LandingFailure,
+   External
+};
+enum class ContactUse {
+   None,
+   WhenAvailable,
+   Required
+};
+
+struct EffectDefinition {
+   const char* name;
+   Playback playback;
+   bool VehicleEventChanges::* event = nullptr;
+   ContactUse contact = ContactUse::None;
+   bool usesDrift = false;
+};
+
+constexpr EffectDefinition kEffects[] = {
+   {.name = "DriftDust", .playback = Playback::Continuous, .usesDrift = true},
+   {.name = "TurboReady", .playback = Playback::EmissionOnly},
+   {.name = "TurboBurst", .playback = Playback::Event, .event = &VehicleEventChanges::miniTurbo},
+   {.name = "TurboFlame", .playback = Playback::TurboFlame},
+   {.name = "Landing",
+      .playback = Playback::Event,
+      .event = &VehicleEventChanges::landed,
+      .contact = ContactUse::WhenAvailable},
+   {.name = "LandingFailure", .playback = Playback::LandingFailure},
+   {.name = "Jump", .playback = Playback::Event, .event = &VehicleEventChanges::tookOff},
+   {.name = "LandingDebris",
+      .playback = Playback::Event,
+      .event = &VehicleEventChanges::landed,
+      .contact = ContactUse::Required},
+   {.name = "JumpDebris",
+      .playback = Playback::Event,
+      .event = &VehicleEventChanges::tookOff,
+      .contact = ContactUse::Required},
+   {.name = "DriveDust", .playback = Playback::Continuous},
+   {.name = "DriveDebris", .playback = Playback::Continuous},
+   {.name = "FlightSmoke", .playback = Playback::External},
+};
+
+constexpr auto kRoleNames = [] {
+   std::array<const char*, std::size(kEffects)> names{};
+   std::ranges::transform(kEffects, names.begin(), &EffectDefinition::name);
+   return names;
+}();
 
 constexpr float kContactEffectLift = 0.08f;            ///< 地表との交差を抑える発生点の持ち上げ量（m）。
 constexpr float kDriveEffectsMinSpeed = 1.0f;          ///< 停止付近での放出を抑える最低走行速度（m/s）。
@@ -71,20 +120,15 @@ void VehicleEffectController::OnDisable() {
    if (!emitter) return;
 
    for (const auto& binding : bindings_) {
-      switch (binding.role) {
-         case VehicleEffectRole::DriveDust:
-         case VehicleEffectRole::DriveDebris:
-         case VehicleEffectRole::DriftDust:
-         case VehicleEffectRole::TurboReady:
-            emitter->EnableEmission(binding.slot, false);
-            break;
-         case VehicleEffectRole::TurboFlame:
-         case VehicleEffectRole::LandingFailure:
-            emitter->EnableEmission(binding.slot, false);
-            emitter->Stop(binding.slot);
-            break;
-         default:
-            break;
+      const auto playback = kEffects[static_cast<size_t>(binding.role)].playback;
+      const bool stop = playback == Playback::TurboFlame || playback == Playback::LandingFailure;
+
+      if (stop || playback == Playback::Continuous || playback == Playback::EmissionOnly) {
+         emitter->EnableEmission(binding.slot, false);
+      }
+
+      if (stop) {
+         emitter->Stop(binding.slot);
       }
    }
 }
@@ -115,36 +159,26 @@ void VehicleEffectController::Update(float) {
          continue;
       }
 
-      switch (binding.role) {
-         case VehicleEffectRole::FlightSmoke:
-            break;
-         case VehicleEffectRole::DriveDust:
-         case VehicleEffectRole::DriveDebris:
-            emitter->EnableEmission(binding.slot, driveEffectsActive);
+      const auto& effect = kEffects[static_cast<size_t>(binding.role)];
 
-            if (driveEffectsActive &&
-                (!wasDriveEffectsActive_ || changes.landed || !emitter->IsPlaying(binding.slot))) {
-               // 再開時に距離の履歴だけを初期化し、空中・停止中の移動をまとめて放出しない。
+      switch (effect.playback) {
+         case Playback::External:
+            break;
+         case Playback::Continuous: {
+            const bool active = effect.usesDrift ? driftDustActive : driveEffectsActive;
+            const bool wasActive = effect.usesDrift ? wasDriftDustActive_ : wasDriveEffectsActive_;
+            emitter->EnableEmission(binding.slot, active);
+
+            if (active && (!wasActive || changes.landed || !emitter->IsPlaying(binding.slot))) {
+               // 開始バーストを出し、空中・停止中の距離履歴を次の放出へ持ち越さない。
                emitter->Play(binding.slot);
             }
             break;
-         case VehicleEffectRole::DriftDust:
-            emitter->EnableEmission(binding.slot, driftDustActive);
-
-            if (driftDustActive && (!wasDriftDustActive_ || changes.landed || !emitter->IsPlaying(binding.slot))) {
-               // チャージを待たず開始バーストを出し、空中の移動距離を次の放出へ持ち越さない。
-               emitter->Play(binding.slot);
-            }
-            break;
-         case VehicleEffectRole::TurboReady:
+         }
+         case Playback::EmissionOnly:
             emitter->EnableEmission(binding.slot, snapshot.miniTurboReady && !snapshot.isAirborne);
             break;
-         case VehicleEffectRole::TurboBurst:
-            if (changes.miniTurbo) {
-               emitter->Play(binding.slot);
-            }
-            break;
-         case VehicleEffectRole::TurboFlame:
+         case Playback::TurboFlame:
             if (!snapshot.isGrounded) {
                // 空中へ移った時点で既存粒子も消し、車体に追従して見え続けるのを防ぐ。
                emitter->EnableEmission(binding.slot, false);
@@ -157,7 +191,7 @@ void VehicleEffectController::Update(float) {
                emitter->Play(binding.slot);
             }
             break;
-         case VehicleEffectRole::LandingFailure: {
+         case Playback::LandingFailure: {
             if (!emitter->IsEnabled()) {
                break;
             }
@@ -183,25 +217,18 @@ void VehicleEffectController::Update(float) {
             }
             break;
          }
-         case VehicleEffectRole::Jump:
-            if (changes.tookOff) {
-               // 砂埃の発生元は上昇する車体へ追従させ、放出済みの粒子は空中へ残す。
-               emitter->Play(binding.slot);
+         case Playback::Event: {
+            if (!(changes.*effect.event)) {
+               break;
             }
-            break;
-         case VehicleEffectRole::Landing:
-         case VehicleEffectRole::LandingDebris:
-         case VehicleEffectRole::JumpDebris: {
-            const bool isTakeoff = binding.role == VehicleEffectRole::JumpDebris;
-            const bool triggered = isTakeoff ? changes.tookOff : changes.landed;
 
-            if (triggered) {
+            if (effect.contact != ContactUse::None) {
+               const bool isTakeoff = effect.event == &VehicleEventChanges::tookOff;
                const bool hasContact = isTakeoff ? snapshot.hasTakeoffContact : snapshot.hasLandingContact;
 
                // 岩は専用の陰影入りテクスチャを使い、接触点が確定したときだけ地表から放出する。
-               if (!hasContact && (binding.role == VehicleEffectRole::LandingDebris ||
-                                     binding.role == VehicleEffectRole::JumpDebris)) {
-                  continue;
+               if (!hasContact && effect.contact == ContactUse::Required) {
+                  break;
                }
 
                if (hasContact) {
@@ -211,9 +238,10 @@ void VehicleEffectController::Update(float) {
                   emitter->SetSlotWorldTransform(binding.slot, point + normal * kContactEffectLift,
                      AlignUpToNormal(normal), slot->attachConfig.scaleOffset);
                }
-
-               emitter->Play(binding.slot);
             }
+
+            // 接触点を使わない砂埃は上昇する車体を発生元とし、放出済みの粒子は空中へ残す。
+            emitter->Play(binding.slot);
             break;
          }
       }

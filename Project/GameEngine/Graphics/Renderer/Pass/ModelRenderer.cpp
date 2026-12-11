@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Graphics/Renderer/Pass/ModelRenderer.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Resources/Mesh.h"
@@ -220,14 +221,16 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
          } else if (semantic == "envmap") {
             descriptors[i] = environment;
          } else if (lightBuffer) {
-            if (semantic == "directionallights") {
-               descriptors[i] = lightBuffer->GetDirectionalLightSRV();
-            } else if (semantic == "pointlights") {
-               descriptors[i] = lightBuffer->GetPointLightSRV();
-            } else if (semantic == "spotlights") {
-               descriptors[i] = lightBuffer->GetSpotLightSRV();
-            } else if (semantic == "arealights") {
-               descriptors[i] = lightBuffer->GetAreaLightSRV();
+            using LightSrv = D3D12_GPU_DESCRIPTOR_HANDLE (LightDataBuffer::*)() const;
+            constexpr NamedValue<LightSrv> kLightResources[] = {
+               {"directionallights", &LightDataBuffer::GetDirectionalLightSRV},
+               {"pointlights", &LightDataBuffer::GetPointLightSRV},
+               {"spotlights", &LightDataBuffer::GetSpotLightSRV},
+               {"arealights", &LightDataBuffer::GetAreaLightSRV},
+            };
+
+            if (const auto getter = FindNamedValue(semantic, kLightResources)) {
+               descriptors[i] = (lightBuffer->**getter)();
             }
          }
 

@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <utility>
 #include "GameEngine/UI/Text/TextLayout.h"
 #include "GameEngine/UI/Text/Utf8Decoder.h"
 #include "GameEngine/Assets/Font/FontManager.h"
@@ -22,19 +23,15 @@ constexpr float kShoulderAspectRatio = 2.3f;      ///< 肩ボタンの高さに�
 constexpr Vector2 kShoulderLabelRatio{0.82f, 0.70f}; ///< 肩ボタンの輪郭内に収まる文字の幅と高さの最大比。
 
 TextAtlasType GetKeycapType(char32_t codePoint) {
-   switch (codePoint) {
-      case kInlineGamepadStickBegin:
-      case kInlineDirectionalStickBegin:
-         return TextAtlasType::GamepadStick;
-      case kInlineGamepadButtonBegin:
-         return TextAtlasType::GamepadButton;
-      case kInlineLeftShoulderBegin:
-         return TextAtlasType::LeftShoulder;
-      case kInlineRightShoulderBegin:
-         return TextAtlasType::RightShoulder;
-      default:
-         return TextAtlasType::Keycap;
-   }
+   constexpr std::pair<char32_t, TextAtlasType> kKeycapTypes[] = {
+      {kInlineGamepadStickBegin, TextAtlasType::GamepadStick},
+      {kInlineDirectionalStickBegin, TextAtlasType::GamepadStick},
+      {kInlineGamepadButtonBegin, TextAtlasType::GamepadButton},
+      {kInlineLeftShoulderBegin, TextAtlasType::LeftShoulder},
+      {kInlineRightShoulderBegin, TextAtlasType::RightShoulder},
+   };
+   const auto entry = std::ranges::find(kKeycapTypes, codePoint, &std::pair<char32_t, TextAtlasType>::first);
+   return entry == std::end(kKeycapTypes) ? TextAtlasType::Keycap : entry->second;
 }
 
 bool IsShoulderKeycap(TextAtlasType type) {
@@ -274,13 +271,7 @@ TextLayoutResult TextLayout::Build(FontManager& fontManager, std::string_view te
 
    // 行が確定して幅が分かった後に、各行だけを横方向へ移動して整列する。
    for (const LineRange& line : lines) {
-      float offsetX = 0.0f;
-
-      if (style.horizontalAlignment == TextHorizontalAlignment::Center) {
-         offsetX = (layoutWidth - line.width) * 0.5f;
-      } else if (style.horizontalAlignment == TextHorizontalAlignment::Right) {
-         offsetX = layoutWidth - line.width;
-      }
+      const float offsetX = (layoutWidth - line.width) * GetTextAlignment(style.horizontalAlignment).offset;
 
       for (size_t glyphIndex = line.begin; glyphIndex < line.end; ++glyphIndex) {
          result.glyphs[glyphIndex].position.x += offsetX;

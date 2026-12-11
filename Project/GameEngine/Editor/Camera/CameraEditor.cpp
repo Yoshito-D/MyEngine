@@ -22,6 +22,7 @@
 #include "GameEngine/Editor/ImGui/ImGuiHelper.h"
 #include "GameEngine/Math/MathUtils.h"
 #include "imgui.h"
+#include "GameEngine/Editor/EditorSceneGeometry.h"
 #include "ImGuizmo.h"
 #include <string>
 
@@ -40,15 +41,12 @@ std::string StableWindowLabel(const char* visibleLabel, const char* stableId) {
 }
 
 ImGuizmo::OPERATION ToImGuizmoOperation(CameraEditor::GizmoOperation operation) {
-   switch (operation) {
-      case CameraEditor::GizmoOperation::Rotate:
-         return ImGuizmo::ROTATE;
-      case CameraEditor::GizmoOperation::Scale:
-         return ImGuizmo::SCALE;
-      case CameraEditor::GizmoOperation::Translate:
-      default:
-         return ImGuizmo::TRANSLATE;
-   }
+   using CameraOperation = CameraEditor::GizmoOperation;
+   using SceneOperation = EditorSceneContext::GizmoOperation;
+   static_assert(static_cast<int>(CameraOperation::Translate) == static_cast<int>(SceneOperation::Translate) &&
+                 static_cast<int>(CameraOperation::Rotate) == static_cast<int>(SceneOperation::Rotate) &&
+                 static_cast<int>(CameraOperation::Scale) == static_cast<int>(SceneOperation::Scale));
+   return EditorSceneGeometry::ToImGuizmoOperation(static_cast<SceneOperation>(operation), false);
 }
 
 ImGuizmo::MODE ToImGuizmoMode(CameraEditor::GizmoMode mode) {

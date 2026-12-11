@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Editor/EditorAssetRegistry.h"
 
 #ifdef USE_IMGUI
@@ -638,48 +639,40 @@ bool EditorAssetRegistry::IsValidName(const std::string& name) {
 }
 
 const char* EditorAssetRegistry::GetAssetTypeLabel(EditorAssetType type) {
-   switch (type) {
-      case EditorAssetType::Folder:
-         return "Folder";
-      case EditorAssetType::Model:
-         return "Model";
-      case EditorAssetType::Texture:
-         return "Texture";
-      case EditorAssetType::Audio:
-         return "Audio";
-      case EditorAssetType::Particle:
-         return "Particle";
-      case EditorAssetType::Scene:
-         return "Scene";
-      case EditorAssetType::Material:
-         return "Material";
-      case EditorAssetType::Parameter:
-         return "Shared Parameters";
-      case EditorAssetType::UIScreen:
-         return "UI Screen";
-      case EditorAssetType::Prefab:
-         return "Prefab";
-      case EditorAssetType::Json:
-         return "Json";
-      default:
-         return "Unknown";
-   }
+   constexpr GameEngine::NamedValue<EditorAssetType> kNames[] = {
+      {"Folder", EditorAssetType::Folder},
+      {"Model", EditorAssetType::Model},
+      {"Texture", EditorAssetType::Texture},
+      {"Audio", EditorAssetType::Audio},
+      {"Particle", EditorAssetType::Particle},
+      {"Scene", EditorAssetType::Scene},
+      {"Material", EditorAssetType::Material},
+      {"Shared Parameters", EditorAssetType::Parameter},
+      {"UI Screen", EditorAssetType::UIScreen},
+      {"Prefab", EditorAssetType::Prefab},
+      {"Json", EditorAssetType::Json},
+   };
+   return GameEngine::NameForValue(type, kNames, "Unknown");
 }
 
 EditorAssetType EditorAssetRegistry::ClassifyAsset(
    const std::filesystem::path& path, const std::filesystem::path& resourcesRoot) {
    const std::string extension = ToLower(path.extension().string());
 
-   if (extension == ".obj" || extension == ".gltf" || extension == ".fbx") {
-      return EditorAssetType::Model;
-   }
+   constexpr GameEngine::NamedValue<EditorAssetType> kExtensions[] = {
+      {".obj", EditorAssetType::Model},
+      {".gltf", EditorAssetType::Model},
+      {".fbx", EditorAssetType::Model},
+      {".png", EditorAssetType::Texture},
+      {".jpg", EditorAssetType::Texture},
+      {".jpeg", EditorAssetType::Texture},
+      {".dds", EditorAssetType::Texture},
+      {".wav", EditorAssetType::Audio},
+      {".mp3", EditorAssetType::Audio},
+   };
 
-   if (extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".dds") {
-      return EditorAssetType::Texture;
-   }
-
-   if (extension == ".wav" || extension == ".mp3") {
-      return EditorAssetType::Audio;
+   if (const auto type = GameEngine::FindNamedValue(extension, kExtensions)) {
+      return *type;
    }
 
    if (extension != ".json") {
@@ -696,29 +689,15 @@ EditorAssetType EditorAssetRegistry::ClassifyAsset(
          category = ToLower(ToGenericString(*folder));
       }
 
-      if (category == "particles") {
-         return EditorAssetType::Particle;
-      }
-
-      if (category == "scenes") {
-         return EditorAssetType::Scene;
-      }
-
-      if (category == "materials") {
-         return EditorAssetType::Material;
-      }
-
-      if (category == "parameters") {
-         return EditorAssetType::Parameter;
-      }
-
-      if (category == "ui") {
-         return EditorAssetType::UIScreen;
-      }
-
-      if (category == "prefabs") {
-         return EditorAssetType::Prefab;
-      }
+      constexpr GameEngine::NamedValue<EditorAssetType> kJsonCategories[] = {
+         {"particles", EditorAssetType::Particle},
+         {"scenes", EditorAssetType::Scene},
+         {"materials", EditorAssetType::Material},
+         {"parameters", EditorAssetType::Parameter},
+         {"ui", EditorAssetType::UIScreen},
+         {"prefabs", EditorAssetType::Prefab},
+      };
+      return GameEngine::FindNamedValue(category, kJsonCategories).value_or(EditorAssetType::Json);
    }
 
    return EditorAssetType::Json;

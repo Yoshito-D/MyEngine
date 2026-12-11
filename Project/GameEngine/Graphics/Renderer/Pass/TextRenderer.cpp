@@ -389,30 +389,8 @@ bool TextRenderer::EnsureBufferCapacity(size_t vertexCount, size_t indexCount) {
 }
 
 Vector2 TextRenderer::CalculateAnchorPosition(UIAnchor anchor, uint32_t screenWidth, uint32_t screenHeight) {
-   const float width = static_cast<float>(screenWidth);
-   const float height = static_cast<float>(screenHeight);
-
-   switch (anchor) {
-      case UIAnchor::TopCenter:
-         return {width * 0.5f, 0.0f};
-      case UIAnchor::TopRight:
-         return {width, 0.0f};
-      case UIAnchor::MiddleLeft:
-         return {0.0f, height * 0.5f};
-      case UIAnchor::MiddleCenter:
-         return {width * 0.5f, height * 0.5f};
-      case UIAnchor::MiddleRight:
-         return {width, height * 0.5f};
-      case UIAnchor::BottomLeft:
-         return {0.0f, height};
-      case UIAnchor::BottomCenter:
-         return {width * 0.5f, height};
-      case UIAnchor::BottomRight:
-         return {width, height};
-      case UIAnchor::TopLeft:
-      default:
-         return {0.0f, 0.0f};
-   }
+   const auto direction = GetUIAnchorDefinition(anchor, UIAnchor::TopLeft).direction;
+   return {screenWidth * (direction.x + 1.0f) * 0.5f, screenHeight * (1.0f - direction.y) * 0.5f};
 }
 
 Vector2 TextRenderer::TransformPoint(const Vector2& point, const Transform& transform, const Vector2& origin) {

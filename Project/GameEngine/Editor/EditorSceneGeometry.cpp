@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <utility>
 #include <cstdint>
 #include "GameEngine/Editor/EditorSceneContext.h"
 
@@ -40,28 +41,19 @@
 
 namespace GameEngine::EditorSceneGeometry {
 ImGuizmo::OPERATION ToImGuizmoOperation(EditorSceneContext::GizmoOperation operation, bool restrictTo2D) {
-   if (restrictTo2D) {
-      // スクリーン空間の要素は深度軸を操作すると描画順まで変わるため、平面内の自由度だけを公開する。
-      switch (operation) {
-         case EditorSceneContext::GizmoOperation::Rotate:
-            return ImGuizmo::ROTATE_Z;
-         case EditorSceneContext::GizmoOperation::Scale:
-            return ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y;
-         case EditorSceneContext::GizmoOperation::Translate:
-         default:
-            return ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y;
-      }
-   }
-
-   switch (operation) {
-      case EditorSceneContext::GizmoOperation::Rotate:
-         return ImGuizmo::ROTATE;
-      case EditorSceneContext::GizmoOperation::Scale:
-         return ImGuizmo::SCALE;
-      case EditorSceneContext::GizmoOperation::Translate:
-      default:
-         return ImGuizmo::TRANSLATE;
-   }
+   using GizmoOperation = EditorSceneContext::GizmoOperation;
+   using Flags = std::pair<ImGuizmo::OPERATION, ImGuizmo::OPERATION>;
+   // スクリーン空間の要素は深度軸を操作すると描画順まで変わるため、平面内の自由度だけを公開する。
+   static const Flags kFlags[] = {
+      {ImGuizmo::TRANSLATE, ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y},
+      {ImGuizmo::ROTATE, ImGuizmo::ROTATE_Z},
+      {ImGuizmo::SCALE, ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y},
+   };
+   static_assert(static_cast<size_t>(GizmoOperation::Translate) == 0 &&
+                 static_cast<size_t>(GizmoOperation::Rotate) == 1 && static_cast<size_t>(GizmoOperation::Scale) == 2);
+   const auto index = static_cast<size_t>(operation);
+   const auto& [world, screen] = kFlags[index < std::size(kFlags) ? index : 0];
+   return restrictTo2D ? screen : world;
 }
 
 ImGuizmo::MODE ToImGuizmoMode(EditorSceneContext::GizmoMode mode) {
@@ -191,58 +183,14 @@ Vector2 GetEditorScreenLayoutSize() {
 }
 
 Vector3 CalculateScreenAnchorOffset(Sprite::AnchorPoint anchorPoint, const Vector2& screenSize) {
-   const float halfWidth = screenSize.x * 0.5f;
-   const float halfHeight = screenSize.y * 0.5f;
-
-   switch (anchorPoint) {
-      case Sprite::AnchorPoint::TopLeft:
-         return Vector3(-halfWidth, halfHeight, 0.0f);
-      case Sprite::AnchorPoint::TopCenter:
-         return Vector3(0.0f, halfHeight, 0.0f);
-      case Sprite::AnchorPoint::TopRight:
-         return Vector3(halfWidth, halfHeight, 0.0f);
-      case Sprite::AnchorPoint::MiddleLeft:
-         return Vector3(-halfWidth, 0.0f, 0.0f);
-      case Sprite::AnchorPoint::MiddleRight:
-         return Vector3(halfWidth, 0.0f, 0.0f);
-      case Sprite::AnchorPoint::BottomLeft:
-         return Vector3(-halfWidth, -halfHeight, 0.0f);
-      case Sprite::AnchorPoint::BottomCenter:
-         return Vector3(0.0f, -halfHeight, 0.0f);
-      case Sprite::AnchorPoint::BottomRight:
-         return Vector3(halfWidth, -halfHeight, 0.0f);
-      case Sprite::AnchorPoint::MiddleCenter:
-      default:
-         return Vector3(0.0f, 0.0f, 0.0f);
-   }
+   const auto direction = GetUIAnchorDefinition(static_cast<UIAnchor>(anchorPoint), UIAnchor::MiddleCenter).direction;
+   return {screenSize.x * 0.5f * direction.x, screenSize.y * 0.5f * direction.y, 0.0f};
 }
 
 Vector3 CalculateScreenAnchorOffset(UIAnchor anchorPoint, const Vector2& screenSize) {
-   const float halfWidth = screenSize.x * 0.5f;
-   const float halfHeight = screenSize.y * 0.5f;
-
    // UITextはレイアウト系と同じY下向き規約を使うため、Sprite用アンカーとは上下の符号が逆になる。
-   switch (anchorPoint) {
-      case UIAnchor::TopLeft:
-         return Vector3(-halfWidth, -halfHeight, 0.0f);
-      case UIAnchor::TopCenter:
-         return Vector3(0.0f, -halfHeight, 0.0f);
-      case UIAnchor::TopRight:
-         return Vector3(halfWidth, -halfHeight, 0.0f);
-      case UIAnchor::MiddleLeft:
-         return Vector3(-halfWidth, 0.0f, 0.0f);
-      case UIAnchor::MiddleRight:
-         return Vector3(halfWidth, 0.0f, 0.0f);
-      case UIAnchor::BottomLeft:
-         return Vector3(-halfWidth, halfHeight, 0.0f);
-      case UIAnchor::BottomCenter:
-         return Vector3(0.0f, halfHeight, 0.0f);
-      case UIAnchor::BottomRight:
-         return Vector3(halfWidth, halfHeight, 0.0f);
-      case UIAnchor::MiddleCenter:
-      default:
-         return Vector3(0.0f, 0.0f, 0.0f);
-   }
+   const auto direction = GetUIAnchorDefinition(anchorPoint, UIAnchor::MiddleCenter).direction;
+   return {screenSize.x * 0.5f * direction.x, -screenSize.y * 0.5f * direction.y, 0.0f};
 }
 
 Vector3 GetScreenRenderOffset(const Object* object, const Vector2& screenSize) {

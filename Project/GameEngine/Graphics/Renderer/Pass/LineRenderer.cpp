@@ -1,4 +1,7 @@
 #include "GameEngine/pch.h"
+#include <algorithm>
+#include <utility>
+#include <array>
 #include <cstdint>
 #include "GameEngine/Graphics/Renderer/Pass/LineRenderer.h"
 #include "GameEngine/Scene/Camera/Camera.h"
@@ -127,177 +130,80 @@ void LineRenderer::DrawGrid(Camera* camera, GridPlane plane, float gridSize, std
    std::int32_t range, bool enableFade, float fadeDistance) {
    if (!camera) return;
 
-   Vector3 cameraPos = camera->GetTransform().translation;
+   struct GridAxis {
+      float Vector3::* coordinate;
+      Vector4 color;
+   };
+
+   // 平面の組み合わせと各軸の色を定義する。
+   constexpr GridAxis kAxes[] = {
+      {&Vector3::x, {1.0f, 0.3f, 0.2f, 0.8f}}, // X軸（赤）
+      {&Vector3::y, {0.2f, 1.0f, 0.3f, 0.8f}}, // Y軸（緑）
+      {&Vector3::z, {0.2f, 0.6f, 1.0f, 0.8f}}, // Z軸（青）
+   };
+   constexpr std::pair<GridPlane, std::array<size_t, 2>> kPlanes[] = {
+      {GridPlane::XZ, {0, 2}},
+      {GridPlane::XY, {0, 1}},
+      {GridPlane::YZ, {1, 2}},
+   };
+   const auto definition = std::ranges::find(kPlanes, plane, &std::pair<GridPlane, std::array<size_t, 2>>::first);
+
+   if (definition == std::end(kPlanes)) return;
 
    // 基本グリッドの色設定
-   const Vector4 baseGridColor(0.8f, 0.6f, 0.2f, 0.20f);
-   const float minAlpha = 0.01f;
-   const float baseAlpha = 0.20f;
-   const float thickLineMinAlpha = 0.1f;
-   const float thickLineAlpha = 0.8f;
-
-   // 平面に応じた軸の色設定（初期値設定）
-   Vector4 axis1Color = Vector4(1.0f, 0.0f, 0.0f, 0.8f);
-   Vector4 axis2Color = Vector4(0.0f, 0.0f, 1.0f, 0.8f);
-   Vector3 axis1Direction = Vector3(1.0f, 0.0f, 0.0f);
-   Vector3 axis2Direction = Vector3(0.0f, 0.0f, 1.0f);
-   float start1 = 0.0f, end1 = 0.0f, start2 = 0.0f, end2 = 0.0f;
-   float cameraAxis1 = 0.0f, cameraAxis2 = 0.0f;
+   constexpr Vector4 kGridColor{0.8f, 0.6f, 0.2f, 0.20f};
+   constexpr float kMinimumAlpha = 0.01f;
+   constexpr float kThickLineMinimumAlpha = 0.1f;
+   constexpr float kThickLineAlpha = 0.8f;
+   constexpr float kOnAxisTolerance = 0.001f;
 
    // カメラ座標をグリッド間隔へ丸めた位置を中心に生成範囲を移動させる。
    // ワールド原点の軸色は維持しつつ、広いワールドでも線数を一定に保つ。
-   switch (plane) {
-      case GridPlane::XZ:                              // XZ平面（Y軸が上）
-         axis1Color = Vector4(1.0f, 0.3f, 0.2f, 0.8f); // X軸（赤）
-         axis2Color = Vector4(0.2f, 0.6f, 1.0f, 0.8f); // Z軸（青）
-         axis1Direction = Vector3(1.0f, 0.0f, 0.0f);
-         axis2Direction = Vector3(0.0f, 0.0f, 1.0f);
-         cameraAxis1 = cameraPos.x;
-         cameraAxis2 = cameraPos.z;
-         start1 = std::floor(cameraAxis1 / gridSize) * gridSize - range * gridSize;
-         end1 = start1 + range * 2 * gridSize;
-         start2 = std::floor(cameraAxis2 / gridSize) * gridSize - range * gridSize;
-         end2 = start2 + range * 2 * gridSize;
-         break;
+   const auto position = camera->GetTransform().translation;
+   const auto& axes = definition->second;
+   const float cameraCoordinates[] = {position.*kAxes[axes[0]].coordinate, position.*kAxes[axes[1]].coordinate};
+   const float starts[] = {
+      std::floor(cameraCoordinates[0] / gridSize) * gridSize - range * gridSize,
+      std::floor(cameraCoordinates[1] / gridSize) * gridSize - range * gridSize,
+   };
+   const float span = range * 2 * gridSize;
 
-      case GridPlane::XY:                              // XY平面（Z軸が上）
-         axis1Color = Vector4(1.0f, 0.3f, 0.2f, 0.8f); // X軸（赤）
-         axis2Color = Vector4(0.2f, 1.0f, 0.3f, 0.8f); // Y軸（緑）
-         axis1Direction = Vector3(1.0f, 0.0f, 0.0f);
-         axis2Direction = Vector3(0.0f, 1.0f, 0.0f);
-         cameraAxis1 = cameraPos.x;
-         cameraAxis2 = cameraPos.y;
-         start1 = std::floor(cameraAxis1 / gridSize) * gridSize - range * gridSize;
-         end1 = start1 + range * 2 * gridSize;
-         start2 = std::floor(cameraAxis2 / gridSize) * gridSize - range * gridSize;
-         end2 = start2 + range * 2 * gridSize;
-         break;
+   // 直交する2方向で同じフェード・太線規則を使う。
+   for (size_t axis = 0; axis < axes.size(); ++axis) {
+      const size_t along = (axis + 1) % axes.size();
+      const auto& positionAxis = kAxes[axes[axis]];
+      const auto& lineAxis = kAxes[axes[along]];
 
-      case GridPlane::YZ:                              // YZ平面（X軸が上）
-         axis1Color = Vector4(0.2f, 1.0f, 0.3f, 0.8f); // Y軸（緑）
-         axis2Color = Vector4(0.2f, 0.6f, 1.0f, 0.8f); // Z軸（青）
-         axis1Direction = Vector3(0.0f, 1.0f, 0.0f);
-         axis2Direction = Vector3(0.0f, 0.0f, 1.0f);
-         cameraAxis1 = cameraPos.y;
-         cameraAxis2 = cameraPos.z;
-         start1 = std::floor(cameraAxis1 / gridSize) * gridSize - range * gridSize;
-         end1 = start1 + range * 2 * gridSize;
-         start2 = std::floor(cameraAxis2 / gridSize) * gridSize - range * gridSize;
-         end2 = start2 + range * 2 * gridSize;
-         break;
-   }
+      for (float coordinate = starts[axis]; coordinate <= starts[axis] + span; coordinate += gridSize) {
+         const float distance = std::abs(coordinate - cameraCoordinates[axis]);
+         // フェードが有効な場合のみ距離に応じたフェードを計算する。
+         const float fadeFactor = enableFade ? std::clamp(1.0f - distance / fadeDistance, 0.0f, 1.0f) : 1.0f;
+         Vector4 color = kGridColor;
 
-   // 線の座標は第1軸上を移動するが、線自体は第2軸方向へ伸びるため、
-   // 原点判定時には交差する第2軸の色を割り当てる。
-   // 第1軸方向の線を描画
-   for (float pos1 = start1; pos1 <= end1; pos1 += gridSize) {
-      Vector4 color;
-
-      float distance = std::abs(pos1 - cameraAxis1);
-      float fadeFactor = 1.0f;
-
-      // フェードが有効な場合のみ距離に応じたフェードを計算
-      if (enableFade) {
-         fadeFactor = std::clamp(1.0f - distance / fadeDistance, 0.0f, 1.0f);
-      }
-
-      // 原点の線は軸の色
-      if (std::abs(pos1) < 0.001f) {
-         color = axis2Color;
-
-         if (enableFade) {
+         // 原点判定時には、線が伸びる方向の軸色を割り当てる。
+         if (std::abs(coordinate) < kOnAxisTolerance) {
+            color = lineAxis.color;
             color.w *= fadeFactor;
+         } else {
+            // 指定間隔ごとに太線用のアルファ範囲を選ぶ。
+            const bool thick = thickLineInterval > 0 &&
+                               std::fmod(std::abs(coordinate), gridSize * thickLineInterval) < kOnAxisTolerance;
+            const std::pair<float, float> alphaRanges[] = {
+               {kMinimumAlpha, kGridColor.w},
+               {kThickLineMinimumAlpha, kThickLineAlpha},
+            };
+            const auto [minimum, maximum] = alphaRanges[thick];
+            color.w = enableFade ? minimum + (maximum - minimum) * fadeFactor : maximum;
          }
+
+         Vector3 lineStart{};
+         Vector3 lineEnd{};
+         lineStart.*positionAxis.coordinate = coordinate;
+         lineEnd.*positionAxis.coordinate = coordinate;
+         lineStart.*lineAxis.coordinate = starts[along];
+         lineEnd.*lineAxis.coordinate = starts[along] + span;
+         DrawLine(lineStart, lineEnd, color, camera);
       }
-
-      // 指定間隔ごとに太い線
-      else if (thickLineInterval > 0 && std::fmod(std::abs(pos1), gridSize * thickLineInterval) < 0.001f) {
-         float alpha =
-            enableFade ? thickLineMinAlpha + (thickLineAlpha - thickLineMinAlpha) * fadeFactor : thickLineAlpha;
-         color = Vector4(baseGridColor.x, baseGridColor.y, baseGridColor.z, alpha);
-      }
-
-      // 通常の線
-      else {
-         float alpha = enableFade ? minAlpha + (baseAlpha - minAlpha) * fadeFactor : baseAlpha;
-         color = Vector4(baseGridColor.x, baseGridColor.y, baseGridColor.z, alpha);
-      }
-
-      // 平面に応じて線を描画
-      Vector3 lineStart, lineEnd;
-
-      switch (plane) {
-         case GridPlane::XZ:
-            lineStart = Vector3(pos1, 0.0f, start2);
-            lineEnd = Vector3(pos1, 0.0f, end2);
-            break;
-         case GridPlane::XY:
-            lineStart = Vector3(pos1, start2, 0.0f);
-            lineEnd = Vector3(pos1, end2, 0.0f);
-            break;
-         case GridPlane::YZ:
-            lineStart = Vector3(0.0f, pos1, start2);
-            lineEnd = Vector3(0.0f, pos1, end2);
-            break;
-      }
-
-      DrawLine(lineStart, lineEnd, color, camera);
-   }
-
-   // 直交方向も同じフェード・太線規則で生成し、格子を完成させる。
-   // 第2軸方向の線を描画
-   for (float pos2 = start2; pos2 <= end2; pos2 += gridSize) {
-      Vector4 color;
-
-      float distance = std::abs(pos2 - cameraAxis2);
-      float fadeFactor = 1.0f;
-
-      // フェードが有効な場合のみ距離に応じたフェードを計算
-      if (enableFade) {
-         fadeFactor = std::clamp(1.0f - distance / fadeDistance, 0.0f, 1.0f);
-      }
-
-      // 原点の線は軸の色
-      if (std::abs(pos2) < 0.001f) {
-         color = axis1Color;
-
-         if (enableFade) {
-            color.w *= fadeFactor;
-         }
-      }
-
-      // 指定間隔ごとに太い線
-      else if (thickLineInterval > 0 && std::fmod(std::abs(pos2), gridSize * thickLineInterval) < 0.001f) {
-         float alpha =
-            enableFade ? thickLineMinAlpha + (thickLineAlpha - thickLineMinAlpha) * fadeFactor : thickLineAlpha;
-         color = Vector4(baseGridColor.x, baseGridColor.y, baseGridColor.z, alpha);
-      }
-
-      // 通常の線
-      else {
-         float alpha = enableFade ? minAlpha + (baseAlpha - minAlpha) * fadeFactor : baseAlpha;
-         color = Vector4(baseGridColor.x, baseGridColor.y, baseGridColor.z, alpha);
-      }
-
-      // 平面に応じて線を描画
-      Vector3 lineStart, lineEnd;
-
-      switch (plane) {
-         case GridPlane::XZ:
-            lineStart = Vector3(start1, 0.0f, pos2);
-            lineEnd = Vector3(end1, 0.0f, pos2);
-            break;
-         case GridPlane::XY:
-            lineStart = Vector3(start1, pos2, 0.0f);
-            lineEnd = Vector3(end1, pos2, 0.0f);
-            break;
-         case GridPlane::YZ:
-            lineStart = Vector3(0.0f, start1, pos2);
-            lineEnd = Vector3(0.0f, end1, pos2);
-            break;
-      }
-
-      DrawLine(lineStart, lineEnd, color, camera);
    }
 }
 

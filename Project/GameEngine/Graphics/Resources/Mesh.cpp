@@ -26,31 +26,37 @@ void AllocateMesh(ID3D12Device& device, uint32_t vertexCount, uint32_t indexCoun
    indexResource->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
 }
 
+struct PlaneAxes {
+   float Vector3::* first;
+   float Vector3::* second;
+   Vector3 normal;
+};
+
+constexpr PlaneAxes kPlaneAxes[] = {
+   {&Vector3::x, &Vector3::y, {0.0f, 0.0f, -1.0f}},
+   {&Vector3::x, &Vector3::z, {0.0f, 1.0f, 0.0f}},
+   {&Vector3::y, &Vector3::z, {1.0f, 0.0f, 0.0f}},
+};
+static_assert(std::size(kPlaneAxes) == static_cast<size_t>(Mesh::PlaneOrientation::YZ) + 1);
+
+const PlaneAxes& GetPlaneAxes(Mesh::PlaneOrientation orientation) {
+   const auto index = static_cast<size_t>(orientation);
+   return kPlaneAxes[index < std::size(kPlaneAxes) ? index : static_cast<size_t>(Mesh::PlaneOrientation::XY)];
+}
+
 Vector3 TransformPlanePoint(float u, float v, Mesh::PlaneOrientation orientation) {
    // すべての平面プリミティブを共通の2次元(u, v)で生成し、最後に対象平面へ写像する。
    // これにより頂点順序とUV規則を向きごとに重複させずに済む。
-   switch (orientation) {
-      case Mesh::PlaneOrientation::XZ:
-         return {u, 0.0f, v};
-      case Mesh::PlaneOrientation::YZ:
-         return {0.0f, u, v};
-      case Mesh::PlaneOrientation::XY:
-      default:
-         return {u, v, 0.0f};
-   }
+   const auto& axes = GetPlaneAxes(orientation);
+   Vector3 point{};
+   point.*axes.first = u;
+   point.*axes.second = v;
+   return point;
 }
 
 Vector3 PlaneNormal(Mesh::PlaneOrientation orientation) {
    // TransformPlanePointの頂点巻き順と表面方向に対応する固定法線を返す。
-   switch (orientation) {
-      case Mesh::PlaneOrientation::XZ:
-         return {0.0f, 1.0f, 0.0f};
-      case Mesh::PlaneOrientation::YZ:
-         return {1.0f, 0.0f, 0.0f};
-      case Mesh::PlaneOrientation::XY:
-      default:
-         return {0.0f, 0.0f, -1.0f};
-   }
+   return GetPlaneAxes(orientation).normal;
 }
 
 float VerticalOriginOffset(float height, float originY) {

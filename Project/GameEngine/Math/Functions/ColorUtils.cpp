@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <algorithm>
 #include "GameEngine/Math/Functions/ColorUtils.h"
 #include <random>
 
@@ -47,33 +48,34 @@ void HSVtoRGB(float h, float s, float v, uint8_t& outR, uint8_t& outG, uint8_t& 
    float x = c * (1.0f - std::fabs(fmod(h / 60.0f, 2.0f) - 1.0f));
    float m = v - c;
 
-   float r, g, b;
+   enum Component {
+      Zero,
+      Chroma,
+      Secondary
+   };
 
-   if (h < 60.0f) {
-      r = c;
-      g = x;
-      b = 0;
-   } else if (h < 120.0f) {
-      r = x;
-      g = c;
-      b = 0;
-   } else if (h < 180.0f) {
-      r = 0;
-      g = c;
-      b = x;
-   } else if (h < 240.0f) {
-      r = 0;
-      g = x;
-      b = c;
-   } else if (h < 300.0f) {
-      r = x;
-      g = 0;
-      b = c;
-   } else {
-      r = c;
-      g = 0;
-      b = x;
-   }
+   const float components[] = {0.0f, c, x};
+
+   struct HueSector {
+      float upperDegrees;
+      Component red;
+      Component green;
+      Component blue;
+   };
+
+   constexpr HueSector kSectors[] = {
+      {60.0f, Chroma, Secondary, Zero},
+      {120.0f, Secondary, Chroma, Zero},
+      {180.0f, Zero, Chroma, Secondary},
+      {240.0f, Zero, Secondary, Chroma},
+      {300.0f, Secondary, Zero, Chroma},
+   };
+   constexpr HueSector kLastSector{360.0f, Chroma, Zero, Secondary};
+   const auto sector = std::ranges::find_if(kSectors, [h](const HueSector& entry) { return h < entry.upperDegrees; });
+   const auto& order = sector != std::end(kSectors) ? *sector : kLastSector;
+   const float r = components[order.red];
+   const float g = components[order.green];
+   const float b = components[order.blue];
 
    outR = static_cast<uint8_t>((r + m) * 255.0f);
    outG = static_cast<uint8_t>((g + m) * 255.0f);

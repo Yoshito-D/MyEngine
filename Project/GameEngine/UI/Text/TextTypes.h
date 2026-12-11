@@ -1,6 +1,9 @@
 #pragma once
 
 #include "GameEngine/Math/VectorMath.h"
+#include <string_view>
+#include <iterator>
+#include <optional>
 #include <d3d12.h>
 #include <cstddef>
 #include <cstdint>
@@ -22,12 +25,72 @@ enum class UIAnchor {
    BottomRight
 };
 
+/// @brief 保存名、編集欄のラベル、画面中心から見た方向係数をまとめたアンカーの定義。
+struct UIAnchorDefinition {
+   const char* name;  ///< JSONに保存する識別名。
+   const char* label; ///< インスペクターの選択欄に表示する名前。
+   Vector2 direction; ///< X右向き・Y上向き。各成分は -1／0／1。
+};
+
+/// @brief UIAnchorの値順で並べた、画面アンカーの共通定義。
+constexpr UIAnchorDefinition kUIAnchors[] = {
+   {"TopLeft", "Top Left", {-1.0f, 1.0f}},
+   {"TopCenter", "Top Center", {0.0f, 1.0f}},
+   {"TopRight", "Top Right", {1.0f, 1.0f}},
+   {"MiddleLeft", "Middle Left", {-1.0f, 0.0f}},
+   {"MiddleCenter", "Middle Center", {0.0f, 0.0f}},
+   {"MiddleRight", "Middle Right", {1.0f, 0.0f}},
+   {"BottomLeft", "Bottom Left", {-1.0f, -1.0f}},
+   {"BottomCenter", "Bottom Center", {0.0f, -1.0f}},
+   {"BottomRight", "Bottom Right", {1.0f, -1.0f}},
+};
+static_assert(std::size(kUIAnchors) == static_cast<size_t>(UIAnchor::BottomRight) + 1);
+
+/// @brief 画面アンカーの定義を取得する。
+/// @param anchor 参照するアンカー。
+/// @param fallback 範囲外の値に使用する有効なアンカー。
+/// @return アンカーの保存名・表示名・方向係数。
+constexpr const UIAnchorDefinition& GetUIAnchorDefinition(UIAnchor anchor, UIAnchor fallback) {
+   const auto index = static_cast<size_t>(anchor);
+   return kUIAnchors[index < std::size(kUIAnchors) ? index : static_cast<size_t>(fallback)];
+}
+
+/// @brief JSONに保存するアンカー名から列挙値を探す。
+/// @param name 大文字と小文字を区別する保存名。
+/// @return 一致するアンカー。一致しなければ空。
+constexpr std::optional<UIAnchor> FindUIAnchor(std::string_view name) {
+   for (size_t index = 0; index < std::size(kUIAnchors); ++index) {
+      if (kUIAnchors[index].name == name) {
+         return static_cast<UIAnchor>(index);
+      }
+   }
+
+   return std::nullopt;
+}
+
 /// @brief 複数行テキストの水平方向の揃え方
 enum class TextHorizontalAlignment {
    Left,
    Center,
    Right
 };
+
+/// @brief テキストの水平揃えの保存名と、余った幅を使う比率。
+struct TextAlignmentDefinition {
+   const char* name; ///< JSONに保存する識別名。
+   float offset;     ///< 行の左側へ割り当てる余白の比率（0～1）。
+};
+
+/// @brief TextHorizontalAlignmentと同じ順番の設定。
+constexpr TextAlignmentDefinition kTextAlignments[] = {{"Left", 0.0f}, {"Center", 0.5f}, {"Right", 1.0f}};
+
+/// @brief 水平揃えの定義を返す。範囲外の場合は左揃えとする。
+/// @param alignment 設定された揃え方。
+/// @return 保存名と表示時の比率。
+constexpr const TextAlignmentDefinition& GetTextAlignment(TextHorizontalAlignment alignment) {
+   const auto index = static_cast<size_t>(alignment);
+   return kTextAlignments[index < std::size(kTextAlignments) ? index : 0];
+}
 
 /// @brief グリフアトラスが保持する距離・カバレッジ情報の形式
 enum class TextAtlasType : uint32_t {

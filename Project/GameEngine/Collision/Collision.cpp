@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <limits>
 #include "GameEngine/Collision/Collision.h"
 
 namespace GameEngine {
@@ -164,128 +165,48 @@ bool Collision::IsCollision(const Collider::AABB& aabb, const Collider::Sphere& 
    return false;
 }
 
+namespace {
+constexpr float kInfiniteParameter = std::numeric_limits<float>::infinity();
+
+bool IntersectsAabb(
+   const Collider::AABB& aabb, const Vector3& origin, const Vector3& diff, float firstParameter, float lastParameter) {
+   float tMin = -kInfiniteParameter;
+   float tMax = kInfiniteParameter;
+
+   // X・Y・Zの各軸で箱の内部にいる区間を求め、3軸の区間の共通部分を取る。
+   constexpr float Vector3::* kAxes[] = {&Vector3::x, &Vector3::y, &Vector3::z};
+
+   for (const auto axis : kAxes) {
+      const float direction = diff.*axis;
+      const float start = origin.*axis;
+      const float minimum = aabb.min.*axis;
+      const float maximum = aabb.max.*axis;
+
+      if (direction != 0.0f) {
+         const float t1 = (minimum - start) / direction;
+         const float t2 = (maximum - start) / direction;
+         tMin = std::max(tMin, std::min(t1, t2));
+         tMax = std::min(tMax, std::max(t1, t2));
+      } else if (start < minimum || start > maximum) {
+         // 平行な軸は、始点がその軸の箱の範囲外にある場合だけ交差しない。
+         return false;
+      }
+   }
+
+   return tMin <= tMax && tMax >= firstParameter && tMin <= lastParameter;
+}
+}
+
 bool Collision::IsCollision(const Collider::AABB& aabb, const Collider::Segment& segment) {
-   float tMin = -INFINITY;
-   float tMax = INFINITY;
-
-   // X軸
-   if (segment.diff.x != 0.0f) {
-      float t1 = (aabb.min.x - segment.origin.x) / segment.diff.x;
-      float t2 = (aabb.max.x - segment.origin.x) / segment.diff.x;
-      tMin = std::max(tMin, std::min(t1, t2));
-      tMax = std::min(tMax, std::max(t1, t2));
-   } else if (segment.origin.x < aabb.min.x || segment.origin.x > aabb.max.x) {
-      return false;
-   }
-
-   // Y軸
-   if (segment.diff.y != 0.0f) {
-      float t1 = (aabb.min.y - segment.origin.y) / segment.diff.y;
-      float t2 = (aabb.max.y - segment.origin.y) / segment.diff.y;
-      tMin = std::max(tMin, std::min(t1, t2));
-      tMax = std::min(tMax, std::max(t1, t2));
-   } else if (segment.origin.y < aabb.min.y || segment.origin.y > aabb.max.y) {
-      return false;
-   }
-
-   // Z軸
-   if (segment.diff.z != 0.0f) {
-      float t1 = (aabb.min.z - segment.origin.z) / segment.diff.z;
-      float t2 = (aabb.max.z - segment.origin.z) / segment.diff.z;
-      tMin = std::max(tMin, std::min(t1, t2));
-      tMax = std::min(tMax, std::max(t1, t2));
-   } else if (segment.origin.z < aabb.min.z || segment.origin.z > aabb.max.z) {
-      return false;
-   }
-
-   if (tMin > tMax) {
-      return false;
-   }
-
-   return tMax >= 0.0f && tMin <= 1.0f;
+   return IntersectsAabb(aabb, segment.origin, segment.diff, 0.0f, 1.0f);
 }
 
 bool Collision::IsCollision(const Collider::AABB& aabb, const Collider::Ray& ray) {
-   float tMin = -INFINITY;
-   float tMax = INFINITY;
-
-   // X軸
-
-   if (ray.diff.x != 0.0f) {
-      float t1 = (aabb.min.x - ray.origin.x) / ray.diff.x;
-      float t2 = (aabb.max.x - ray.origin.x) / ray.diff.x;
-      tMin = std::max(tMin, std::min(t1, t2));
-      tMax = std::min(tMax, std::max(t1, t2));
-   } else if (ray.origin.x < aabb.min.x || ray.origin.x > aabb.max.x) {
-      return false;
-   }
-
-   // Y軸
-   if (ray.diff.y != 0.0f) {
-      float t1 = (aabb.min.y - ray.origin.y) / ray.diff.y;
-      float t2 = (aabb.max.y - ray.origin.y) / ray.diff.y;
-      tMin = std::max(tMin, std::min(t1, t2));
-      tMax = std::min(tMax, std::max(t1, t2));
-   } else if (ray.origin.y < aabb.min.y || ray.origin.y > aabb.max.y) {
-      return false;
-   }
-
-   // Z軸
-   if (ray.diff.z != 0.0f) {
-      float t1 = (aabb.min.z - ray.origin.z) / ray.diff.z;
-      float t2 = (aabb.max.z - ray.origin.z) / ray.diff.z;
-      tMin = std::max(tMin, std::min(t1, t2));
-      tMax = std::min(tMax, std::max(t1, t2));
-   } else if (ray.origin.z < aabb.min.z || ray.origin.z > aabb.max.z) {
-      return false;
-   }
-
-   if (tMin > tMax) {
-      return false;
-   }
-
-   return tMax >= 0.0f;
+   return IntersectsAabb(aabb, ray.origin, ray.diff, 0.0f, kInfiniteParameter);
 }
 
 bool Collision::IsCollision(const Collider::AABB& aabb, const Collider::Line& line) {
-   float tMin = -INFINITY;
-   float tMax = INFINITY;
-
-   // X軸
-   if (line.diff.x != 0.0f) {
-      float t1 = (aabb.min.x - line.origin.x) / line.diff.x;
-      float t2 = (aabb.max.x - line.origin.x) / line.diff.x;
-      tMin = std::max(tMin, std::min(t1, t2));
-      tMax = std::min(tMax, std::max(t1, t2));
-   } else if (line.origin.x < aabb.min.x || line.origin.x > aabb.max.x) {
-      return false;
-   }
-
-   // Y軸
-   if (line.diff.y != 0.0f) {
-      float t1 = (aabb.min.y - line.origin.y) / line.diff.y;
-      float t2 = (aabb.max.y - line.origin.y) / line.diff.y;
-      tMin = std::max(tMin, std::min(t1, t2));
-      tMax = std::min(tMax, std::max(t1, t2));
-   } else if (line.origin.y < aabb.min.y || line.origin.y > aabb.max.y) {
-      return false;
-   }
-
-   // Z軸
-   if (line.diff.z != 0.0f) {
-      float t1 = (aabb.min.z - line.origin.z) / line.diff.z;
-      float t2 = (aabb.max.z - line.origin.z) / line.diff.z;
-      tMin = std::max(tMin, std::min(t1, t2));
-      tMax = std::min(tMax, std::max(t1, t2));
-   } else if (line.origin.z < aabb.min.z || line.origin.z > aabb.max.z) {
-      return false;
-   }
-
-   if (tMin > tMax) {
-      return false;
-   }
-
-   return true;
+   return IntersectsAabb(aabb, line.origin, line.diff, -kInfiniteParameter, kInfiniteParameter);
 }
 
 bool Collision::IsCollision(const Collider::Capsule& capsule, const Collider::Plane& plane) {

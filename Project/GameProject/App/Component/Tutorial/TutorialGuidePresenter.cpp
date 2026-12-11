@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Tutorial/TutorialGuidePresenter.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameProject/App/Component/Vehicle/VehicleLandingBoost.h"
 #include "GameEngine/Object/Component/UI/UIAnimationTypes.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
@@ -13,6 +14,23 @@
 
 namespace App {
 namespace {
+struct DriftInstructions {
+   const char* introduction;
+   const char* release;
+   const char* ready;
+   const char* charging;
+   const char* waiting;
+};
+
+constexpr DriftInstructions kDriftInstructions[] = {
+   {"同じ方向へ曲がり続けると、ドリフトします。\n", "旋回入力を戻す", "ターボ準備OK！　旋回入力を戻すと発動！",
+      "ドリフト中…　同じ方向へ曲がり続けてターボをためましょう。", "同じ方向へ曲がり続けると、ドリフトが始まります。"},
+   {"ドリフト操作を押しながら曲がりましょう。\n", "ドリフト操作を離す", "ターボ準備OK！　ドリフト操作を離すと発動！",
+      "ドリフト中…　操作を押し続けてターボをためましょう。", "ドリフト操作を押しながら曲がりましょう。"},
+};
+
+constexpr const char* kAirRotationHint = "ピッチやロールの操作で、機体を回転させましょう。";
+
 constexpr float kTextGapPixels = 16.0f;
 constexpr float kNextMeterGapPixels = 6.0f;
 constexpr float kBackdropPaddingPixels = 24.0f;
@@ -235,16 +253,14 @@ void TutorialGuidePresenter::ApplyGuideOpacity(const TutorialGuideView& view) co
 }
 
 void TutorialGuidePresenter::ShowLandingResult(LandingResult result) {
-   switch (result) {
-      case LandingResult::Success:
-         landingFeedback_ = "着地成功！　地表に姿勢を合わせて、速度を維持できました。";
-         break;
-      case LandingResult::Normal:
-         landingFeedback_ = "着地できました。車体の底を地表と平行にすると、よりきれいに着地できます。";
-         break;
-      case LandingResult::Failure:
-         landingFeedback_ = "車体が傾いていたため減速しました。空中で姿勢を整えて着地しましょう。";
-         break;
+   constexpr GameEngine::NamedValue<LandingResult> kLandingFeedback[] = {
+      {"着地成功！　地表に姿勢を合わせて、速度を維持できました。", LandingResult::Success},
+      {"着地できました。車体の底を地表と平行にすると、よりきれいに着地できます。", LandingResult::Normal},
+      {"車体が傾いていたため減速しました。空中で姿勢を整えて着地しましょう。", LandingResult::Failure},
+   };
+
+   if (const auto* text = GameEngine::NameForValue(result, kLandingFeedback, nullptr)) {
+      landingFeedback_ = text;
    }
 }
 
@@ -253,41 +269,44 @@ void TutorialGuidePresenter::UpdateFeedback(
    std::string feedback;
 
    if (state.phase == Phase::DriftPractice) {
-      if (state.canFireMiniTurbo) {
-         feedback = state.controls.usesDriftButton ? "ターボ準備OK！　ドリフト操作を離すと発動！"
-                                                  : "ターボ準備OK！　旋回入力を戻すと発動！";
-      } else if (state.isDrifting) {
-         feedback = state.controls.usesDriftButton ? "ドリフト中…　操作を押し続けてターボをためましょう。"
-                                                  : "ドリフト中…　同じ方向へ曲がり続けてターボをためましょう。";
-      } else if (driftFeedbackRemaining_ > 0.0f) {
-         feedback = driftFeedback_;
-      } else {
-         feedback = state.controls.usesDriftButton ? "ドリフト操作を押しながら曲がりましょう。"
-                                                  : "同じ方向へ曲がり続けると、ドリフトが始まります。";
-      }
+      const auto& instructions = kDriftInstructions[state.controls.usesDriftButton];
+      const std::pair<bool, std::string_view> variants[] = {
+         {state.canFireMiniTurbo, instructions.ready},
+         {state.isDrifting, instructions.charging},
+         {driftFeedbackRemaining_ > 0.0f, driftFeedback_},
+         {true, instructions.waiting},
+      };
+      const auto variant = std::ranges::find_if(variants, [](const auto& entry) { return entry.first; });
       feedback = "ミニターボ　" + std::to_string(state.miniTurboCount) + " / " +
-         std::to_string(state.requiredMiniTurbos) + "\n" + feedback;
-   } else if (state.phase == Phase::JumpPractice) {
-      feedback = state.isAirborne ? "ジャンプ中！　この惑星に着地してみましょう。" : "ジャンプ 0 / 1";
-   } else if (state.phase == Phase::AirControlIntro) {
-      feedback = landingFeedback_;
-   } else if (state.phase == Phase::AirControlPractice) {
-      if (state.airRotationPerformed) {
-         feedback = "姿勢を整えて、最初の惑星へ着地しましょう。";
-      } else if (state.isAirborne) {
-         feedback = "ピッチやロールの操作で、機体を回転させましょう。";
-      } else {
-         feedback = "空中回転 0 / 1　ジャンプして、空中で機体を傾けてみましょう。";
-      }
-   } else if (state.phase == Phase::PlanetTransfer || state.phase == Phase::Goal) {
-      if (state.isAirborne) {
-         if (state.aligned) {
-            feedback = "姿勢OK！　車体の底と地表を平行に保ちましょう。";
-         } else {
-            feedback = "ピッチやロールの操作で、姿勢を地表に合わせましょう。";
-         }
-      } else {
-         feedback = landingFeedback_;
+                 std::to_string(state.requiredMiniTurbos) + "\n";
+      feedback += variant->second;
+   } else {
+      struct FeedbackRule {
+         Phase phase;
+         bool condition;
+         std::string_view text;
+      };
+
+      // 同じ課題に複数の条件が合う場合は、達成済みなど先に並んだ案内を優先する。
+      const FeedbackRule rules[] = {
+         {Phase::JumpPractice, state.isAirborne, "ジャンプ中！　この惑星に着地してみましょう。"},
+         {Phase::JumpPractice, true, "ジャンプ 0 / 1"},
+         {Phase::AirControlIntro, true, landingFeedback_},
+         {Phase::AirControlPractice, state.airRotationPerformed, "姿勢を整えて、最初の惑星へ着地しましょう。"},
+         {Phase::AirControlPractice, state.isAirborne, kAirRotationHint},
+         {Phase::AirControlPractice, true, "空中回転 0 / 1　ジャンプして、空中で機体を傾けてみましょう。"},
+      };
+      const auto rule = std::ranges::find_if(
+         rules, [&](const FeedbackRule& entry) { return entry.phase == state.phase && entry.condition; });
+
+      if (rule != std::end(rules)) {
+         feedback = rule->text;
+      } else if (state.phase == Phase::PlanetTransfer || state.phase == Phase::Goal) {
+         constexpr const char* kAlignmentHints[] = {
+            "ピッチやロールの操作で、姿勢を地表に合わせましょう。",
+            "姿勢OK！　車体の底と地表を平行に保ちましょう。",
+         };
+         feedback = state.isAirborne ? kAlignmentHints[state.aligned] : landingFeedback_;
       }
    }
 
@@ -296,68 +315,118 @@ void TutorialGuidePresenter::UpdateFeedback(
 
 TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(
    const TutorialGuideState& state, Phase displayedPhase) {
-   const auto& controls = state.controls;
+   struct GuideDefinition {
+      Phase phase;
+      const char* heading;
+      const char* body;
+      bool showNext = false;
+      bool drift = false;
+      bool jump = false;
+      bool air = false;
+      bool airOnlyWhenAirborne = false;
+      bool view = false;
+      bool retry = false;
+   };
 
-   switch (displayedPhase) {
-      case Phase::DrivingIntro:
-         return {"走行", "地上では自動で前進し、徐々に最高速度へ近づきます。\n"
-                         "練習中は、左下の速度メーターを確認しましょう。", {}, true};
-      case Phase::DriftIntro: {
-         const std::string intro = controls.usesDriftButton
-                                      ? "ドリフト操作を押しながら曲がりましょう。\n"
-                                      : "同じ方向へ曲がり続けると、ドリフトします。\n";
-         const std::string release = controls.usesDriftButton ? "ドリフト操作を離す" : "旋回入力を戻す";
-         return {"ドリフト", intro + "ターボがたまったら、" + release + "と発動します。\n"
-                                   "ターボで最高速度へ早く到達できます。",
-            controls.DriftPrompt(), true};
-      }
-      case Phase::DriftPractice: {
-         const std::string release = controls.usesDriftButton ? "ドリフト操作を離す" : "旋回入力を戻す";
-         return {"ドリフト練習", "ターボがたまったら、" + release + "と発動します。",
-            controls.DriftPrompt()};
-      }
-      case Phase::JumpIntro:
-         return {"ジャンプ", "速度が速いほど遠くへ飛べます。", controls.JumpPrompt(), true};
-      case Phase::JumpPractice:
-         return {"ジャンプ練習", "一度ジャンプして、最初の惑星へ着地しましょう。", controls.JumpPrompt()};
-      case Phase::AirControlIntro:
-         return {"空中の姿勢操作", "空中では機体を前後・左右に回転できます。\n"
-                                  "車体の底を地表と平行にすると、着地で減速しません。\n"
-                                  "大きく傾いたまま着地すると減速します。",
-            controls.AirPrompts(), true};
-      case Phase::AirControlPractice: {
-         auto prompts = controls.JumpPrompt();
-         prompts.AppendLine(controls.AirPrompts());
-         return {"空中の姿勢操作を練習", "ジャンプして機体を傾け、最初の惑星へ着地しましょう。",
-            std::move(prompts)};
-      }
-      case Phase::GoalGuidanceIntro:
-         return {"ミニマップ", "画面右下で、二つ目の惑星にあるゴールと距離を確認しましょう。",
-            GameEngine::FormatInputPrompt(controls.view, "ミニマップの回転"), true};
-      case Phase::PlanetTransfer: {
-         auto prompts = controls.JumpPrompt();
-         prompts.AppendLine(controls.AirPrompts());
-         return {"惑星間ジャンプ", "二つ目の惑星に向けてジャンプしましょう。\n"
-                                  "車体の底を地表に合わせて着地します。",
-            std::move(prompts)};
-      }
-      case Phase::Goal:
-         return {"ゴールへ", "ミニマップを見ながら、赤い旗を目指しましょう。",
-            state.isAirborne ? controls.AirPrompts() : GameEngine::InputPrompt{}};
-      case Phase::Complete:
-         if (state.transitionFailed) {
-            return {"チュートリアル完了", "次のシーンを開けませんでした。",
-               GameEngine::FormatInputPrompt(controls.confirm, "再試行")};
-         }
-         return {"チュートリアル完了", "ゴールに到着しました。まもなくレースを開始します。", {}};
+   constexpr GuideDefinition kGuides[] = {
+      {.phase = Phase::DrivingIntro,
+         .heading = "走行",
+         .body = "地上では自動で前進し、徐々に最高速度へ近づきます。\n"
+                 "練習中は、左下の速度メーターを確認しましょう。",
+         .showNext = true},
+      {.phase = Phase::DriftIntro,
+         .heading = "ドリフト",
+         .body = "\nターボで最高速度へ早く到達できます。",
+         .showNext = true,
+         .drift = true},
+      {.phase = Phase::DriftPractice, .heading = "ドリフト練習", .body = "", .drift = true},
+      {.phase = Phase::JumpIntro,
+         .heading = "ジャンプ",
+         .body = "速度が速いほど遠くへ飛べます。",
+         .showNext = true,
+         .jump = true},
+      {.phase = Phase::JumpPractice,
+         .heading = "ジャンプ練習",
+         .body = "一度ジャンプして、最初の惑星へ着地しましょう。",
+         .jump = true},
+      {.phase = Phase::AirControlIntro,
+         .heading = "空中の姿勢操作",
+         .body = "空中では機体を前後・左右に回転できます。\n"
+                 "車体の底を地表と平行にすると、着地で減速しません。\n"
+                 "大きく傾いたまま着地すると減速します。",
+         .showNext = true,
+         .air = true},
+      {.phase = Phase::AirControlPractice,
+         .heading = "空中の姿勢操作を練習",
+         .body = "ジャンプして機体を傾け、最初の惑星へ着地しましょう。",
+         .jump = true,
+         .air = true},
+      {.phase = Phase::GoalGuidanceIntro,
+         .heading = "ミニマップ",
+         .body = "画面右下で、二つ目の惑星にあるゴールと距離を確認しましょう。",
+         .showNext = true,
+         .view = true},
+      {.phase = Phase::PlanetTransfer,
+         .heading = "惑星間ジャンプ",
+         .body = "二つ目の惑星に向けてジャンプしましょう。\n"
+                 "車体の底を地表に合わせて着地します。",
+         .jump = true,
+         .air = true},
+      {.phase = Phase::Goal,
+         .heading = "ゴールへ",
+         .body = "ミニマップを見ながら、赤い旗を目指しましょう。",
+         .airOnlyWhenAirborne = true},
+      {.phase = Phase::Complete,
+         .heading = "チュートリアル完了",
+         .body = "次のシーンを開けませんでした。",
+         .retry = true},
+      {.phase = Phase::Complete,
+         .heading = "チュートリアル完了",
+         .body = "ゴールに到着しました。まもなくレースを開始します。"},
+   };
+   const auto definition = std::ranges::find_if(kGuides, [&](const GuideDefinition& entry) {
+      return entry.phase == displayedPhase && (!entry.retry || state.transitionFailed);
+   });
+
+   if (definition == std::end(kGuides)) {
+      return {};
    }
 
-   return {};
+   const auto& controls = state.controls;
+   GuideText guide{definition->heading, definition->body, {}, definition->showNext};
+
+   if (definition->drift) {
+      const auto& instructions = kDriftInstructions[controls.usesDriftButton];
+      guide.body = std::string(definition->showNext ? instructions.introduction : "") + "ターボがたまったら、" +
+                   instructions.release + "と発動します。" + definition->body;
+      guide.prompts = controls.DriftPrompt();
+   }
+
+   if (definition->jump) {
+      guide.prompts = controls.JumpPrompt();
+   }
+
+   if (definition->air || (definition->airOnlyWhenAirborne && state.isAirborne)) {
+      guide.prompts.AppendLine(controls.AirPrompts());
+   }
+
+   if (definition->view) {
+      guide.prompts = GameEngine::FormatInputPrompt(controls.view, "ミニマップの回転");
+   }
+
+   if (definition->retry) {
+      guide.prompts = GameEngine::FormatInputPrompt(controls.confirm, "再試行");
+   }
+
+   return guide;
 }
 
 void TutorialGuidePresenter::ShowDriftResult(bool fired) {
-   driftFeedback_ = fired ? "ミニターボ発動！　速度メーターの上昇を確認しましょう。"
-                          : "もう少し長くドリフトしてから、旋回入力を戻しましょう。";
+   constexpr const char* kDriftResults[] = {
+      "もう少し長くドリフトしてから、旋回入力を戻しましょう。",
+      "ミニターボ発動！　速度メーターの上昇を確認しましょう。",
+   };
+   driftFeedback_ = kDriftResults[fired];
    driftFeedbackRemaining_ = 1.5f;
 }
 

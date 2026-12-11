@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Race/RaceGateComponent.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 
@@ -17,6 +18,15 @@
 #endif
 
 namespace App {
+namespace {
+using GateType = RaceGateComponent::GateType;
+constexpr GameEngine::NamedValue<GateType> kGateTypes[] = {
+   {"Start", GateType::Start},
+   {"Checkpoint", GateType::Checkpoint},
+   {"Finish", GateType::Finish},
+   {"StartFinish", GateType::StartFinish},
+};
+}
 
 void RaceGateComponent::OnSceneLoaded(GameEngine::SceneWorld& sceneWorld) {
    OnReferencesChanged(sceneWorld);
@@ -80,21 +90,7 @@ void RaceGateComponent::Update(float deltaTime) {
 
 nlohmann::json RaceGateComponent::Serialize() const {
    // enumの整数値ではなく安定した名前を保存し、列挙順の変更で既存シーンの意味が変わらないようにする。
-   const char* gateTypeName = "Finish";
-
-   switch (gateType_) {
-      case GateType::Start:
-         gateTypeName = "Start";
-         break;
-      case GateType::Checkpoint:
-         gateTypeName = "Checkpoint";
-         break;
-      case GateType::StartFinish:
-         gateTypeName = "StartFinish";
-         break;
-      default:
-         break;
-   }
+   const char* gateTypeName = GameEngine::NameForValue(gateType_, kGateTypes, "Finish");
 
    return nlohmann::json{
       {"raceManagerId", raceManagerId_}, {"gateType", gateTypeName}, {"checkpointIndex", checkpointIndex_}};
@@ -124,17 +120,13 @@ void RaceGateComponent::ReadParameters(const nlohmann::json& data) {
    if (data.contains("gateType")) {
       const auto name = GameEngine::JsonValue::ReadString(data, "gateType", "");
 
-      if (name == "Start") {
-         gateType = GateType::Start;
-      } else if (name == "Checkpoint") {
-         gateType = GateType::Checkpoint;
-      } else if (name == "Finish") {
-         gateType = GateType::Finish;
-      } else if (name == "StartFinish") {
-         gateType = GateType::StartFinish;
-      } else {
+      const auto parsed = GameEngine::FindNamedValue(name, kGateTypes);
+
+      if (!parsed) {
          Logger::Fail("Invalid RaceGateComponent.gateType: " + name, Logger::LogChannel::Game);
       }
+
+      gateType = *parsed;
    }
 
    if (const auto index = data.find("checkpointIndex"); index != data.end()) {
@@ -158,11 +150,11 @@ void RaceGateComponent::DrawInspector() {
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
    GameEngine::EditorUI::ObjectReference("Race Manager", raceManagerId_, "RaceManagerComponent");
-   const char* gateTypes[] = {"Start", "Checkpoint", "Finish", "StartFinish"};
+   constexpr auto kGateTypeLabels = GameEngine::NamedValueLabels(kGateTypes);
    std::int32_t gateTypeIndex = static_cast<std::int32_t>(gateType_);
 
-   if (ImGui::Combo("Gate Type", &gateTypeIndex, gateTypes, 4)) {
-      gateType_ = static_cast<GateType>(gateTypeIndex);
+   if (ImGui::Combo("Gate Type", &gateTypeIndex, kGateTypeLabels.data(), static_cast<int>(kGateTypeLabels.size()))) {
+      gateType_ = kGateTypes[gateTypeIndex].value;
    }
 
    if (gateType_ == GateType::Checkpoint) {

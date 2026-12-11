@@ -1,4 +1,6 @@
 #include "GameEngine/pch.h"
+#include <bit>
+#include "GameEngine/Utility/NamedValue.h"
 #include <cstdint>
 #include "GameEngine/Graphics/Pipeline/PipelineManager.h"
 #include "GameEngine/Graphics/Pipeline/ShaderManager.h"
@@ -21,19 +23,12 @@ constexpr std::int32_t kJsonIndentSize = 2;
 
 // 文字列からD3D12列挙型への変換ヘルパー
 D3D12_CULL_MODE StringToCullMode(const std::string& str) {
-   if (str == "None") {
-      return D3D12_CULL_MODE_NONE;
-   }
-
-   if (str == "Front") {
-      return D3D12_CULL_MODE_FRONT;
-   }
-
-   if (str == "Back") {
-      return D3D12_CULL_MODE_BACK;
-   }
-
-   return D3D12_CULL_MODE_BACK;
+   constexpr GameEngine::NamedValue<D3D12_CULL_MODE> kValues[] = {
+      {"None", D3D12_CULL_MODE_NONE},
+      {"Front", D3D12_CULL_MODE_FRONT},
+      {"Back", D3D12_CULL_MODE_BACK},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_CULL_MODE_BACK);
 }
 
 std::string ToLowerString(std::string value) {
@@ -53,303 +48,143 @@ uint32_t CountRootBindableResources(const GameEngine::ShaderReflectionInfo* refl
 }
 
 D3D12_FILL_MODE StringToFillMode(const std::string& str) {
-   if (str == "Wireframe") {
-      return D3D12_FILL_MODE_WIREFRAME;
-   }
-
-   if (str == "Solid") {
-      return D3D12_FILL_MODE_SOLID;
-   }
-
-   return D3D12_FILL_MODE_SOLID;
+   constexpr GameEngine::NamedValue<D3D12_FILL_MODE> kValues[] = {
+      {"Wireframe", D3D12_FILL_MODE_WIREFRAME},
+      {"Solid", D3D12_FILL_MODE_SOLID},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_FILL_MODE_SOLID);
 }
 
 D3D12_DEPTH_WRITE_MASK StringToDepthWriteMask(const std::string& str) {
-   if (str == "Zero") {
-      return D3D12_DEPTH_WRITE_MASK_ZERO;
-   }
-
-   if (str == "All") {
-      return D3D12_DEPTH_WRITE_MASK_ALL;
-   }
-
-   return D3D12_DEPTH_WRITE_MASK_ALL;
+   constexpr GameEngine::NamedValue<D3D12_DEPTH_WRITE_MASK> kValues[] = {
+      {"Zero", D3D12_DEPTH_WRITE_MASK_ZERO},
+      {"All", D3D12_DEPTH_WRITE_MASK_ALL},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_DEPTH_WRITE_MASK_ALL);
 }
 
 D3D12_COMPARISON_FUNC StringToComparisonFunc(const std::string& str) {
-   if (str == "Never") {
-      return D3D12_COMPARISON_FUNC_NEVER;
-   }
-
-   if (str == "Less") {
-      return D3D12_COMPARISON_FUNC_LESS;
-   }
-
-   if (str == "Equal") {
-      return D3D12_COMPARISON_FUNC_EQUAL;
-   }
-
-   if (str == "LessEqual") {
-      return D3D12_COMPARISON_FUNC_LESS_EQUAL;
-   }
-
-   if (str == "Greater") {
-      return D3D12_COMPARISON_FUNC_GREATER;
-   }
-
-   if (str == "NotEqual") {
-      return D3D12_COMPARISON_FUNC_NOT_EQUAL;
-   }
-
-   if (str == "GreaterEqual") {
-      return D3D12_COMPARISON_FUNC_GREATER_EQUAL;
-   }
-
-   if (str == "Always") {
-      return D3D12_COMPARISON_FUNC_ALWAYS;
-   }
-
-   return D3D12_COMPARISON_FUNC_LESS_EQUAL;
+   constexpr GameEngine::NamedValue<D3D12_COMPARISON_FUNC> kValues[] = {
+      {"Never", D3D12_COMPARISON_FUNC_NEVER},
+      {"Less", D3D12_COMPARISON_FUNC_LESS},
+      {"Equal", D3D12_COMPARISON_FUNC_EQUAL},
+      {"LessEqual", D3D12_COMPARISON_FUNC_LESS_EQUAL},
+      {"Greater", D3D12_COMPARISON_FUNC_GREATER},
+      {"NotEqual", D3D12_COMPARISON_FUNC_NOT_EQUAL},
+      {"GreaterEqual", D3D12_COMPARISON_FUNC_GREATER_EQUAL},
+      {"Always", D3D12_COMPARISON_FUNC_ALWAYS},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_COMPARISON_FUNC_LESS_EQUAL);
 }
 
 D3D12_PRIMITIVE_TOPOLOGY_TYPE StringToTopologyType(const std::string& str) {
-   if (str == "Point") {
-      return D3D12_PRIMITIVE_TOPOLOGY_TYPE_POINT;
-   }
-
-   if (str == "Line") {
-      return D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
-   }
-
-   if (str == "Triangle") {
-      return D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-   }
-
-   if (str == "Patch") {
-      return D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH;
-   }
-
-   return D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+   constexpr GameEngine::NamedValue<D3D12_PRIMITIVE_TOPOLOGY_TYPE> kValues[] = {
+      {"Point", D3D12_PRIMITIVE_TOPOLOGY_TYPE_POINT},
+      {"Line", D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE},
+      {"Triangle", D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE},
+      {"Patch", D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE);
 }
 
 BlendMode StringToBlendMode(const std::string& str) {
-   if (str == "None") {
-      return BlendMode::kBlendModeNone;
-   }
-
-   if (str == "Normal") {
-      return BlendMode::kBlendModeNormal;
-   }
-
-   if (str == "Add") {
-      return BlendMode::kBlendModeAdd;
-   }
-
-   if (str == "Subtract") {
-      return BlendMode::kBlendModeSubtract;
-   }
-
-   if (str == "Multiply") {
-      return BlendMode::kBlendModeMultiply;
-   }
-
-   if (str == "Screen") {
-      return BlendMode::kBlendModeScreen;
-   }
-
-   return BlendMode::kBlendModeNone;
+   constexpr GameEngine::NamedValue<BlendMode> kValues[] = {
+      {"None", BlendMode::kBlendModeNone},
+      {"Normal", BlendMode::kBlendModeNormal},
+      {"Add", BlendMode::kBlendModeAdd},
+      {"Subtract", BlendMode::kBlendModeSubtract},
+      {"Multiply", BlendMode::kBlendModeMultiply},
+      {"Screen", BlendMode::kBlendModeScreen},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(BlendMode::kBlendModeNone);
 }
 
 DXGI_FORMAT StringToFormat(const std::string& str) {
-   if (str == "R32G32B32A32_FLOAT") {
-      return DXGI_FORMAT_R32G32B32A32_FLOAT;
-   }
-
-   if (str == "R32G32B32_FLOAT") {
-      return DXGI_FORMAT_R32G32B32_FLOAT;
-   }
-
-   if (str == "R32G32_FLOAT") {
-      return DXGI_FORMAT_R32G32_FLOAT;
-   }
-
-   if (str == "R32_FLOAT") {
-      return DXGI_FORMAT_R32_FLOAT;
-   }
-
-   if (str == "R32G32B32A32_SINT") {
-      return DXGI_FORMAT_R32G32B32A32_SINT;
-   }
-
-   if (str == "R32G32B32_SINT") {
-      return DXGI_FORMAT_R32G32B32_SINT;
-   }
-
-   if (str == "R32G32_SINT") {
-      return DXGI_FORMAT_R32G32_SINT;
-   }
-
-   if (str == "R32_SINT") {
-      return DXGI_FORMAT_R32_SINT;
-   }
-
-   if (str == "R32G32B32A32_UINT") {
-      return DXGI_FORMAT_R32G32B32A32_UINT;
-   }
-
-   if (str == "R32G32B32_UINT") {
-      return DXGI_FORMAT_R32G32B32_UINT;
-   }
-
-   if (str == "R32G32_UINT") {
-      return DXGI_FORMAT_R32G32_UINT;
-   }
-
-   if (str == "R32_UINT") {
-      return DXGI_FORMAT_R32_UINT;
-   }
-
-   return DXGI_FORMAT_R32G32B32A32_FLOAT;
+   constexpr GameEngine::NamedValue<DXGI_FORMAT> kValues[] = {
+      {"R32G32B32A32_FLOAT", DXGI_FORMAT_R32G32B32A32_FLOAT},
+      {"R32G32B32_FLOAT", DXGI_FORMAT_R32G32B32_FLOAT},
+      {"R32G32_FLOAT", DXGI_FORMAT_R32G32_FLOAT},
+      {"R32_FLOAT", DXGI_FORMAT_R32_FLOAT},
+      {"R32G32B32A32_SINT", DXGI_FORMAT_R32G32B32A32_SINT},
+      {"R32G32B32_SINT", DXGI_FORMAT_R32G32B32_SINT},
+      {"R32G32_SINT", DXGI_FORMAT_R32G32_SINT},
+      {"R32_SINT", DXGI_FORMAT_R32_SINT},
+      {"R32G32B32A32_UINT", DXGI_FORMAT_R32G32B32A32_UINT},
+      {"R32G32B32_UINT", DXGI_FORMAT_R32G32B32_UINT},
+      {"R32G32_UINT", DXGI_FORMAT_R32G32_UINT},
+      {"R32_UINT", DXGI_FORMAT_R32_UINT},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(DXGI_FORMAT_R32G32B32A32_FLOAT);
 }
 
 DXGI_FORMAT StringToRenderTargetFormat(const std::string& str) {
-   if (str == "R8G8B8A8_UNORM") {
-      return DXGI_FORMAT_R8G8B8A8_UNORM;
-   }
-
-   if (str == "R16G16B16A16_FLOAT") {
-      return DXGI_FORMAT_R16G16B16A16_FLOAT;
-   }
-
-   if (str == "R11G11B10_FLOAT") {
-      return DXGI_FORMAT_R11G11B10_FLOAT;
-   }
-
-   return DXGI_FORMAT_UNKNOWN;
+   constexpr GameEngine::NamedValue<DXGI_FORMAT> kValues[] = {
+      {"R8G8B8A8_UNORM", DXGI_FORMAT_R8G8B8A8_UNORM},
+      {"R16G16B16A16_FLOAT", DXGI_FORMAT_R16G16B16A16_FLOAT},
+      {"R11G11B10_FLOAT", DXGI_FORMAT_R11G11B10_FLOAT},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(DXGI_FORMAT_UNKNOWN);
 }
 
 D3D12_INPUT_CLASSIFICATION StringToInputClassification(const std::string& str) {
-   if (str == "PerVertexData") {
-      return D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA;
-   }
-
-   if (str == "PerInstanceData") {
-      return D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA;
-   }
-
-   return D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA;
+   constexpr GameEngine::NamedValue<D3D12_INPUT_CLASSIFICATION> kValues[] = {
+      {"PerVertexData", D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA},
+      {"PerInstanceData", D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA);
 }
 
 D3D12_ROOT_PARAMETER_TYPE StringToRootParameterType(const std::string& str) {
-   if (str == "DescriptorTable") {
-      return D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-   }
-
-   if (str == "32BitConstants") {
-      return D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
-   }
-
-   if (str == "CBV") {
-      return D3D12_ROOT_PARAMETER_TYPE_CBV;
-   }
-
-   if (str == "SRV") {
-      return D3D12_ROOT_PARAMETER_TYPE_SRV;
-   }
-
-   if (str == "UAV") {
-      return D3D12_ROOT_PARAMETER_TYPE_UAV;
-   }
-
-   return D3D12_ROOT_PARAMETER_TYPE_CBV;
+   constexpr GameEngine::NamedValue<D3D12_ROOT_PARAMETER_TYPE> kValues[] = {
+      {"DescriptorTable", D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE},
+      {"32BitConstants", D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS},
+      {"CBV", D3D12_ROOT_PARAMETER_TYPE_CBV},
+      {"SRV", D3D12_ROOT_PARAMETER_TYPE_SRV},
+      {"UAV", D3D12_ROOT_PARAMETER_TYPE_UAV},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_ROOT_PARAMETER_TYPE_CBV);
 }
 
 D3D12_SHADER_VISIBILITY StringToShaderVisibility(const std::string& str) {
-   if (str == "All") {
-      return D3D12_SHADER_VISIBILITY_ALL;
-   }
-
-   if (str == "Vertex") {
-      return D3D12_SHADER_VISIBILITY_VERTEX;
-   }
-
-   if (str == "Hull") {
-      return D3D12_SHADER_VISIBILITY_HULL;
-   }
-
-   if (str == "Domain") {
-      return D3D12_SHADER_VISIBILITY_DOMAIN;
-   }
-
-   if (str == "Geometry") {
-      return D3D12_SHADER_VISIBILITY_GEOMETRY;
-   }
-
-   if (str == "Pixel") {
-      return D3D12_SHADER_VISIBILITY_PIXEL;
-   }
-
-   return D3D12_SHADER_VISIBILITY_ALL;
+   constexpr GameEngine::NamedValue<D3D12_SHADER_VISIBILITY> kValues[] = {
+      {"All", D3D12_SHADER_VISIBILITY_ALL},
+      {"Vertex", D3D12_SHADER_VISIBILITY_VERTEX},
+      {"Hull", D3D12_SHADER_VISIBILITY_HULL},
+      {"Domain", D3D12_SHADER_VISIBILITY_DOMAIN},
+      {"Geometry", D3D12_SHADER_VISIBILITY_GEOMETRY},
+      {"Pixel", D3D12_SHADER_VISIBILITY_PIXEL},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_SHADER_VISIBILITY_ALL);
 }
 
 D3D12_FILTER StringToFilter(const std::string& str) {
-   if (str == "MinMagMipPoint") {
-      return D3D12_FILTER_MIN_MAG_MIP_POINT;
-   }
-
-   if (str == "MinMagMipLinear") {
-      return D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-   }
-
-   if (str == "Anisotropic") {
-      return D3D12_FILTER_ANISOTROPIC;
-   }
-
-   return D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+   constexpr GameEngine::NamedValue<D3D12_FILTER> kValues[] = {
+      {"MinMagMipPoint", D3D12_FILTER_MIN_MAG_MIP_POINT},
+      {"MinMagMipLinear", D3D12_FILTER_MIN_MAG_MIP_LINEAR},
+      {"Anisotropic", D3D12_FILTER_ANISOTROPIC},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_FILTER_MIN_MAG_MIP_LINEAR);
 }
 
 D3D12_TEXTURE_ADDRESS_MODE StringToAddressMode(const std::string& str) {
-   if (str == "Wrap") {
-      return D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-   }
-
-   if (str == "Mirror") {
-      return D3D12_TEXTURE_ADDRESS_MODE_MIRROR;
-   }
-
-   if (str == "Clamp") {
-      return D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
-   }
-
-   if (str == "Border") {
-      return D3D12_TEXTURE_ADDRESS_MODE_BORDER;
-   }
-
-   if (str == "MirrorOnce") {
-      return D3D12_TEXTURE_ADDRESS_MODE_MIRROR_ONCE;
-   }
-
-   return D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+   constexpr GameEngine::NamedValue<D3D12_TEXTURE_ADDRESS_MODE> kValues[] = {
+      {"Wrap", D3D12_TEXTURE_ADDRESS_MODE_WRAP},
+      {"Mirror", D3D12_TEXTURE_ADDRESS_MODE_MIRROR},
+      {"Clamp", D3D12_TEXTURE_ADDRESS_MODE_CLAMP},
+      {"Border", D3D12_TEXTURE_ADDRESS_MODE_BORDER},
+      {"MirrorOnce", D3D12_TEXTURE_ADDRESS_MODE_MIRROR_ONCE},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_TEXTURE_ADDRESS_MODE_WRAP);
 }
 
 D3D12_DESCRIPTOR_RANGE_TYPE StringToRangeType(const std::string& str) {
-   if (str == "SRV") {
-      return D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-   }
-
-   if (str == "UAV") {
-      return D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
-   }
-
-   if (str == "CBV") {
-      return D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
-   }
-
-   if (str == "Sampler") {
-      return D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER;
-   }
-
-   return D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+   constexpr GameEngine::NamedValue<D3D12_DESCRIPTOR_RANGE_TYPE> kValues[] = {
+      {"SRV", D3D12_DESCRIPTOR_RANGE_TYPE_SRV},
+      {"UAV", D3D12_DESCRIPTOR_RANGE_TYPE_UAV},
+      {"CBV", D3D12_DESCRIPTOR_RANGE_TYPE_CBV},
+      {"Sampler", D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER},
+   };
+   return GameEngine::FindNamedValue(str, kValues).value_or(D3D12_DESCRIPTOR_RANGE_TYPE_SRV);
 }
 
 // wstringからstringへの変換
@@ -410,27 +245,9 @@ void PipelineManager::LogValidationMessage(
       if (!emittedValidationWarnings_.insert(dedupeKey).second) return;
    }
 
-   switch (level) {
-      case Logger::LogLevel::Trace:
-         Logger::Trace(message);
-         break;
-      case Logger::LogLevel::Debug:
-         Logger::Debug(message);
-         break;
-      case Logger::LogLevel::Warning:
-         Logger::Warning(message);
-         break;
-      case Logger::LogLevel::Error:
-         Logger::Error(message);
-         break;
-      case Logger::LogLevel::Critical:
-         Logger::Critical(message);
-         break;
-      case Logger::LogLevel::Info:
-      default:
-         Logger::Info(message);
-         break;
-   }
+   const auto logLevel =
+      level >= Logger::LogLevel::Trace && level <= Logger::LogLevel::Critical ? level : Logger::LogLevel::Info;
+   Logger::GetInstance().Log(message, logLevel);
 }
 
 bool PipelineManager::LoadRootSignatureFromFile(const std::filesystem::path& definitionPath) {
@@ -1144,46 +961,20 @@ DXGI_FORMAT PipelineManager::ConvertReflectionInputToFormat(
    BYTE mask, D3D_REGISTER_COMPONENT_TYPE componentType) const {
    // 反射maskは使用中のxyzwビット列なので、最上位ビット位置から1～4成分へ変換する。
    // 成分型と組み合わせてIAがシェーダー入力と同じ幅で読むDXGI_FORMATを選ぶ。
-   const UINT componentCount = (mask == 1) ? 1 : (mask <= 3) ? 2 : (mask <= 7) ? 3 : 4;
-
-   switch (componentType) {
-      case D3D_REGISTER_COMPONENT_UINT32:
-         switch (componentCount) {
-            case 1:
-               return DXGI_FORMAT_R32_UINT;
-            case 2:
-               return DXGI_FORMAT_R32G32_UINT;
-            case 3:
-               return DXGI_FORMAT_R32G32B32_UINT;
-            default:
-               return DXGI_FORMAT_R32G32B32A32_UINT;
-         }
-
-      case D3D_REGISTER_COMPONENT_SINT32:
-         switch (componentCount) {
-            case 1:
-               return DXGI_FORMAT_R32_SINT;
-            case 2:
-               return DXGI_FORMAT_R32G32_SINT;
-            case 3:
-               return DXGI_FORMAT_R32G32B32_SINT;
-            default:
-               return DXGI_FORMAT_R32G32B32A32_SINT;
-         }
-
-      case D3D_REGISTER_COMPONENT_FLOAT32:
-      default:
-         switch (componentCount) {
-            case 1:
-               return DXGI_FORMAT_R32_FLOAT;
-            case 2:
-               return DXGI_FORMAT_R32G32_FLOAT;
-            case 3:
-               return DXGI_FORMAT_R32G32B32_FLOAT;
-            default:
-               return DXGI_FORMAT_R32G32B32A32_FLOAT;
-         }
-   }
+   const size_t componentIndex = (mask == 0 ? 2 : std::min(std::bit_width(static_cast<unsigned int>(mask)), 4)) - 1;
+   using Formats = std::array<DXGI_FORMAT, 4>;
+   constexpr Formats kFloatFormats = {
+      DXGI_FORMAT_R32_FLOAT, DXGI_FORMAT_R32G32_FLOAT, DXGI_FORMAT_R32G32B32_FLOAT, DXGI_FORMAT_R32G32B32A32_FLOAT};
+   constexpr std::pair<D3D_REGISTER_COMPONENT_TYPE, Formats> kIntegerFormats[] = {
+      {D3D_REGISTER_COMPONENT_UINT32,
+         {DXGI_FORMAT_R32_UINT, DXGI_FORMAT_R32G32_UINT, DXGI_FORMAT_R32G32B32_UINT, DXGI_FORMAT_R32G32B32A32_UINT}},
+      {D3D_REGISTER_COMPONENT_SINT32,
+         {DXGI_FORMAT_R32_SINT, DXGI_FORMAT_R32G32_SINT, DXGI_FORMAT_R32G32B32_SINT, DXGI_FORMAT_R32G32B32A32_SINT}},
+   };
+   const auto entry =
+      std::ranges::find(kIntegerFormats, componentType, &std::pair<D3D_REGISTER_COMPONENT_TYPE, Formats>::first);
+   const auto& formats = entry == std::end(kIntegerFormats) ? kFloatFormats : entry->second;
+   return formats[componentIndex];
 }
 
 std::optional<UINT> PipelineManager::ResolveShaderRegisterBySemantic(const std::string& semantic,
