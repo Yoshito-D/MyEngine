@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Race/UI/GamepadGuideTextComponent.h"
+#include <algorithm>
 
 #include "GameProject/App/Component/Race/RaceManagerComponent.h"
 #include "GameProject/App/Component/Character/CharacterLanding.h"
@@ -48,7 +49,9 @@ void GamepadGuideTextComponent::Update(float deltaTime) {
    const auto raceState = raceManager_ ? raceManager_->GetState() : RaceState::Waiting;
 
    // 導入とリザルトはそれぞれ専用の案内を表示するため、走行用の説明を隠す。
-   if (raceState == RaceState::Intro || raceState == RaceState::Finished) {
+   constexpr RaceState kHiddenStates[] = {RaceState::Intro, RaceState::Finished};
+
+   if (std::ranges::find(kHiddenStates, raceState) != std::end(kHiddenStates)) {
       text->SetText("");
       return;
    }

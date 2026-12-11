@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Input/InputBinding.h"
 #include "GameEngine/UI/Text/Utf8Decoder.h"
 #include "GameEngine/Utility/Logger.h"
@@ -62,32 +63,23 @@ const std::pair<const char*, GamepadButton> kKnownGamepadButtons[] = {{"DPadUp",
    {"B", GamepadButton::B}, {"X", GamepadButton::X}, {"Y", GamepadButton::Y},
    {"LeftShoulder", GamepadButton::LeftShoulder}, {"RightShoulder", GamepadButton::RightShoulder}};
 
+constexpr GameEngine::NamedValue<InputBindingAxis> kBindingAxes[] = {
+   {"Both", InputBindingAxis::Both},
+   {"X", InputBindingAxis::X},
+   {"Y", InputBindingAxis::Y},
+};
+
 const char* ToString(InputBindingAxis axis) {
-   switch (axis) {
-      case InputBindingAxis::Both:
-         return "Both";
-      case InputBindingAxis::X:
-         return "X";
-      case InputBindingAxis::Y:
-         return "Y";
+   if (const auto* name = GameEngine::NameForValue(axis, kBindingAxes, nullptr)) {
+      return name;
    }
 
    Logger::Fail("Unknown input binding axis: " + std::to_string(static_cast<int>(axis)));
 }
 
 bool TryParseBindingAxis(const std::string& text, InputBindingAxis& axis) {
-   if (text == "Both") {
-      axis = InputBindingAxis::Both;
-      return true;
-   }
-
-   if (text == "X") {
-      axis = InputBindingAxis::X;
-      return true;
-   }
-
-   if (text == "Y") {
-      axis = InputBindingAxis::Y;
+   if (const auto parsed = GameEngine::FindNamedValue(text, kBindingAxes)) {
+      axis = *parsed;
       return true;
    }
 
@@ -300,40 +292,27 @@ template <> struct BindingPolicy<GamepadButtonInputBinding> {
       return std::string("GamePad ") + ToString(data.button);
    }
 
-   static std::string_view GetPromptLabel(const GamepadButtonInputBinding& data) {
-      switch (data.button) {
-         case GamepadButton::DPadUp:
-            return "↑";
-         case GamepadButton::DPadDown:
-            return "↓";
-         case GamepadButton::DPadLeft:
-            return "←";
-         case GamepadButton::DPadRight:
-            return "→";
-         case GamepadButton::LeftThumb:
-            return "L3";
-         case GamepadButton::RightThumb:
-            return "R3";
-         case GamepadButton::LeftShoulder:
-            return "LB";
-         case GamepadButton::RightShoulder:
-            return "RB";
-         default:
-            return ToString(data.button);
-      }
-   }
-
    static void AppendPromptIcons(const GamepadButtonInputBinding& data, InputPrompt& prompt, IInputBackend& backend,
       std::uint32_t playerSlot, float deadZone) {
-      char begin = kInlineGamepadButtonBegin;
+      struct ButtonPrompt {
+         GamepadButton button;
+         const char* label;
+         char begin = kInlineGamepadButtonBegin;
+      };
 
-      if (data.button == GamepadButton::LeftShoulder) {
-         begin = kInlineLeftShoulderBegin;
-      } else if (data.button == GamepadButton::RightShoulder) {
-         begin = kInlineRightShoulderBegin;
-      }
-
-      AppendPromptIcon(prompt, GetPromptLabel(data), Evaluate(data, backend, playerSlot, deadZone).x != 0.0f, begin);
+      constexpr ButtonPrompt kPrompts[] = {
+         {GamepadButton::DPadUp, "↑"},
+         {GamepadButton::DPadDown, "↓"},
+         {GamepadButton::DPadLeft, "←"},
+         {GamepadButton::DPadRight, "→"},
+         {GamepadButton::LeftThumb, "L3"},
+         {GamepadButton::RightThumb, "R3"},
+         {GamepadButton::LeftShoulder, "LB", kInlineLeftShoulderBegin},
+         {GamepadButton::RightShoulder, "RB", kInlineRightShoulderBegin},
+      };
+      const auto found = std::ranges::find(kPrompts, data.button, &ButtonPrompt::button);
+      const auto icon = found == std::end(kPrompts) ? ButtonPrompt{data.button, ToString(data.button)} : *found;
+      AppendPromptIcon(prompt, icon.label, Evaluate(data, backend, playerSlot, deadZone).x != 0.0f, icon.begin);
    }
 
    static std::vector<InputPhysicalControl> Controls(const GamepadButtonInputBinding& data) {
@@ -388,13 +367,21 @@ template <class Payload, bool IsLeft> struct StickPolicy {
       const auto value = Evaluate(data, backend, playerSlot, deadZone);
       const bool pressed = value.x != 0.0f || value.y != 0.0f;
 
-      if (data.axis == InputBindingAxis::X) {
-         AppendPromptIcon(prompt, IsLeft ? "L←→" : "R←→", pressed, kInlineDirectionalStickBegin);
-      } else if (data.axis == InputBindingAxis::Y) {
-         AppendPromptIcon(prompt, IsLeft ? "L↓↑" : "R↓↑", pressed, kInlineDirectionalStickBegin);
-      } else {
-         AppendPromptIcon(prompt, IsLeft ? "L" : "R", pressed, kInlineGamepadStickBegin);
-      }
+      struct StickPrompt {
+         InputBindingAxis axis;
+         const char* right;
+         const char* left;
+         char begin;
+      };
+
+      constexpr StickPrompt kPrompts[] = {
+         {InputBindingAxis::Both, "R", "L", kInlineGamepadStickBegin},
+         {InputBindingAxis::X, "R←→", "L←→", kInlineDirectionalStickBegin},
+         {InputBindingAxis::Y, "R↓↑", "L↓↑", kInlineDirectionalStickBegin},
+      };
+      const auto found = std::ranges::find(kPrompts, data.axis, &StickPrompt::axis);
+      const auto& icon = found == std::end(kPrompts) ? kPrompts[0] : *found;
+      AppendPromptIcon(prompt, IsLeft ? icon.left : icon.right, pressed, icon.begin);
    }
 
    static std::vector<InputPhysicalControl> Controls(const Payload&) {

@@ -1,4 +1,6 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
+#include <array>
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Object/Component/UI/UIModelComponent.h"
@@ -26,63 +28,27 @@ const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFa
    },
    GameEngine::UIModelComponent::kDisplayName, GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
 
+using ProjectionType = GameEngine::UIModelComponent::ProjectionType;
+constexpr GameEngine::NamedValue<ProjectionType> kProjectionTypes[] = {
+   {"Orthographic", ProjectionType::Orthographic}, {"Perspective", ProjectionType::Perspective}};
+
 const char* ToProjectionTypeName(GameEngine::UIModelComponent::ProjectionType projectionType) {
    // 列挙値ではなく名前を永続化し、JSON を手編集しやすくするとともに値順の変更から保存形式を守る。
-   return projectionType == GameEngine::UIModelComponent::ProjectionType::Perspective ? "Perspective" : "Orthographic";
+   return GameEngine::NameForValue(projectionType, kProjectionTypes, "Orthographic");
 }
 
 const char* ToAnchorPointName(GameEngine::UIModelComponent::AnchorPoint anchorPoint) {
-   using AnchorPoint = GameEngine::UIModelComponent::AnchorPoint;
-
-   switch (anchorPoint) {
-      case AnchorPoint::TopLeft:
-         return "TopLeft";
-      case AnchorPoint::TopCenter:
-         return "TopCenter";
-      case AnchorPoint::TopRight:
-         return "TopRight";
-      case AnchorPoint::MiddleLeft:
-         return "MiddleLeft";
-      case AnchorPoint::MiddleRight:
-         return "MiddleRight";
-      case AnchorPoint::BottomLeft:
-         return "BottomLeft";
-      case AnchorPoint::BottomCenter:
-         return "BottomCenter";
-      case AnchorPoint::BottomRight:
-         return "BottomRight";
-      case AnchorPoint::MiddleCenter:
-      default:
-         return "MiddleCenter";
-   }
+   return GameEngine::GetUIAnchorDefinition(
+      static_cast<GameEngine::UIAnchor>(anchorPoint), GameEngine::UIAnchor::MiddleCenter)
+      .name;
 }
 
 GameEngine::Vector2 GetAnchorDirection(GameEngine::UIModelComponent::AnchorPoint anchorPoint) {
    // 画面中心を原点とするため、各アンカーを -1／0／1 の方向係数へ変換する。
    // 実際の位置は解像度の半分を掛けて算出し、解像度変更にも追従させる。
-   using AnchorPoint = GameEngine::UIModelComponent::AnchorPoint;
-
-   switch (anchorPoint) {
-      case AnchorPoint::TopLeft:
-         return {-1.0f, 1.0f};
-      case AnchorPoint::TopCenter:
-         return {0.0f, 1.0f};
-      case AnchorPoint::TopRight:
-         return {1.0f, 1.0f};
-      case AnchorPoint::MiddleLeft:
-         return {-1.0f, 0.0f};
-      case AnchorPoint::MiddleRight:
-         return {1.0f, 0.0f};
-      case AnchorPoint::BottomLeft:
-         return {-1.0f, -1.0f};
-      case AnchorPoint::BottomCenter:
-         return {0.0f, -1.0f};
-      case AnchorPoint::BottomRight:
-         return {1.0f, -1.0f};
-      case AnchorPoint::MiddleCenter:
-      default:
-         return {0.0f, 0.0f};
-   }
+   return GameEngine::GetUIAnchorDefinition(
+      static_cast<GameEngine::UIAnchor>(anchorPoint), GameEngine::UIAnchor::MiddleCenter)
+      .direction;
 }
 }
 
@@ -169,32 +135,13 @@ void UIModelComponent::ReadParameters(const nlohmann::json& data, [[maybe_unused
 
    // キー単位の部分復元により、追加前の古いシーンではクラス既定値をそのまま利用する。
    if (data.contains("projectionType") && data.at("projectionType").is_string()) {
-      projectionType = data.at("projectionType").get<std::string>() == "Perspective" ? ProjectionType::Perspective
-                                                                                     : ProjectionType::Orthographic;
+      projectionType = FindNamedValue(data.at("projectionType").get<std::string>(), kProjectionTypes)
+                          .value_or(ProjectionType::Orthographic);
    }
 
    if (data.contains("anchorPoint") && data.at("anchorPoint").is_string()) {
-      const std::string value = data.at("anchorPoint").get<std::string>();
-
-      if (value == "TopLeft") {
-         anchorPoint = AnchorPoint::TopLeft;
-      } else if (value == "TopCenter") {
-         anchorPoint = AnchorPoint::TopCenter;
-      } else if (value == "TopRight") {
-         anchorPoint = AnchorPoint::TopRight;
-      } else if (value == "MiddleLeft") {
-         anchorPoint = AnchorPoint::MiddleLeft;
-      } else if (value == "MiddleRight") {
-         anchorPoint = AnchorPoint::MiddleRight;
-      } else if (value == "BottomLeft") {
-         anchorPoint = AnchorPoint::BottomLeft;
-      } else if (value == "BottomCenter") {
-         anchorPoint = AnchorPoint::BottomCenter;
-      } else if (value == "BottomRight") {
-         anchorPoint = AnchorPoint::BottomRight;
-      } else {
-         anchorPoint = AnchorPoint::MiddleCenter;
-      }
+      const auto value = data.at("anchorPoint").get<std::string>();
+      anchorPoint = static_cast<AnchorPoint>(FindUIAnchor(value).value_or(UIAnchor::MiddleCenter));
    }
 
    if (data.contains("screenOffset") && data.at("screenOffset").is_array() && data.at("screenOffset").size() >= 2) {
@@ -229,10 +176,11 @@ void UIModelComponent::DrawInspector() {
    }
 
    std::int32_t anchorIndex = static_cast<std::int32_t>(anchorPoint);
-   const char* anchorItems[] = {"Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right",
-      "Bottom Left", "Bottom Center", "Bottom Right"};
+   std::array<const char*, std::size(kUIAnchors)> anchorItems{};
+   std::ranges::transform(kUIAnchors, anchorItems.begin(), &UIAnchorDefinition::label);
 
-   if (ImGui::Combo(ImGuiHelper::Localize({"アンカー", "Anchor"}), &anchorIndex, anchorItems, 9)) {
+   if (ImGui::Combo(ImGuiHelper::Localize({"アンカー", "Anchor"}), &anchorIndex, anchorItems.data(),
+          static_cast<std::int32_t>(anchorItems.size()))) {
       anchorPoint = static_cast<AnchorPoint>(anchorIndex);
    }
 

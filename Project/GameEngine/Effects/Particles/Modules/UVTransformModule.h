@@ -162,9 +162,6 @@ public:
 #endif
 
 private:
-   static Vector2 LerpVector2(const Vector2& a, const Vector2& b, float t);
-   static float LerpFloat(float a, float b, float t);
-
    ValueMode scrollMode_ = ValueMode::Constant;   ///< UVスクロール値の決定方法。
    ValueMode rotationMode_ = ValueMode::Constant; ///< UV回転値の決定方法。
    ValueMode scaleMode_ = ValueMode::Constant;    ///< UVスケール値の決定方法。

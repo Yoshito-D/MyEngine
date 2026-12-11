@@ -152,38 +152,39 @@ StageIntroSequence::Frame StageIntroSequence::Advance(
       }
    }
 
-   switch (phase_) {
-      case Phase::GoalFocus:
-         if (sceneTransitioning) {
-            break;
-         }
+   struct CameraMove {
+      Phase phase;
+      std::optional<GameEngine::CameraState> StageIntroSettings::* start;
+      std::optional<GameEngine::CameraState> StageIntroSettings::* end;
+      float StageIntroSettings::* seconds;
+      bool returnToCountdown;
+   };
 
+   constexpr CameraMove kCameraMoves[] = {
+      {Phase::GoalFocus, &StageIntroSettings::goalFocusStartPose, &StageIntroSettings::goalFocusEndPose,
+         &StageIntroSettings::goalFocusSeconds, false},
+      {Phase::Moving, &StageIntroSettings::goalPose, &StageIntroSettings::startPose, &StageIntroSettings::moveSeconds,
+         true},
+   };
+   const auto move = std::ranges::find(kCameraMoves, phase_, &CameraMove::phase);
+
+   if (move != std::end(kCameraMoves)) {
+      if (!sceneTransitioning) {
          elapsed_ += seconds;
-         frame_.camera = InterpolatePose(
-            *settings_.goalFocusStartPose, *settings_.goalFocusEndPose, elapsed_, settings_.goalFocusSeconds);
+         const float duration = settings_.*move->seconds;
+         frame_.camera = InterpolatePose(*(settings_.*move->start), *(settings_.*move->end), elapsed_, duration);
 
-         if (elapsed_ >= settings_.goalFocusSeconds) {
+         if (elapsed_ >= duration) {
+            returningToCountdown_ = move->returnToCountdown;
             phase_ = Phase::FadingOut;
             elapsed_ = 0.0f;
          }
-
-         break;
-      case Phase::Moving: {
-         if (sceneTransitioning) {
-            break;
-         }
-
-         elapsed_ += seconds;
-         frame_.camera = InterpolatePose(*settings_.goalPose, *settings_.startPose, elapsed_, settings_.moveSeconds);
-
-         if (elapsed_ >= settings_.moveSeconds) {
-            returningToCountdown_ = true;
-            phase_ = Phase::FadingOut;
-            elapsed_ = 0.0f;
-         }
-
-         break;
       }
+
+      return frame_;
+   }
+
+   switch (phase_) {
       case Phase::FadingOut:
          elapsed_ += seconds;
          frame_.opacity = Progress(elapsed_, settings_.fadeOutSeconds);

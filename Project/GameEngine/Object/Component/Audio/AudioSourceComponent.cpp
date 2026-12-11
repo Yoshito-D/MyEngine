@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Utility/JsonValue.h"
 #include "GameEngine/Utility/Logger.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
@@ -18,6 +19,8 @@
 #endif
 
 namespace {
+constexpr GameEngine::NamedValue<GameEngine::AudioBus> kSoundBuses[] = {
+   {"SE", GameEngine::AudioBus::Se}, {"UI", GameEngine::AudioBus::Ui}};
 const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
    GameEngine::AudioSourceComponent::kTypeName,
    [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
@@ -208,7 +211,7 @@ nlohmann::json AudioSourceComponent::Serialize() const {
 
    for (const Slot& slot : slots_) {
       values.push_back(
-         {{"name", slot.name}, {"clipAssetId", slot.clipAssetId}, {"bus", slot.bus == AudioBus::Ui ? "UI" : "SE"},
+         {{"name", slot.name}, {"clipAssetId", slot.clipAssetId}, {"bus", NameForValue(slot.bus, kSoundBuses, "SE")},
             {"volume", slot.volume}, {"pitch", slot.pitch}, {"loop", slot.loop}, {"playOnStart", slot.playOnStart}});
    }
 
@@ -247,11 +250,13 @@ void AudioSourceComponent::ReadParameters(const nlohmann::json& data, [[maybe_un
       slot.clipAssetId = JsonValue::ReadString(value, "clipAssetId", "");
       const std::string bus = JsonValue::ReadString(value, "bus", "SE");
 
-      if (bus != "SE" && bus != "UI") {
+      const auto audioBus = FindNamedValue(bus, kSoundBuses);
+
+      if (!audioBus) {
          Logger::Fail("Invalid audio source bus: " + bus);
       }
 
-      slot.bus = bus == "UI" ? AudioBus::Ui : AudioBus::Se;
+      slot.bus = *audioBus;
       slot.volume = JsonValue::ReadFloat(value, "volume", 1.0f);
       slot.pitch = JsonValue::ReadFloat(value, "pitch", 1.0f);
       slot.loop = JsonValue::ReadBool(value, "loop", false);
@@ -358,8 +363,10 @@ void AudioSourceComponent::DrawInspector() {
 
          std::int32_t bus = slot.bus == AudioBus::Ui ? 1 : 0;
 
-         if (ImGui::Combo(tr("区分", "Bus"), &bus, "SE\0UI\0")) {
-            slot.bus = bus ? AudioBus::Ui : AudioBus::Se;
+         constexpr auto kSoundBusLabels = NamedValueLabels(kSoundBuses);
+
+         if (ImGui::Combo(tr("区分", "Bus"), &bus, kSoundBusLabels.data(), static_cast<int>(kSoundBusLabels.size()))) {
+            slot.bus = kSoundBuses[bus].value;
 
             if (auto* audio = EngineContext::GetAudio()) {
                audio->SetBus(runtime_[i].handle, slot.bus);

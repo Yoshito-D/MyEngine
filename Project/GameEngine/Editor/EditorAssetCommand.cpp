@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Editor/EditorAssetCommand.h"
 
 #ifdef USE_IMGUI
@@ -18,20 +19,14 @@ EditorAssetCommand::EditorAssetCommand(EditorAssetCommandRequest request) : requ
 }
 
 const char* EditorAssetCommand::GetName() const {
-   switch (request_.operation) {
-      case EditorAssetOperation::CreateFolder:
-         return "Create Folder";
-      case EditorAssetOperation::Rename:
-         return "Rename";
-      case EditorAssetOperation::Move:
-         return "Move";
-      case EditorAssetOperation::Duplicate:
-         return "Duplicate";
-      case EditorAssetOperation::Delete:
-         return "Delete";
-      default:
-         return "Unknown";
-   }
+   constexpr GameEngine::NamedValue<EditorAssetOperation> kNames[] = {
+      {"Create Folder", EditorAssetOperation::CreateFolder},
+      {"Rename", EditorAssetOperation::Rename},
+      {"Move", EditorAssetOperation::Move},
+      {"Duplicate", EditorAssetOperation::Duplicate},
+      {"Delete", EditorAssetOperation::Delete},
+   };
+   return GameEngine::NameForValue(request_.operation, kNames, "Unknown");
 }
 
 std::string EditorAssetCommand::CheckAvailability(const EditorAssetCommandContext& context) const {

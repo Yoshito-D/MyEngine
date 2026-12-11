@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Title/TitleStartComponent.h"
+#include <algorithm>
 
 #include "GameProject/App/Component/UI/MenuSelectionAnimationComponent.h"
 #include "GameProject/App/Component/UI/PauseMenuComponent.h"
@@ -17,11 +18,6 @@
 #endif
 
 namespace App {
-namespace {
-constexpr const char* kMainMenuLabels[] = {"はじめる", "設定", "やめる"};
-constexpr const char* kStartMenuLabels[] = {"チュートリアルから", "ステージから"};
-}
-
 TitleStartComponent::TitleStartComponent() {
    ConfigureStates();
 }
@@ -107,15 +103,14 @@ void TitleStartComponent::Update(float deltaTime) {
 }
 
 void TitleStartComponent::UpdateMainMenu() {
-   constexpr State kActions[] = {State::OpeningStartMenu, State::OpeningSettings, State::Quitting};
-   static_assert(std::size(kActions) == std::size(kMainMenuLabels));
    auto* animation = GetAnimation();
 
    if (ReadMenuInput(*animation) != MenuInput::Confirm || !ConfirmSelection(*animation)) return;
 
    const auto index = navigation_.GetSelectedIndex();
-   Logger::GameInfo(std::string("Title menu selected: ") + kMainMenuLabels[index]);
-   stateMachine_.RequestState(kActions[index]);
+   const auto& item = kMainMenu[index];
+   Logger::GameInfo(std::string("Title menu selected: ") + item.name);
+   stateMachine_.RequestState(item.value);
 }
 
 void TitleStartComponent::UpdateStartSelection() {
@@ -133,7 +128,11 @@ void TitleStartComponent::UpdateStartSelection() {
 
    if (input != MenuInput::Confirm) return;
 
-   const auto& selectedScene = navigation_.GetSelectedIndex() == 0 ? tutorialScene_ : stageScene_;
+   const auto index = static_cast<size_t>(navigation_.GetSelectedIndex());
+
+   if (index >= std::size(kStartMenu)) return;
+
+   const auto& selectedScene = startScenes_[index];
 
    // 空の遷移先や、演出対象を失った項目は決定できない状態として扱う。
    if (selectedScene.empty() || !ConfirmSelection(*animation)) return;
@@ -245,18 +244,24 @@ void TitleStartComponent::ExitApplication() {
 }
 
 nlohmann::json TitleStartComponent::Serialize() const {
-   return {{"tutorialScene", tutorialScene_}, {"stageScene", stageScene_}, {"titleTextId", titleTextId_}};
+   nlohmann::json data{{"titleTextId", titleTextId_}};
+
+   for (size_t index = 0; index < startScenes_.size(); ++index) {
+      data[kStartMenu[index].sceneKey] = startScenes_[index];
+   }
+
+   return data;
 }
 
 void TitleStartComponent::Deserialize(const nlohmann::json& data) {
    if (!data.is_object()) return;
 
-   if (data.contains("tutorialScene") && data.at("tutorialScene").is_string()) {
-      tutorialScene_ = data.at("tutorialScene").get<std::string>();
-   }
+   for (size_t index = 0; index < startScenes_.size(); ++index) {
+      const auto scene = data.find(kStartMenu[index].sceneKey);
 
-   if (data.contains("stageScene") && data.at("stageScene").is_string()) {
-      stageScene_ = data.at("stageScene").get<std::string>();
+      if (scene != data.end() && scene->is_string()) {
+         startScenes_[index] = scene->get<std::string>();
+      }
    }
 
    if (data.contains("titleTextId") && data.at("titleTextId").is_string()) {
@@ -277,11 +282,18 @@ void TitleStartComponent::RevealMenu(MenuSelectionAnimationComponent& animation)
 }
 
 std::span<const char* const> TitleStartComponent::GetMenuLabels() const {
+   static constexpr auto kMainLabels = GameEngine::NamedValueLabels(kMainMenu);
+   static constexpr auto kStartLabels = [] {
+      std::array<const char*, std::size(kStartMenu)> labels{};
+      std::ranges::transform(kStartMenu, labels.begin(), &StartOption::label);
+      return labels;
+   }();
+
    if (stateMachine_.GetCurrentState() == State::StartSelection) {
-      return kStartMenuLabels;
+      return kStartLabels;
    }
 
-   return kMainMenuLabels;
+   return kMainLabels;
 }
 
 void TitleStartComponent::RefreshSelectionText(MenuSelectionAnimationComponent& animation) {
@@ -306,8 +318,10 @@ void TitleStartComponent::DrawInspector() {
 
    if (!ImGui::CollapsingHeader(header.c_str())) return;
 
-   GameEngine::EditorUI::SceneReference("Tutorial Scene", tutorialScene_);
-   GameEngine::EditorUI::SceneReference("Stage Scene", stageScene_);
+   for (size_t index = 0; index < startScenes_.size(); ++index) {
+      GameEngine::EditorUI::SceneReference(kStartMenu[index].editorLabel, startScenes_[index]);
+   }
+
    GameEngine::EditorUI::ObjectReference("Title Text", titleTextId_, "UITextComponent");
    const auto state = stateMachine_.GetCurrentState();
    const bool startMenu = state == State::StartSelection || state == State::StartingScene;

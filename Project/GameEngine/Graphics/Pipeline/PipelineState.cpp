@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <algorithm>
 #include "GameEngine/Graphics/Pipeline/PipelineState.h"
 
 #pragma comment(lib, "dxcompiler.lib")
@@ -93,61 +94,37 @@ void PipelineState::SetBlendState(BlendMode blendMode) {
    blendDesc_.AlphaToCoverageEnable = FALSE;
    blendDesc_.IndependentBlendEnable = FALSE;
 
-   switch (blendMode) {
-      case BlendMode::kBlendModeNone:
-         blendDesc_.RenderTarget[0].BlendEnable = FALSE;
-         blendDesc_.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-         blendDesc_.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+   struct BlendFactors {
+      BlendMode mode;
+      D3D12_BLEND source;
+      D3D12_BLEND destination;
+      D3D12_BLEND_OP operation;
+   };
 
-         break;
-      case BlendMode::kBlendModeNormal:
-         blendDesc_.RenderTarget[0].BlendEnable = TRUE;
-         blendDesc_.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-         blendDesc_.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-         blendDesc_.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-         blendDesc_.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-         blendDesc_.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-         blendDesc_.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-         break;
-      case BlendMode::kBlendModeAdd:
-         blendDesc_.RenderTarget[0].BlendEnable = TRUE;
-         blendDesc_.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-         blendDesc_.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-         blendDesc_.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-         blendDesc_.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-         blendDesc_.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-         blendDesc_.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+   constexpr BlendFactors kEnabledModes[] = {
+      {BlendMode::kBlendModeNormal, D3D12_BLEND_SRC_ALPHA, D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_ADD},
+      {BlendMode::kBlendModeAdd, D3D12_BLEND_SRC_ALPHA, D3D12_BLEND_ONE, D3D12_BLEND_OP_ADD},
+      {BlendMode::kBlendModeSubtract, D3D12_BLEND_SRC_ALPHA, D3D12_BLEND_ONE, D3D12_BLEND_OP_SUBTRACT},
+      {BlendMode::kBlendModeMultiply, D3D12_BLEND_ZERO, D3D12_BLEND_SRC_COLOR, D3D12_BLEND_OP_ADD},
+      {BlendMode::kBlendModeScreen, D3D12_BLEND_INV_DEST_COLOR, D3D12_BLEND_ONE, D3D12_BLEND_OP_ADD},
+   };
+   const auto factors = std::ranges::find(kEnabledModes, blendMode, &BlendFactors::mode);
+   auto& target = blendDesc_.RenderTarget[0];
 
-         break;
-      case BlendMode::kBlendModeSubtract:
-         blendDesc_.RenderTarget[0].BlendEnable = TRUE;
-         blendDesc_.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-         blendDesc_.RenderTarget[0].BlendOp = D3D12_BLEND_OP_SUBTRACT;
-         blendDesc_.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-         blendDesc_.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-         blendDesc_.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-         blendDesc_.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-
-         break;
-      case BlendMode::kBlendModeMultiply:
-         blendDesc_.RenderTarget[0].BlendEnable = TRUE;
-         blendDesc_.RenderTarget[0].SrcBlend = D3D12_BLEND_ZERO;
-         blendDesc_.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-         blendDesc_.RenderTarget[0].DestBlend = D3D12_BLEND_SRC_COLOR;
-         blendDesc_.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-         blendDesc_.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-         blendDesc_.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-         break;
-      case BlendMode::kBlendModeScreen:
-         blendDesc_.RenderTarget[0].BlendEnable = TRUE;
-         blendDesc_.RenderTarget[0].SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
-         blendDesc_.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-         blendDesc_.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-         blendDesc_.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-         blendDesc_.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-         blendDesc_.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-         break;
+   if (factors != std::end(kEnabledModes)) {
+      target.BlendEnable = TRUE;
+      target.SrcBlend = factors->source;
+      target.DestBlend = factors->destination;
+      target.BlendOp = factors->operation;
+      target.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+   } else if (blendMode == BlendMode::kBlendModeNone) {
+      target.BlendEnable = FALSE;
+   } else {
+      return;
    }
+
+   target.SrcBlendAlpha = D3D12_BLEND_ONE;
+   target.DestBlendAlpha = D3D12_BLEND_ZERO;
 }
 
 void PipelineState::SetRasterizer(D3D12_CULL_MODE cullMode, D3D12_FILL_MODE fillMode, BOOL frontCounterClockwise,

@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <algorithm>
 #include "GameEngine/UI/UISystem.h"
 #include "GameEngine/UI/UIComponents.h"
 #include "GameEngine/UI/UIScreenAssetSerializer.h"
@@ -1033,16 +1034,22 @@ nlohmann::json EditorSceneContext::CommandOperations::Create(CreateObjectCommand
             return {};
          }
 
-         const auto type = kind == Kind::DirectionalLight ? LightComponent::Type::Directional
-                           : kind == Kind::PointLight     ? LightComponent::Type::Point
-                           : kind == Kind::SpotLight      ? LightComponent::Type::Spot
-                                                          : LightComponent::Type::Area;
-         light->SetLightType(type);
-         const char* name = kind == Kind::DirectionalLight ? "Directional Light"
-                            : kind == Kind::PointLight     ? "Point Light"
-                            : kind == Kind::SpotLight      ? "Spot Light"
-                                                           : "Area Light";
-         object->SetObjectName(name);
+         struct LightKind {
+            Kind kind;
+            LightComponent::Type type;
+            const char* name;
+         };
+
+         constexpr LightKind kLights[] = {
+            {Kind::DirectionalLight, LightComponent::Type::Directional, "Directional Light"},
+            {Kind::PointLight, LightComponent::Type::Point, "Point Light"},
+            {Kind::SpotLight, LightComponent::Type::Spot, "Spot Light"},
+            {Kind::AreaLight, LightComponent::Type::Area, "Area Light"},
+         };
+         const auto entry = std::ranges::find(kLights, kind, &LightKind::kind);
+         const auto& definition = entry != std::end(kLights) ? *entry : kLights[std::size(kLights) - 1];
+         light->SetLightType(definition.type);
+         object->SetObjectName(definition.name);
       }
    }
 

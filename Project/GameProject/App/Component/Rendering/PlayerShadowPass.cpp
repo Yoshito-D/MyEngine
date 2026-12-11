@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <algorithm>
 #include "GameProject/App/Component/Rendering/PlayerShadowPass.h"
 #include "GameEngine/Graphics/Renderer/Pass/FrameContext.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
@@ -369,8 +370,12 @@ bool PlayerShadowPass::CollectGeometry(Model* model, std::vector<DrawGeometry>& 
 
    const auto append = [this, &geometry](const D3D12_VERTEX_BUFFER_VIEW& vertices,
                           const D3D12_INDEX_BUFFER_VIEW& indices, size_t indexCount, size_t meshIndex) {
-      const UINT indexSize =
-         indices.Format == DXGI_FORMAT_R32_UINT ? 4u : (indices.Format == DXGI_FORMAT_R16_UINT ? 2u : 0u);
+      constexpr std::pair<DXGI_FORMAT, UINT> kIndexStrides[] = {
+         {DXGI_FORMAT_R32_UINT, static_cast<UINT>(sizeof(std::uint32_t))},
+         {DXGI_FORMAT_R16_UINT, static_cast<UINT>(sizeof(std::uint16_t))},
+      };
+      const auto stride = std::ranges::find(kIndexStrides, indices.Format, &std::pair<DXGI_FORMAT, UINT>::first);
+      const UINT indexSize = stride != std::end(kIndexStrides) ? stride->second : 0u;
 
       if (!IsValidVertexView(vertices) || !indices.BufferLocation || !indexSize || !indexCount || indexCount % 3 != 0 ||
           indexCount > std::numeric_limits<UINT>::max() || indexCount > indices.SizeInBytes / indexSize) {

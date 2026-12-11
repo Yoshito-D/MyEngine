@@ -1781,6 +1781,9 @@
     <ClInclude Include="GameEngine\Utility\JsonValue.h">
       <Filter>GameEngine\Utility</Filter>
     </ClInclude>
+    <ClInclude Include="GameEngine\Utility\NamedValue.h">
+      <Filter>GameEngine\Utility</Filter>
+    </ClInclude>
     <ClInclude Include="GameEngine\Utility\Logger.h">
       <Filter>GameEngine\Utility</Filter>
     </ClInclude>

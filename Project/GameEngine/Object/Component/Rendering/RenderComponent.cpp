@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Utility/Logger.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
@@ -19,29 +20,24 @@ const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFa
    GameEngine::RenderComponent::kDisplayName,
    GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite | GameEngine::ObjectType::UIText);
 
+using RenderSpace = GameEngine::RenderComponent::RenderSpace;
+
+constexpr GameEngine::NamedValue<RenderSpace> kRenderSpaces[] = {
+   {"World", RenderSpace::World},
+   {"Screen", RenderSpace::Screen},
+};
+
 const char* ToRenderSpaceName(GameEngine::RenderComponent::RenderSpace renderSpace) {
-   // 保存形式には列挙値の番号ではなく名前を使い、C++ 側の定義順を変更しても既存シーンを壊さない。
-   switch (renderSpace) {
-      case GameEngine::RenderComponent::RenderSpace::Screen:
-         return "Screen";
-      case GameEngine::RenderComponent::RenderSpace::World:
-      default:
-         return "World";
-   }
+   // 保存形式には列挙値の番号ではなく名前を使い、C++側の定義順を変更しても既存シーンを壊さない。
+   return GameEngine::NameForValue(renderSpace, kRenderSpaces, "World");
 }
 
 GameEngine::RenderComponent::RenderSpace ParseRenderSpace(
    const nlohmann::json& value) {
    // 描画空間は正規の保存名から解決する。
    if (value.is_string()) {
-      const std::string name = value.get<std::string>();
-
-      if (name == "Screen") {
-         return GameEngine::RenderComponent::RenderSpace::Screen;
-      }
-
-      if (name == "World") {
-         return GameEngine::RenderComponent::RenderSpace::World;
+      if (const auto space = GameEngine::FindNamedValue(value.get<std::string>(), kRenderSpaces)) {
+         return *space;
       }
    }
 

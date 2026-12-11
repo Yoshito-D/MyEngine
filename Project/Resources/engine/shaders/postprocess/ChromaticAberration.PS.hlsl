@@ -15,21 +15,13 @@ cbuffer ParamsCB : register(b0) {
 };
 
 float4 main(VSOutput input) : SV_TARGET {
-   float2 dir;
-   float2 shiftUV;
-
-   // 固定方向モードは画面全体を同じ向きへ分離する演出用。正規化することで方向ベクトルの長さが
-   // pixelShiftの見かけの強さへ混ざらないようにするため、fixedDirectionには非ゼロ値を渡す。
-   if (useFixedDirection != 0) {
-      dir = normalize(fixedDirection);
-      shiftUV = dir * (pixelShift / texSize); // ピクセル→UV変換
-   } else {
-      // 中心から外向きの方向を選び、距離に比例して分離量を増やすことでレンズ周辺ほど強い
-      // 放射状の色収差を作る。中心へ近づくほど距離項が小さくなり、色ずれも目立たなくなる。
-      dir = normalize(input.texcoord - center);
-      float dist = length(input.texcoord - center);
-      shiftUV = dir * (pixelShift / texSize) * dist;
-   }
+   // 固定方向は画面全体で同じ分離量を使う。非ゼロの方向を渡し、長さの影響は正規化で取り除く。
+   // 放射状の色収差は、中心から外を向く方向と中心までの距離で周辺ほど分離を強める。
+   const bool fixed = useFixedDirection != 0;
+   const float2 radialDirection = input.texcoord - center;
+   const float2 direction = fixed ? fixedDirection : radialDirection;
+   const float amount = fixed ? 1.0f : length(radialDirection);
+   const float2 shiftUV = normalize(direction) * (pixelShift / texSize) * amount; // ピクセル→UV変換
 
    // 緑を基準位置に残し、赤と青を同じ量だけ反対方向から採取すると、輪郭の両側へ対称な色ずれが生じる。
    // アルファは中心サンプルを使い、色収差だけでオブジェクトの透明境界が広がらないようにする。

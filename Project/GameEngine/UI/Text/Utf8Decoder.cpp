@@ -1,9 +1,24 @@
 #include "GameEngine/pch.h"
+#include <algorithm>
 #include "GameEngine/UI/Text/Utf8Decoder.h"
 
 namespace GameEngine {
 namespace {
 constexpr char32_t kReplacementCharacter = 0xFFFD;
+
+struct Utf8Prefix {
+   uint8_t mask;
+   uint8_t prefix;
+   uint8_t payload;
+   size_t length;
+};
+
+constexpr Utf8Prefix kPrefixes[] = {
+   {0x80u, 0x00u, 0x7Fu, 1},
+   {0xE0u, 0xC0u, 0x1Fu, 2},
+   {0xF0u, 0xE0u, 0x0Fu, 3},
+   {0xF8u, 0xF0u, 0x07u, 4},
+};
 
 bool IsContinuationByte(uint8_t value) {
    return (value & 0xC0u) == 0x80u;
@@ -20,27 +35,18 @@ std::vector<char32_t> DecodeUtf8(std::string_view text) {
 
    while (offset < text.size()) {
       const uint8_t first = static_cast<uint8_t>(text[offset]);
-      char32_t codePoint = 0;
-      size_t sequenceLength = 0;
-
       // 先頭バイトのビットパターンから系列長とコードポイント上位ビットを取り出す。
-      if (first <= 0x7Fu) {
-         codePoint = first;
-         sequenceLength = 1;
-      } else if ((first & 0xE0u) == 0xC0u) {
-         codePoint = first & 0x1Fu;
-         sequenceLength = 2;
-      } else if ((first & 0xF0u) == 0xE0u) {
-         codePoint = first & 0x0Fu;
-         sequenceLength = 3;
-      } else if ((first & 0xF8u) == 0xF0u) {
-         codePoint = first & 0x07u;
-         sequenceLength = 4;
-      } else {
+      const auto prefix = std::ranges::find_if(
+         kPrefixes, [first](const Utf8Prefix& entry) { return (first & entry.mask) == entry.prefix; });
+
+      if (prefix == std::end(kPrefixes)) {
          result.push_back(kReplacementCharacter);
          ++offset;
          continue;
       }
+
+      char32_t codePoint = first & prefix->payload;
+      const size_t sequenceLength = prefix->length;
 
       if (offset + sequenceLength > text.size()) {
          // 末尾で途切れた系列は残り全体を1つの置換文字として扱い、範囲外参照を避ける。

@@ -5,94 +5,55 @@
 namespace GameEngine {
 UVTransformModule::UVTransformModule() = default;
 
-Vector2 UVTransformModule::LerpVector2(const Vector2& a, const Vector2& b, float t) {
-   return Vector2{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t};
+namespace {
+using ValueMode = UVTransformModule::ValueMode;
+
+template <class Value, class Random>
+void InitializeChannel(
+   Value& current, ValueMode mode, const Value& constant, const Random& random, const Value& start) {
+   switch (mode) {
+      case ValueMode::Constant:
+         current = constant;
+         break;
+      case ValueMode::RandomBetweenTwoConstants:
+         current = random.GetValue();
+         break;
+      case ValueMode::Curve:
+         current = start;
+         break;
+   }
 }
 
-float UVTransformModule::LerpFloat(float a, float b, float t) {
-   return a + (b - a) * t;
+template <class Value>
+void UpdateCurve(Value& current, ValueMode mode, const Value& start, const Value& end, float progress) {
+   if (mode == ValueMode::Curve) {
+      current = start + (end - start) * progress;
+   }
+}
 }
 
 void UVTransformModule::InitializeParticle(Particle& particle) const {
    if (!IsEnabled()) return;
 
    // ランダム値は生成時に一度だけ確定し、フレームごとのちらつきを防ぐ。
-   switch (scrollMode_) {
-      case ValueMode::Constant:
-         particle.uvScroll = scrollConstant_;
-         break;
-      case ValueMode::RandomBetweenTwoConstants:
-         particle.uvScroll = scrollRandom_.GetValue();
-         break;
-      case ValueMode::Curve:
-         particle.uvScroll = scrollCurveStart_;
-         break;
-   }
-
-   switch (rotationMode_) {
-      case ValueMode::Constant:
-         particle.uvRotation = rotationConstant_;
-         break;
-      case ValueMode::RandomBetweenTwoConstants:
-         particle.uvRotation = rotationRandom_.GetValue();
-         break;
-      case ValueMode::Curve:
-         particle.uvRotation = rotationCurveStart_;
-         break;
-   }
-
-   switch (scaleMode_) {
-      case ValueMode::Constant:
-         particle.uvScale = scaleConstant_;
-         break;
-      case ValueMode::RandomBetweenTwoConstants:
-         particle.uvScale = scaleRandom_.GetValue();
-         break;
-      case ValueMode::Curve:
-         particle.uvScale = scaleCurveStart_;
-         break;
-   }
-
+   InitializeChannel(particle.uvScroll, scrollMode_, scrollConstant_, scrollRandom_, scrollCurveStart_);
+   InitializeChannel(particle.uvRotation, rotationMode_, rotationConstant_, rotationRandom_, rotationCurveStart_);
+   InitializeChannel(particle.uvScale, scaleMode_, scaleConstant_, scaleRandom_, scaleCurveStart_);
    particle.uvOffset = Vector2{0.0f, 0.0f};
 }
 
 void UVTransformModule::UpdateUV(Particle& particle, float deltaTime) const {
    if (!IsEnabled()) return;
 
-   const float t = particle.GetLifeProgress();
-   Vector2 currentScroll = particle.uvScroll;
+   const float progress = particle.GetLifeProgress();
 
    // カーブは寿命に対する速度を返すため、オフセット自体は経過時間で積分する。
-   switch (scrollMode_) {
-      case ValueMode::Constant:
-      case ValueMode::RandomBetweenTwoConstants:
-         break;
-      case ValueMode::Curve:
-         currentScroll = LerpVector2(scrollCurveStart_, scrollCurveEnd_, t);
-         particle.uvScroll = currentScroll;
-         break;
-   }
-
-   particle.uvOffset += currentScroll * deltaTime;
+   UpdateCurve(particle.uvScroll, scrollMode_, scrollCurveStart_, scrollCurveEnd_, progress);
+   particle.uvOffset += particle.uvScroll * deltaTime;
 
    // 回転とスケールは累積値ではなく寿命上の絶対値として評価し、更新頻度への依存をなくす。
-   switch (rotationMode_) {
-      case ValueMode::Constant:
-      case ValueMode::RandomBetweenTwoConstants:
-         break;
-      case ValueMode::Curve:
-         particle.uvRotation = LerpFloat(rotationCurveStart_, rotationCurveEnd_, t);
-         break;
-   }
-
-   switch (scaleMode_) {
-      case ValueMode::Constant:
-      case ValueMode::RandomBetweenTwoConstants:
-         break;
-      case ValueMode::Curve:
-         particle.uvScale = LerpVector2(scaleCurveStart_, scaleCurveEnd_, t);
-         break;
-   }
+   UpdateCurve(particle.uvRotation, rotationMode_, rotationCurveStart_, rotationCurveEnd_, progress);
+   UpdateCurve(particle.uvScale, scaleMode_, scaleCurveStart_, scaleCurveEnd_, progress);
 }
 
 nlohmann::json UVTransformModule::ToJson() const {

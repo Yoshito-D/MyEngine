@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Input/InputActionService.h"
 #include "GameEngine/Utility/JsonFile.h"
 #include "GameEngine/Utility/Logger.h"
@@ -21,32 +22,23 @@ constexpr float kMaximumStickDeadZone = 0.95f;
 constexpr float kHeldThreshold = 0.0001f;
 const InputActionState kEmptyActionState{};
 
+constexpr GameEngine::NamedValue<InputActionType> kActionTypes[] = {
+   {"Button", InputActionType::Button},
+   {"Axis1D", InputActionType::Axis1D},
+   {"Axis2D", InputActionType::Axis2D},
+};
+
 const char* ToString(InputActionType type) {
-   switch (type) {
-      case InputActionType::Button:
-         return "Button";
-      case InputActionType::Axis1D:
-         return "Axis1D";
-      case InputActionType::Axis2D:
-         return "Axis2D";
+   if (const auto* name = GameEngine::NameForValue(type, kActionTypes, nullptr)) {
+      return name;
    }
 
    Logger::Fail("Unknown input action type: " + std::to_string(static_cast<std::int32_t>(type)));
 }
 
 bool TryParseActionType(const std::string& text, InputActionType& type) {
-   if (text == "Button") {
-      type = InputActionType::Button;
-      return true;
-   }
-
-   if (text == "Axis1D") {
-      type = InputActionType::Axis1D;
-      return true;
-   }
-
-   if (text == "Axis2D") {
-      type = InputActionType::Axis2D;
+   if (const auto parsed = GameEngine::FindNamedValue(text, kActionTypes)) {
+      type = *parsed;
       return true;
    }
 

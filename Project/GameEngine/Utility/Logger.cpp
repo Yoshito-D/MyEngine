@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <array>
 #include "GameEngine/Utility/Logger.h"
 #include <cstdint>
 #include <algorithm>
@@ -12,6 +13,8 @@
 namespace {
 const char* const kLogRootDirectory = "Logs";
 const char* const kAllLogFileName = "all.log";
+
+constexpr const wchar_t* kChannelNames[] = {L"ENGINE", L"GAME  ", L"EDITOR"};
 
 // C++20 timezone APIは環境によって起動時に例外を投げるため、Win32のローカル時刻を使う。
 std::string FormatLocalTimeForDirectory() {
@@ -244,16 +247,8 @@ void Logger::WriteLog(const std::wstring& message, LogLevel level, LogChannel ch
 }
 
 size_t Logger::GetLogChannelIndex(LogChannel channel) const {
-   switch (channel) {
-      case LogChannel::Engine:
-         return 0;
-      case LogChannel::Game:
-         return 1;
-      case LogChannel::Editor:
-         return 2;
-      default:
-         return 0;
-   }
+   const auto index = static_cast<size_t>(channel);
+   return index < std::size(kChannelNames) ? index : 0;
 }
 
 std::ofstream& Logger::GetLogChannelStream(LogChannel channel) {
@@ -272,35 +267,15 @@ std::string Logger::GetSourceLocationString(std::source_location location) const
 }
 
 std::wstring Logger::GetLogLevelString(LogLevel level) {
-   switch (level) {
-      case LogLevel::Trace:
-         return L"TRACE   ";
-      case LogLevel::Debug:
-         return L"DEBUG   ";
-      case LogLevel::Info:
-         return L"INFO    ";
-      case LogLevel::Warning:
-         return L"WARNING ";
-      case LogLevel::Error:
-         return L"ERROR   ";
-      case LogLevel::Critical:
-         return L"CRITICAL";
-      default:
-         return L"UNKNOWN ";
-   }
+   constexpr const wchar_t* kLevelNames[] = {
+      L"TRACE   ", L"DEBUG   ", L"INFO    ", L"WARNING ", L"ERROR   ", L"CRITICAL"};
+   const auto index = static_cast<size_t>(level);
+   return index < std::size(kLevelNames) ? kLevelNames[index] : L"UNKNOWN ";
 }
 
 std::wstring Logger::GetLogChannelString(LogChannel channel) {
-   switch (channel) {
-      case LogChannel::Engine:
-         return L"ENGINE";
-      case LogChannel::Game:
-         return L"GAME  ";
-      case LogChannel::Editor:
-         return L"EDITOR";
-      default:
-         return L"UNKNOWN";
-   }
+   const auto index = static_cast<size_t>(channel);
+   return index < std::size(kChannelNames) ? kChannelNames[index] : L"UNKNOWN";
 }
 
 void Logger::CleanOldLogFiles(const std::string& logDir) {

@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Camera/VehicleCameraEffects.h"
+#include <array>
 #include "GameProject/App/Component/Camera/CameraMath.h"
 #include "GameEngine/Scene/Camera/Components/PerlinNoise.h"
 #include "GameEngine/Scene/Camera/Core/VirtualCamera.h"
@@ -39,9 +40,12 @@ void VehicleCameraEffects::Update(const VehicleCameraEffectsSettings& settings, 
    // ドリフト成立を待たず、デッドゾーン処理済みの横入力で接近を始める。
    // 空中のロール入力では接近させず、地上の横入力中だけ演出を有効にする。
    const bool active = settings.enableDriftCameraApproach && steering;
-   const float distance = active ? 1.0f - settings.driftCameraDistanceReduction : 1.0f;
-   const float height = active ? settings.driftCameraHeightOffset : 0.0f;
-   const float lookHeight = active ? settings.driftLookTargetHeightOffset : 0.0f;
+   const std::array<float, 3> offsets[] = {
+      {1.0f, 0.0f, 0.0f},
+      {1.0f - settings.driftCameraDistanceReduction, settings.driftCameraHeightOffset,
+         settings.driftLookTargetHeightOffset},
+   };
+   const auto [distance, height, lookHeight] = offsets[active];
    const float blend = 1.0f - std::exp(-settings.driftCameraLerpSpeed * std::max(0.0f, deltaTime));
    currentDriftDistanceScale_ += (distance - currentDriftDistanceScale_) * blend;
    currentDriftCameraHeightOffset_ += (height - currentDriftCameraHeightOffset_) * blend;

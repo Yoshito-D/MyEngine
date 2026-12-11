@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Utility/Logger.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
@@ -26,21 +27,23 @@ const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFa
    [](GameEngine::Object& o) -> GameEngine::IObjectComponent* { return o.AddComponent<GameEngine::MeshComponent>(); },
    GameEngine::MeshComponent::kDisplayName, GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite);
 
+using SourceType = GameEngine::MeshComponent::SourceType;
+using PlaneOrientation = GameEngine::MeshComponent::PlaneOrientation;
+
+constexpr GameEngine::NamedValue<SourceType> kSourceTypes[] = {
+   {"ModelFile", SourceType::ModelFile}, {"Primitive", SourceType::Primitive}};
+constexpr GameEngine::NamedValue<PlaneOrientation> kPlaneOrientations[] = {
+   {"XY", PlaneOrientation::XY}, {"XZ", PlaneOrientation::XZ}, {"YZ", PlaneOrientation::YZ}};
+
 const char* ToSourceTypeName(GameEngine::MeshComponent::SourceType sourceType) {
-   return sourceType == GameEngine::MeshComponent::SourceType::Primitive ? "Primitive" : "ModelFile";
+   return GameEngine::NameForValue(sourceType, kSourceTypes, "ModelFile");
 }
 
 GameEngine::MeshComponent::SourceType ParseSourceType(
    const nlohmann::json& value) {
    if (value.is_string()) {
-      const std::string name = value.get<std::string>();
-
-      if (name == "ModelFile") {
-         return GameEngine::MeshComponent::SourceType::ModelFile;
-      }
-
-      if (name == "Primitive") {
-         return GameEngine::MeshComponent::SourceType::Primitive;
+      if (const auto parsed = GameEngine::FindNamedValue(value.get<std::string>(), kSourceTypes)) {
+         return *parsed;
       }
    }
 
@@ -85,32 +88,14 @@ bool ReadVector3(const nlohmann::json& data, const char* key, GameEngine::Vector
 }
 
 const char* ToPlaneOrientationName(GameEngine::MeshComponent::PlaneOrientation orientation) {
-   switch (orientation) {
-      case GameEngine::MeshComponent::PlaneOrientation::XZ:
-         return "XZ";
-      case GameEngine::MeshComponent::PlaneOrientation::YZ:
-         return "YZ";
-      case GameEngine::MeshComponent::PlaneOrientation::XY:
-      default:
-         return "XY";
-   }
+   return GameEngine::NameForValue(orientation, kPlaneOrientations, "XY");
 }
 
 GameEngine::MeshComponent::PlaneOrientation ParsePlaneOrientation(
    const nlohmann::json& value) {
    if (value.is_string()) {
-      const std::string name = value.get<std::string>();
-
-      if (name == "XY") {
-         return GameEngine::MeshComponent::PlaneOrientation::XY;
-      }
-
-      if (name == "XZ") {
-         return GameEngine::MeshComponent::PlaneOrientation::XZ;
-      }
-
-      if (name == "YZ") {
-         return GameEngine::MeshComponent::PlaneOrientation::YZ;
+      if (const auto parsed = GameEngine::FindNamedValue(value.get<std::string>(), kPlaneOrientations)) {
+         return *parsed;
       }
    }
 

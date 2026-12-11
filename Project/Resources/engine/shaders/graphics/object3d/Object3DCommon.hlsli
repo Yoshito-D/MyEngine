@@ -116,20 +116,9 @@ PixelShaderOutput main(VertexShaderOutput input) {
       for (uint dirIdx = 0; dirIdx < gLightCount.directionalLightCount; ++dirIdx) {
          DirectionalLight dirLight = gDirectionalLights[dirIdx];
 
-         float32_t3 diffuseWeight = float32_t3(0, 0, 0);
-         float32_t3 specularWeight = float32_t3(0, 0, 0);
-
-         if (gMaterial.lightingMode == LIGHTING_LAMBERT) {
-            diffuseWeight = CalculateLambert(normal, dirLight.direction);
-         } else {
-            diffuseWeight = CalculateHalfLambert(normal, dirLight.direction);
-         }
-
-         if (gMaterial.lightingMode == LIGHTING_PHONG) {
-            specularWeight = CalculatePhongSpecular(normal, dirLight.direction, toEye, gMaterial.shininess);
-         } else if (gMaterial.lightingMode == LIGHTING_BLINN_PHONG) {
-            specularWeight = CalculateBlinnPhongSpecular(normal, dirLight.direction, toEye, gMaterial.shininess);
-         }
+         const float32_t3 diffuseWeight = EvaluateDiffuseLighting(gMaterial.lightingMode, normal, dirLight.direction);
+         const float32_t3 specularWeight = EvaluateSpecularLighting(
+            gMaterial.lightingMode, normal, dirLight.direction, toEye, gMaterial.shininess);
 
          diffuseSum += gMaterial.color.rgb * textureColor.rgb * dirLight.color.rgb * diffuseWeight * dirLight.intensity;
          specularSum += dirLight.color.rgb * specularWeight * dirLight.intensity;
@@ -142,20 +131,9 @@ PixelShaderOutput main(VertexShaderOutput input) {
          float32_t3 pointLightDir = normalize(pointLight.position - input.worldPosition);
          float pointLightDist = length(pointLight.position - input.worldPosition);
 
-         float32_t3 diffuseWeight = float32_t3(0, 0, 0);
-         float32_t3 specularWeight = float32_t3(0, 0, 0);
-
-         if (gMaterial.lightingMode == LIGHTING_LAMBERT) {
-            diffuseWeight = CalculateLambert(normal, -pointLightDir);
-         } else {
-            diffuseWeight = CalculateHalfLambert(normal, -pointLightDir);
-         }
-
-         if (gMaterial.lightingMode == LIGHTING_PHONG) {
-            specularWeight = CalculatePhongSpecular(normal, pointLightDir, toEye, gMaterial.shininess);
-         } else if (gMaterial.lightingMode == LIGHTING_BLINN_PHONG) {
-            specularWeight = CalculateBlinnPhongSpecular(normal, pointLightDir, toEye, gMaterial.shininess);
-         }
+         const float32_t3 diffuseWeight = EvaluateDiffuseLighting(gMaterial.lightingMode, normal, -pointLightDir);
+         const float32_t3 specularWeight = EvaluateSpecularLighting(
+            gMaterial.lightingMode, normal, pointLightDir, toEye, gMaterial.shininess);
 
          float atten = CalculatePointLightAttenuation(pointLightDist, pointLight.radius, pointLight.decay);
          diffuseSum += gMaterial.color.rgb * textureColor.rgb * pointLight.color.rgb * diffuseWeight *
@@ -170,21 +148,9 @@ PixelShaderOutput main(VertexShaderOutput input) {
          float32_t3 spotLightDirectionOnSurface = normalize(input.worldPosition - spotLight.position);
          float spotLightDist = length(spotLight.position - input.worldPosition);
 
-         float32_t3 diffuseWeight = float32_t3(0, 0, 0);
-         float32_t3 specularWeight = float32_t3(0, 0, 0);
-
-         if (gMaterial.lightingMode == LIGHTING_LAMBERT) {
-            diffuseWeight = CalculateLambert(normal, spotLightDirectionOnSurface);
-         } else {
-            diffuseWeight = CalculateHalfLambert(normal, spotLightDirectionOnSurface);
-         }
-
-         if (gMaterial.lightingMode == LIGHTING_PHONG) {
-            specularWeight = CalculatePhongSpecular(normal, spotLightDirectionOnSurface, toEye, gMaterial.shininess);
-         } else if (gMaterial.lightingMode == LIGHTING_BLINN_PHONG) {
-            specularWeight =
-               CalculateBlinnPhongSpecular(normal, spotLightDirectionOnSurface, toEye, gMaterial.shininess);
-         }
+         const float32_t3 diffuseWeight = EvaluateDiffuseLighting(gMaterial.lightingMode, normal, spotLightDirectionOnSurface);
+         const float32_t3 specularWeight = EvaluateSpecularLighting(
+            gMaterial.lightingMode, normal, spotLightDirectionOnSurface, toEye, gMaterial.shininess);
 
          float atten = CalculateSpotLightAttenuation(spotLightDist, spotLight.distance, spotLight.decay);
          float32_t cosAngle = dot(spotLightDirectionOnSurface, spotLight.direction);

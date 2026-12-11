@@ -7,152 +7,101 @@
 #include <algorithm>
 
 namespace GameEngine {
-namespace {
-const char* Tr(const char* japanese, const char* english) {
-   return ImGuiHelper::Localize({japanese, english});
-}
-} // namespace
-
 bool MeshComponent::DrawPrimitiveInspector() {
-   switch (primitiveType_) {
-      case PrimitiveType::Quad: {
-         bool changed = false;
-         changed |= ImGui::DragFloat2(Tr("サイズ", "Size"), &quadSize_.x, 0.1f, 0.001f, 4096.0f);
-         changed |=
-            ImGui::DragFloat2(Tr("アンカー", "Anchor"), &quadAnchorPoint_.x, 0.01f, -10.0f, 10.0f);
-         changed |= ImGui::Checkbox(Tr("左右反転", "Flip X"), &flipX_);
-         changed |= ImGui::Checkbox(Tr("上下反転", "Flip Y"), &flipY_);
-         return changed;
-      }
-      case PrimitiveType::Ring: {
-         bool changed = false;
-         changed |=
-            ImGui::DragFloat(Tr("内半径", "Inner Radius"), &ringInnerRadius_, 0.01f, 0.0f, 1000.0f);
-         changed |=
-            ImGui::DragFloat(Tr("外半径", "Outer Radius"), &ringOuterRadius_, 0.01f, 0.001f, 1000.0f);
-         std::int32_t segments = static_cast<std::int32_t>(ringSegments_);
+   struct FloatField {
+      PrimitiveType shape;
+      ImGuiHelper::LocalizedText label;
+      float* value;
+      decltype(&ImGui::DragFloat) draw;
+      float step;
+      float minimum;
+      float maximum;
+   };
 
-         if (ImGui::DragInt(Tr("分割数", "Segments"), &segments, 1.0f, 3, 512)) {
-            ringSegments_ = static_cast<uint32_t>(std::max(segments, 3));
-            changed = true;
-         }
+   const FloatField floatFields[] = {
+      {PrimitiveType::Quad, {"サイズ", "Size"}, &quadSize_.x, ImGui::DragFloat2, 0.1f, 0.001f, 4096.0f},
+      {PrimitiveType::Quad, {"アンカー", "Anchor"}, &quadAnchorPoint_.x, ImGui::DragFloat2, 0.01f, -10.0f, 10.0f},
+      {PrimitiveType::Ring, {"内半径", "Inner Radius"}, &ringInnerRadius_, ImGui::DragFloat, 0.01f, 0.0f, 1000.0f},
+      {PrimitiveType::Ring, {"外半径", "Outer Radius"}, &ringOuterRadius_, ImGui::DragFloat, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Sphere, {"半径", "Radius"}, &sphereRadius_, ImGui::DragFloat, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Box, {"サイズ", "Size"}, &boxSize_.x, ImGui::DragFloat3, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Cylinder, {"上半径", "Top Radius"}, &cylinderTopRadius_, ImGui::DragFloat, 0.01f, 0.0f, 1000.0f},
+      {PrimitiveType::Cylinder, {"下半径", "Bottom Radius"}, &cylinderBottomRadius_, ImGui::DragFloat, 0.01f, 0.0f,
+         1000.0f},
+      {PrimitiveType::Cylinder, {"高さ", "Height"}, &cylinderHeight_, ImGui::DragFloat, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Cone, {"半径", "Radius"}, &coneRadius_, ImGui::DragFloat, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Cone, {"高さ", "Height"}, &coneHeight_, ImGui::DragFloat, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Circle, {"半径", "Radius"}, &circleRadius_, ImGui::DragFloat, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Plane, {"幅", "Width"}, &planeWidth_, ImGui::DragFloat, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Plane, {"奥行き", "Depth"}, &planeDepth_, ImGui::DragFloat, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Torus, {"主半径", "Major Radius"}, &torusMajorRadius_, ImGui::DragFloat, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Torus, {"副半径", "Minor Radius"}, &torusMinorRadius_, ImGui::DragFloat, 0.01f, 0.001f, 1000.0f},
+      {PrimitiveType::Triangle, {"V0", "V0"}, &triangleV0_.x, ImGui::DragFloat3, 0.01f, 0.0f, 0.0f},
+      {PrimitiveType::Triangle, {"V1", "V1"}, &triangleV1_.x, ImGui::DragFloat3, 0.01f, 0.0f, 0.0f},
+      {PrimitiveType::Triangle, {"V2", "V2"}, &triangleV2_.x, ImGui::DragFloat3, 0.01f, 0.0f, 0.0f},
+   };
 
-         return changed;
-      }
-      case PrimitiveType::Sphere: {
-         bool changed = false;
-         changed |= ImGui::DragFloat(Tr("半径", "Radius"), &sphereRadius_, 0.01f, 0.001f, 1000.0f);
-         std::int32_t stacks = static_cast<std::int32_t>(sphereStacks_);
-         std::int32_t slices = static_cast<std::int32_t>(sphereSlices_);
+   struct IntegerField {
+      PrimitiveType shape;
+      ImGuiHelper::LocalizedText label;
+      std::uint32_t* value;
+      float step;
+      std::int32_t minimum;
+      std::int32_t maximum;
+   };
 
-         if (ImGui::DragInt(Tr("スタック", "Stacks"), &stacks, 1.0f, 2, 256)) {
-            sphereStacks_ = static_cast<uint32_t>(std::max(stacks, 2));
-            changed = true;
-         }
+   const IntegerField integerFields[] = {
+      {PrimitiveType::Ring, {"分割数", "Segments"}, &ringSegments_, 1.0f, 3, 512},
+      {PrimitiveType::Sphere, {"スタック", "Stacks"}, &sphereStacks_, 1.0f, 2, 256},
+      {PrimitiveType::Sphere, {"スライス", "Slices"}, &sphereSlices_, 1.0f, 3, 512},
+      {PrimitiveType::Cylinder, {"分割数", "Segments"}, &cylinderSegments_, 1.0f, 3, 512},
+      {PrimitiveType::Cone, {"分割数", "Segments"}, &coneSegments_, 1.0f, 3, 512},
+      {PrimitiveType::Circle, {"分割数", "Segments"}, &circleSegments_, 1.0f, 3, 512},
+      {PrimitiveType::Plane, {"幅の分割数", "Width Segments"}, &planeWidthSegments_, 1.0f, 1, 512},
+      {PrimitiveType::Plane, {"奥行きの分割数", "Depth Segments"}, &planeDepthSegments_, 1.0f, 1, 512},
+      {PrimitiveType::Torus, {"主分割数", "Major Segments"}, &torusMajorSegments_, 1.0f, 3, 512},
+      {PrimitiveType::Torus, {"副分割数", "Minor Segments"}, &torusMinorSegments_, 1.0f, 3, 512},
+   };
 
-         if (ImGui::DragInt(Tr("スライス", "Slices"), &slices, 1.0f, 3, 512)) {
-            sphereSlices_ = static_cast<uint32_t>(std::max(slices, 3));
-            changed = true;
-         }
+   struct ToggleField {
+      PrimitiveType shape;
+      ImGuiHelper::LocalizedText label;
+      bool* value;
+   };
 
-         return changed;
-      }
-      case PrimitiveType::Box: {
-         bool changed = false;
-         changed |= ImGui::DragFloat3(Tr("サイズ", "Size"), &boxSize_.x, 0.01f, 0.001f, 1000.0f);
-         return changed;
-      }
-      case PrimitiveType::Cylinder: {
-         bool changed = false;
-         changed |=
-            ImGui::DragFloat(Tr("上半径", "Top Radius"), &cylinderTopRadius_, 0.01f, 0.0f, 1000.0f);
-         changed |= ImGui::DragFloat(
-            Tr("下半径", "Bottom Radius"), &cylinderBottomRadius_, 0.01f, 0.0f, 1000.0f);
-         changed |= ImGui::DragFloat(Tr("高さ", "Height"), &cylinderHeight_, 0.01f, 0.001f, 1000.0f);
-         std::int32_t segments = static_cast<std::int32_t>(cylinderSegments_);
+   const ToggleField toggleFields[] = {
+      {PrimitiveType::Quad, {"左右反転", "Flip X"}, &flipX_},
+      {PrimitiveType::Quad, {"上下反転", "Flip Y"}, &flipY_},
+   };
+   bool changed = false;
 
-         if (ImGui::DragInt(Tr("分割数", "Segments"), &segments, 1.0f, 3, 512)) {
-            cylinderSegments_ = static_cast<uint32_t>(std::max(segments, 3));
-            changed = true;
-         }
-
-         return changed;
-      }
-      case PrimitiveType::Cone: {
-         bool changed = false;
-         changed |= ImGui::DragFloat(Tr("半径", "Radius"), &coneRadius_, 0.01f, 0.001f, 1000.0f);
-         changed |= ImGui::DragFloat(Tr("高さ", "Height"), &coneHeight_, 0.01f, 0.001f, 1000.0f);
-         std::int32_t segments = static_cast<std::int32_t>(coneSegments_);
-
-         if (ImGui::DragInt(Tr("分割数", "Segments"), &segments, 1.0f, 3, 512)) {
-            coneSegments_ = static_cast<uint32_t>(std::max(segments, 3));
-            changed = true;
-         }
-
-         return changed;
-      }
-      case PrimitiveType::Circle: {
-         bool changed = false;
-         changed |= ImGui::DragFloat(Tr("半径", "Radius"), &circleRadius_, 0.01f, 0.001f, 1000.0f);
-         std::int32_t segments = static_cast<std::int32_t>(circleSegments_);
-
-         if (ImGui::DragInt(Tr("分割数", "Segments"), &segments, 1.0f, 3, 512)) {
-            circleSegments_ = static_cast<uint32_t>(std::max(segments, 3));
-            changed = true;
-         }
-
-         return changed;
-      }
-      case PrimitiveType::Plane: {
-         bool changed = false;
-         changed |= ImGui::DragFloat(Tr("幅", "Width"), &planeWidth_, 0.01f, 0.001f, 1000.0f);
-         changed |= ImGui::DragFloat(Tr("奥行き", "Depth"), &planeDepth_, 0.01f, 0.001f, 1000.0f);
-         std::int32_t widthSegments = static_cast<std::int32_t>(planeWidthSegments_);
-         std::int32_t depthSegments = static_cast<std::int32_t>(planeDepthSegments_);
-
-         if (ImGui::DragInt(Tr("幅の分割数", "Width Segments"), &widthSegments, 1.0f, 1, 512)) {
-            planeWidthSegments_ = static_cast<uint32_t>(std::max(widthSegments, 1));
-            changed = true;
-         }
-
-         if (ImGui::DragInt(Tr("奥行きの分割数", "Depth Segments"), &depthSegments, 1.0f, 1, 512)) {
-            planeDepthSegments_ = static_cast<uint32_t>(std::max(depthSegments, 1));
-            changed = true;
-         }
-
-         return changed;
-      }
-      case PrimitiveType::Torus: {
-         bool changed = false;
-         changed |=
-            ImGui::DragFloat(Tr("主半径", "Major Radius"), &torusMajorRadius_, 0.01f, 0.001f, 1000.0f);
-         changed |=
-            ImGui::DragFloat(Tr("副半径", "Minor Radius"), &torusMinorRadius_, 0.01f, 0.001f, 1000.0f);
-         std::int32_t majorSegments = static_cast<std::int32_t>(torusMajorSegments_);
-         std::int32_t minorSegments = static_cast<std::int32_t>(torusMinorSegments_);
-
-         if (ImGui::DragInt(Tr("主分割数", "Major Segments"), &majorSegments, 1.0f, 3, 512)) {
-            torusMajorSegments_ = static_cast<uint32_t>(std::max(majorSegments, 3));
-            changed = true;
-         }
-
-         if (ImGui::DragInt(Tr("副分割数", "Minor Segments"), &minorSegments, 1.0f, 3, 512)) {
-            torusMinorSegments_ = static_cast<uint32_t>(std::max(minorSegments, 3));
-            changed = true;
-         }
-
-         return changed;
-      }
-      case PrimitiveType::Triangle: {
-         bool changed = false;
-         changed |= ImGui::DragFloat3("V0", &triangleV0_.x, 0.01f);
-         changed |= ImGui::DragFloat3("V1", &triangleV1_.x, 0.01f);
-         changed |= ImGui::DragFloat3("V2", &triangleV2_.x, 0.01f);
-         return changed;
+   for (const auto& field : floatFields) {
+      if (field.shape == primitiveType_) {
+         changed |= field.draw(
+            ImGuiHelper::Localize(field.label), field.value, field.step, field.minimum, field.maximum, "%.3f", 0);
       }
    }
 
-   return false;
+   for (const auto& field : integerFields) {
+      if (field.shape != primitiveType_) {
+         continue;
+      }
+
+      auto value = static_cast<std::int32_t>(*field.value);
+
+      if (ImGui::DragInt(ImGuiHelper::Localize(field.label), &value, field.step, field.minimum, field.maximum)) {
+         *field.value = static_cast<std::uint32_t>(std::max(value, field.minimum));
+         changed = true;
+      }
+   }
+
+   for (const auto& field : toggleFields) {
+      if (field.shape == primitiveType_) {
+         changed |= ImGui::Checkbox(ImGuiHelper::Localize(field.label), field.value);
+      }
+   }
+
+   return changed;
 }
 
 } // namespace GameEngine

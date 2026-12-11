@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include <cstdint>
 #include "GameEngine/Framework/PlayModeController.h"
 #include "GameEngine/Object/Component/Audio/AudioSceneLifecycle.h"
@@ -93,15 +94,12 @@ bool LoadSceneJsonFile(const std::filesystem::path& filePath, nlohmann::json& sc
 #endif
 
 const char* ToString(PlayMode mode) {
-   switch (mode) {
-      case PlayMode::Playing:
-         return "Playing";
-      case PlayMode::Paused:
-         return "Paused";
-      case PlayMode::Edit:
-      default:
-         return "Edit";
-   }
+   constexpr GameEngine::NamedValue<PlayMode> kNames[] = {
+      {"Playing", PlayMode::Playing},
+      {"Paused", PlayMode::Paused},
+      {"Edit", PlayMode::Edit},
+   };
+   return GameEngine::NameForValue(mode, kNames, "Edit");
 }
 
 void PlayModeController::RequestPlay() {

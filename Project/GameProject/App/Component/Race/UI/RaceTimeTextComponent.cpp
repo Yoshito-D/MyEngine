@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Race/UI/RaceTimeTextComponent.h"
+#include "GameEngine/Utility/NamedValue.h"
 
 #include "GameProject/App/Component/Race/RaceManagerComponent.h"
 #include "GameProject/App/Component/Race/UI/RaceTimeFormatting.h"
@@ -30,17 +31,18 @@ void RaceTimeTextComponent::Update(float deltaTime) {
 
    if (!text) return;
 
-   const RaceManagerComponent::State raceState = raceManager_->GetState();
-
+   using RaceState = RaceManagerComponent::State;
    // ステージ紹介では景色を優先し、カウントダウンとリザルトでは専用UIとの重なりを避ける。
-   if (raceState == RaceManagerComponent::State::Intro || raceState == RaceManagerComponent::State::Countdown ||
-       raceState == RaceManagerComponent::State::Finished) {
-      text->SetText("");
-      return;
-   }
+   constexpr GameEngine::NamedValue<RaceState> kFixedText[] = {
+      {"", RaceState::Intro},
+      {"", RaceState::Countdown},
+      {"", RaceState::Finished},
+      {"00:00.000", RaceState::Waiting},
+   };
+   const auto* fixedText = GameEngine::NameForValue(raceManager_->GetState(), kFixedText, nullptr);
 
-   if (raceState == RaceManagerComponent::State::Waiting) {
-      text->SetText("00:00.000");
+   if (fixedText) {
+      text->SetText(fixedText);
       return;
    }
 

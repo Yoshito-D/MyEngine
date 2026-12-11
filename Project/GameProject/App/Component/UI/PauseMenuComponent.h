@@ -5,6 +5,7 @@
 #endif
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
+#include <span>
 #include <functional>
 #include <initializer_list>
 #include <string>
@@ -82,7 +83,7 @@ private:
    bool UpdateVolumeText(const std::string& key, float volume);
    void SetMenuContentVisible(bool visible);
    void SetDefaultFocus(const char* key);
-   void UpdateSelectionVisuals(const std::string& screenId, std::initializer_list<const char*> keys, float deltaTime);
+   void UpdateSelectionVisuals(const std::string& screenId, std::span<const char* const> keys, float deltaTime);
    void UpdateSelectionSound(const std::string& screenId);
    void PlayUISound(const char* clipAssetId);
 

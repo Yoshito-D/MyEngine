@@ -23,6 +23,28 @@
 #endif
 
 namespace {
+using RaceState = App::RaceManagerComponent::State;
+using StartMode = App::RaceManagerComponent::StartMode;
+
+struct StartPresentation {
+   StartMode mode;
+   const char* name;
+   RaceState preview;
+   RaceState initial;
+   bool showBanner;
+};
+
+constexpr StartPresentation kStartModes[] = {
+   {StartMode::Immediate, "Immediate", RaceState::Waiting, RaceState::Running, false},
+   {StartMode::Countdown, "Countdown", RaceState::Countdown, RaceState::Countdown, true},
+   {StartMode::Gate, "Gate", RaceState::Waiting, RaceState::Waiting, true},
+};
+
+const StartPresentation& GetStartPresentation(StartMode mode) {
+   const auto entry = std::ranges::find(kStartModes, mode, &StartPresentation::mode);
+   return entry != std::end(kStartModes) ? *entry : kStartModes[static_cast<size_t>(StartMode::Gate)];
+}
+
 constexpr std::array<const char*, 4> kCameraBlendEasingNames = {"Linear", "EaseIn", "EaseOut", "EaseInOut"};
 constexpr const char* kIntroInputMap = "UI";
 constexpr const char* kIntroSkipAction = "UI.Confirm";
@@ -280,10 +302,11 @@ void RaceManagerComponent::Restart() {
    recordUpdateFailed_ = false;
    restartRequested_ = false;
    restartAfterUpdate_ = false;
-   showStartBannerOnEntry_ = startMode_ != StartMode::Immediate;
+   const auto& start = GetStartPresentation(startMode_);
+   showStartBannerOnEntry_ = start.showBanner;
 
    // 編集時の読み込みは状態の準備だけに留め、カメラやプレイヤーへ実行時の変更を加えない。
-   previewState_ = startMode_ == StartMode::Countdown ? State::Countdown : State::Waiting;
+   previewState_ = start.preview;
 
    if (!runtimeInitialized_) return;
 
@@ -291,10 +314,7 @@ void RaceManagerComponent::Restart() {
    presentation_.CancelIntro(GameEngine::EngineContext::GetActiveBrain());
    GameEngine::EngineContext::SetCameraTransition(0.0f, 0.0f);
    presentation_.RestoreEffects();
-   const State initial = startMode_ == StartMode::Immediate ? State::Running
-                         : startMode_ == StartMode::Countdown
-                            ? (introSettings_.enabled ? State::Intro : State::Countdown)
-                            : State::Waiting;
+   const State initial = start.initial == State::Countdown && introSettings_.enabled ? State::Intro : start.initial;
    stateMachine_.Start(initial);
 
    stateMachine_.ResolveRequests();
@@ -316,13 +336,8 @@ bool RaceManagerComponent::RequestRestart() {
 }
 
 nlohmann::json RaceManagerComponent::Serialize() const {
-   const char* startModeName = "Countdown";
-
-   if (startMode_ == StartMode::Immediate) {
-      startModeName = "Immediate";
-   } else if (startMode_ == StartMode::Gate) {
-      startModeName = "Gate";
-   }
+   const auto entry = std::ranges::find(kStartModes, startMode_, &StartPresentation::mode);
+   const char* startModeName = entry != std::end(kStartModes) ? entry->name : "Countdown";
 
    return nlohmann::json{{"startMode", startModeName}, {"countdownSeconds", countdownSeconds_},
       {"intro", introSettings_.Serialize()}, {"useCountdownCameraPose", useCountdownCameraPose_},
@@ -388,15 +403,13 @@ void RaceManagerComponent::ReadParameters(const nlohmann::json& data) {
    if (data.contains("startMode")) {
       const auto startMode = GameEngine::JsonValue::ReadString(data, "startMode", "");
 
-      if (startMode == "Immediate") {
-         startMode_ = StartMode::Immediate;
-      } else if (startMode == "Gate") {
-         startMode_ = StartMode::Gate;
-      } else if (startMode == "Countdown") {
-         startMode_ = StartMode::Countdown;
-      } else {
+      const auto parsed = std::ranges::find_if(kStartModes, [&](const auto& entry) { return startMode == entry.name; });
+
+      if (parsed == std::end(kStartModes)) {
          Logger::Fail("Invalid race start mode: " + startMode, Logger::LogChannel::Game);
       }
+
+      startMode_ = parsed->mode;
    }
 
    if (data.contains("checkpointCount") && data.at("checkpointCount").is_number_unsigned()) {
@@ -507,11 +520,12 @@ void RaceManagerComponent::DrawInspector() {
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
-   const char* startModes[] = {"Immediate", "Countdown", "Gate"};
+   std::array<const char*, std::size(kStartModes)> modeLabels{};
+   std::ranges::transform(kStartModes, modeLabels.begin(), &StartPresentation::name);
    std::int32_t mode = static_cast<std::int32_t>(startMode_);
 
-   if (ImGui::Combo("Start Mode", &mode, startModes, 3)) {
-      startMode_ = static_cast<StartMode>(mode);
+   if (ImGui::Combo("Start Mode", &mode, modeLabels.data(), static_cast<int>(modeLabels.size()))) {
+      startMode_ = kStartModes[mode].mode;
    }
 
    ImGui::DragFloat("Countdown Seconds", &countdownSeconds_, 0.1f, 0.0f, 60.0f);

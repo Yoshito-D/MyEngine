@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Vehicle/VehicleAudioController.h"
+#include <utility>
 #include "GameProject/App/Component/Vehicle/VehicleController.h"
 #include "GameEngine/Object/Component/Audio/AudioSourceComponent.h"
 #include "GameEngine/Object/Object.h"
@@ -41,32 +42,37 @@ void VehicleAudioController::Update(float) {
 
    // Playは再生中のスロットを再起動しないため、ドリフトの継続中も音が重ならない。
    // ゴール後など操作停止中に最後のドリフト状態が残っていても、ループを続けない。
-   if (playDrift) {
-      source->Play("drift");
-   } else {
-      source->Stop("drift");
-   }
-
    // チャージ完了音はドリフト音と重ね、発動・離陸・操作停止によって条件を失った時点で止める。
-   if (playDrift && snapshot.miniTurboReady) {
-      source->Play("miniTurbo");
-   } else {
-      source->Stop("miniTurbo");
+   const std::pair<const char*, bool> loopSounds[] = {
+      {"drift", playDrift},
+      {"miniTurbo", playDrift && snapshot.miniTurboReady},
+   };
+
+   for (const auto& [slot, active] : loopSounds) {
+      if (active) {
+         source->Play(slot);
+      } else {
+         source->Stop(slot);
+      }
    }
 
-   if (changes.miniTurbo) {
-      source->Restart("acceleration");
-   }
+   const std::pair<const char*, bool> eventSounds[] = {
+      {"acceleration", changes.miniTurbo},
+      {"landing", changes.tookOff},
+   };
 
-   if (changes.tookOff) {
-      source->Restart("landing");
+   for (const auto& [slot, triggered] : eventSounds) {
+      if (triggered) {
+         source->Restart(slot);
+      }
    }
 
    // 失敗時は通常の着地音と重ねず、同じ着地通知の確定済み品質から選ぶ。
    if (changes.landed) {
+      constexpr const char* kLandingSlots[] = {"landing", "miss"};
       const bool failed = snapshot.landingResult == LandingResult::Failure;
-      source->Stop(failed ? "landing" : "miss");
-      source->Restart(failed ? "miss" : "landing");
+      source->Stop(kLandingSlots[!failed]);
+      source->Restart(kLandingSlots[failed]);
    }
 }
 

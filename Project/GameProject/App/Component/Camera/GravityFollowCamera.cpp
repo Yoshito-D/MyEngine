@@ -221,29 +221,31 @@ void GravityFollowCamera::UpdateAccelerationEffect(CameraState& state, float del
       previousPlayerSpeed_ = playerSpeed_;
    }
 
-   if (speedDelta > 0.0f) {
-      // 加速度に比例したキック量を速度（velocity）へ直接加算する
-      // turboAlpha: ミニターボ相当の急激な変化をより大きく扱う係数
-      float turboAlpha = std::clamp(speedDelta * 0.2f, 0.0f, 1.0f);
-      float fovImpulse = speedDelta * accelToFovKick + turboAlpha * turboFovKickMax;
-      float distImpulse = speedDelta * accelToDistanceKick + turboAlpha * turboDistanceKickMax;
+   // 減速時は自動前進速度を下回った場合だけ逆方向にキックし、ブースト後の自然回復中は発火しない。
+   if (speedDelta > 0.0f || (speedDelta < 0.0f && playerSpeed_ < autoSpeed_)) {
+      // ミニターボ相当の急激な速度変化を追加で扱う。
+      constexpr float kTurboKickPerSpeedDelta = 0.2f;
+      const float magnitude = std::abs(speedDelta);
+      const float turboAlpha = std::clamp(magnitude * kTurboKickPerSpeedDelta, 0.0f, 1.0f);
+      const float signedStiffness = speedDelta > 0.0f ? springStiffness : -springStiffness;
 
-      // impulse は velocity の次元（offset/sec）なので springStiffness を乗じて
-      // Spring がすぐに「伸びた状態」に相当する速度を持つようにする
-      springFovVelocity_ += std::clamp(fovImpulse, 0.0f, fovBoostMax + turboFovKickMax) * springStiffness;
-      springDistanceVelocity_ +=
-         std::clamp(distImpulse, 0.0f, distanceBoostMax + turboDistanceKickMax) * springStiffness;
-   } else if (speedDelta < 0.0f && playerSpeed_ < autoSpeed_) {
-      // autoSpeed_ 以下に落ちたときのみ逆向きキックを与え、FOV を絞りつつカメラを近づける
-      // ブースト後の autoSpeed への自然回復中は発火しない
-      float decel = -speedDelta;
-      float turboAlpha = std::clamp(decel * 0.2f, 0.0f, 1.0f);
-      float fovImpulse = decel * accelToFovKick + turboAlpha * turboFovKickMax;
-      float distImpulse = decel * accelToDistanceKick + turboAlpha * turboDistanceKickMax;
+      struct Impulse {
+         float perSpeedDelta;
+         float turbo;
+         float boostLimit;
+         float& velocity;
+      };
 
-      springFovVelocity_ -= std::clamp(fovImpulse, 0.0f, fovBoostMax + turboFovKickMax) * springStiffness;
-      springDistanceVelocity_ -=
-         std::clamp(distImpulse, 0.0f, distanceBoostMax + turboDistanceKickMax) * springStiffness;
+      const Impulse impulses[] = {
+         {accelToFovKick, turboFovKickMax, fovBoostMax, springFovVelocity_},
+         {accelToDistanceKick, turboDistanceKickMax, distanceBoostMax, springDistanceVelocity_},
+      };
+
+      // Springがすぐに伸びるよう、キック量にばね係数を掛けた値を速度へ直接加算する。
+      for (const auto& impulse : impulses) {
+         const float value = magnitude * impulse.perSpeedDelta + turboAlpha * impulse.turbo;
+         impulse.velocity += std::clamp(value, 0.0f, impulse.boostLimit + impulse.turbo) * signedStiffness;
+      }
    }
 
    // 目標は常に 0（自然長）。Spring の復元力と減衰で収束させる。

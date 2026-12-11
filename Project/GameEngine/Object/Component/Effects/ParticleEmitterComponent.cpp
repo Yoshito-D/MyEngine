@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Utility/NamedValue.h"
 #include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
@@ -19,6 +20,9 @@
 #endif
 
 namespace {
+using EmitterSpace = GameEngine::ParticleEmitterComponent::AttachmentConfig::Space;
+constexpr GameEngine::NamedValue<EmitterSpace> kEmitterSpaces[] = {
+   {"World", EmitterSpace::World}, {"Local", EmitterSpace::Local}};
 const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
    GameEngine::ParticleEmitterComponent::kTypeName,
    [](GameEngine::Object& o) -> GameEngine::IObjectComponent* {
@@ -726,7 +730,7 @@ static nlohmann::json SerializeAttachmentConfig(const ParticleEmitterComponent::
       {"positionOffset", {cfg.positionOffset.x, cfg.positionOffset.y, cfg.positionOffset.z}},
       {"rotationOffset", {cfg.rotationOffset.x, cfg.rotationOffset.y, cfg.rotationOffset.z}},
       {"scaleOffset", {cfg.scaleOffset.x, cfg.scaleOffset.y, cfg.scaleOffset.z}},
-      {"simulationSpace", (cfg.simulationSpace == Space::Local) ? "Local" : "World"},
+      {"simulationSpace", NameForValue(cfg.simulationSpace, kEmitterSpaces, "World")},
       {"boneName", cfg.boneName},
    };
 }
@@ -759,7 +763,8 @@ static void DeserializeAttachmentConfig(const nlohmann::json& j, ParticleEmitter
    readVec3("scaleOffset", cfg.scaleOffset);
 
    if (j.contains("simulationSpace") && j.at("simulationSpace").is_string()) {
-      cfg.simulationSpace = (j.at("simulationSpace").get<std::string>() == "Local") ? Space::Local : Space::World;
+      cfg.simulationSpace =
+         FindNamedValue(j.at("simulationSpace").get<std::string>(), kEmitterSpaces).value_or(Space::World);
    }
 
    if (j.contains("boneName") && j.at("boneName").is_string()) {
@@ -1017,17 +1022,14 @@ void ParticleEmitterComponent::DrawInspector() {
             Restart(i);
          }
 
-         const char* statusStr = tr("停止中", "Stopped");
-
-         if (slot.particleSystem) {
-            if (slot.particleSystem->IsPlaying()) {
-               statusStr = tr("再生中", "Playing");
-            } else if (IsFinished(i)) {
-               statusStr = tr("完了", "Finished");
-            }
-         }
-
-         ImGui::Text("%s: %s", tr("状態", "Status"), statusStr);
+         const bool systemPlaying = slot.particleSystem && slot.particleSystem->IsPlaying();
+         const std::pair<ImGuiHelper::LocalizedText, bool> status[] = {
+            {{"再生中", "Playing"}, systemPlaying},
+            {{"完了", "Finished"}, slot.particleSystem && !systemPlaying && IsFinished(i)},
+            {{"停止中", "Stopped"}, true},
+         };
+         const auto currentStatus = std::ranges::find_if(status, [](const auto& entry) { return entry.second; });
+         ImGui::Text("%s: %s", tr("状態", "Status"), ImGuiHelper::Localize(currentStatus->first));
 
          ImGui::Checkbox(tr("自動再生", "Auto Play"), &slot.autoPlay);
          ImGui::SameLine();

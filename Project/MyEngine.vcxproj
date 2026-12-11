@@ -1003,6 +1003,7 @@
     <ClInclude Include="GameEngine\Graphics\Resources\TransformationMatrix.h" />
     <ClInclude Include="GameEngine\Window\Window.h" />
     <ClInclude Include="GameEngine\Utility\JsonValue.h" />
+    <ClInclude Include="GameEngine\Utility\NamedValue.h" />
     <ClInclude Include="GameProject\App\Component\UI\MenuSelectionAnimationComponent.h" />
     <ClInclude Include="GameProject\App\Component\UI\UIFrameFlow.h" />
     <ClInclude Include="GameEngine\Utility\JsonFile.h" />
