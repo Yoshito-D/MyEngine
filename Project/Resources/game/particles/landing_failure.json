@@ -37,14 +37,14 @@
       },
       "startSize": {
          "min": [
-            0.38,
-            0.38,
-            0.38
+            0.57,
+            0.57,
+            0.57
          ],
          "max": [
-            0.38,
-            0.38,
-            0.38
+            0.57,
+            0.57,
+            0.57
          ],
          "randomize": false
       },
@@ -131,9 +131,9 @@
    "sizeOverLifetimeModule": {
       "enabled": true,
       "startSize": [
-         0.38,
-         0.38,
-         0.38
+         0.57,
+         0.57,
+         0.57
       ],
       "endSize": [
          1.55,

@@ -274,13 +274,13 @@ const InputActionState& InputActionService::GetActionState(
    return action->states[playerSlot];
 }
 
-std::string InputActionService::DescribeActionBindings(
-   const std::string& actionMap, const std::string& actionId, bool forGamepad) const {
+InputPrompt InputActionService::GetActionPrompt(const std::string& actionMap, const std::string& actionId,
+   bool forGamepad, std::uint32_t playerSlot) const {
    const auto* action = FindAction(actionMap, actionId);
-   std::string description;
+   InputPrompt prompt;
 
-   if (!action) {
-      return description;
+   if (!action || !backend_ || playerSlot >= kMaxPlayers) {
+      return prompt;
    }
 
    for (const auto& binding : action->bindings) {
@@ -292,14 +292,14 @@ std::string InputActionService::DescribeActionBindings(
          continue;
       }
 
-      if (!description.empty()) {
-         description += " / ";
-      }
-
-      description += binding.DescribeForPrompt();
+      binding.AppendPromptIcons(prompt, *backend_, playerSlot, action->deadZone);
    }
 
-   return description;
+   if (gameplayInputBlocked_) {
+      std::fill(prompt.pressed.begin(), prompt.pressed.end(), false);
+   }
+
+   return prompt;
 }
 
 bool InputActionService::HasHeldActions() const {

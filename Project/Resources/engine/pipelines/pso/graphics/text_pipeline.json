@@ -47,6 +47,15 @@
       "inputSlot": 0,
       "inputSlotClass": "PerVertexData",
       "instanceDataStepRate": 0
+    },
+    {
+      "semanticName": "TEXCOORD",
+      "semanticIndex": 2,
+      "format": "R32G32_UINT",
+      "alignedByteOffset": 48,
+      "inputSlot": 0,
+      "inputSlotClass": "PerVertexData",
+      "instanceDataStepRate": 0
     }
   ]
 }

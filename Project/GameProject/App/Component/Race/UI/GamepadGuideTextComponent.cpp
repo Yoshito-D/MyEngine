@@ -59,7 +59,7 @@ void GamepadGuideTextComponent::Update(float deltaTime) {
 
    // 走行入力と同じスロットの割り当てを毎フレーム参照し、接続と再割り当てを表示へ反映する。
    const auto controls = VehicleInputComponent::DescribeControlLabels(vehicleInput_);
-   text->SetText(airborne ? controls.AirPrompts() : controls.GroundPrompts());
+   text->SetInputPrompt(airborne ? controls.AirPrompts() : controls.GroundPrompts());
 }
 
 /// @brief 参照先を再解決するためのオブジェクトIDをJSONへ保存する

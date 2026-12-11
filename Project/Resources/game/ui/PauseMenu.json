@@ -59,7 +59,7 @@
                "typeName": "UIScreenComponent",
                "enabled": true,
                "data": {
-                  "defaultFocusKey": "restart",
+                  "defaultFocusKey": "resume",
                   "drawBelow": true,
                   "blocksBelowInput": true,
                   "pausesGameplay": true,
@@ -296,9 +296,9 @@
                         "name": "Pause menu frame",
                         "textureName": "pause_menu_frame",
                         "color": [
-                           1,
-                           1,
-                           1,
+                           0.74,
+                           0.8,
+                           0.84,
                            1
                         ],
                         "lightingMode": 0
@@ -408,7 +408,7 @@
                   "elementKey": "heading",
                   "position": [
                      440,
-                     130
+                     132
                   ],
                   "size": [
                      400,
@@ -422,7 +422,7 @@
                "data": {
                   "text": "ポーズ",
                   "fontId": "851Gkktt",
-                  "fontSize": 44,
+                  "fontSize": 40,
                   "color": [
                      0.94,
                      0.96,
@@ -479,7 +479,7 @@
                   "elementKey": "restart",
                   "position": [
                      440,
-                     232
+                     384
                   ],
                   "size": [
                      400,
@@ -491,30 +491,30 @@
                "typeName": "UIButtonComponent",
                "enabled": true,
                "data": {
-                  "navigationOrder": 0,
+                  "navigationOrder": 2,
                   "normalColor": [
                      0.025,
                      0.055,
                      0.09,
-                     1
+                     0
                   ],
                   "selectedColor": [
-                     0.1,
-                     0.145,
-                     0.2,
-                     1
+                     0.125,
+                     0.184,
+                     0.238,
+                     0
                   ],
                   "pressedColor": [
-                     0.075,
-                     0.115,
-                     0.165,
-                     1
+                     0.077,
+                     0.126,
+                     0.17,
+                     0
                   ],
                   "disabledColor": [
                      0.025,
                      0.055,
                      0.09,
-                     1
+                     0
                   ]
                }
             },
@@ -524,71 +524,31 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.12,
+                     "duration": 0.16,
                      "delay": 0,
                      "easing": 2,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
+                        },
+                        {
+                           "time": 0.2,
+                           "scale": [
+                              0.92,
+                              0.92
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "unfocus": {
-                     "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   },
@@ -619,8 +579,8 @@
                               0
                            ],
                            "scale": [
-                              0.92,
-                              0.92
+                              0.98,
+                              0.98
                            ],
                            "rotation": 0,
                            "opacity": 1
@@ -1343,7 +1303,7 @@
       },
       {
          "id": "pause_menu_restartFrameFace",
-         "parentId": "pause_menu_restart",
+         "parentId": "pause_menu_restartFrame",
          "objectType": "Sprite",
          "components": [
             {
@@ -1409,9 +1369,9 @@
                         "name": "Pause button Face",
                         "textureName": "white1x1",
                         "color": [
-                           0.025,
-                           0.055,
-                           0.09,
+                           0.125,
+                           0.184,
+                           0.238,
                            1
                         ],
                         "lightingMode": 0,
@@ -1488,7 +1448,7 @@
                   "elementKey": "restartLabel",
                   "position": [
                      24,
-                     13
+                     16
                   ],
                   "size": [
                      352,
@@ -1502,7 +1462,7 @@
                "data": {
                   "text": "リスタート",
                   "fontId": "851Gkktt",
-                  "fontSize": 30,
+                  "fontSize": 26,
                   "color": [
                      0.94,
                      0.96,
@@ -1559,7 +1519,7 @@
                   "elementKey": "title",
                   "position": [
                      440,
-                     312
+                     460
                   ],
                   "size": [
                      400,
@@ -1571,30 +1531,30 @@
                "typeName": "UIButtonComponent",
                "enabled": true,
                "data": {
-                  "navigationOrder": 1,
+                  "navigationOrder": 3,
                   "normalColor": [
                      0.025,
                      0.055,
                      0.09,
-                     1
+                     0
                   ],
                   "selectedColor": [
-                     0.1,
-                     0.145,
-                     0.2,
-                     1
+                     0.125,
+                     0.184,
+                     0.238,
+                     0
                   ],
                   "pressedColor": [
-                     0.075,
-                     0.115,
-                     0.165,
-                     1
+                     0.077,
+                     0.126,
+                     0.17,
+                     0
                   ],
                   "disabledColor": [
                      0.025,
                      0.055,
                      0.09,
-                     1
+                     0
                   ]
                }
             },
@@ -1604,71 +1564,31 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.12,
+                     "duration": 0.16,
                      "delay": 0,
                      "easing": 2,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
+                        },
+                        {
+                           "time": 0.2,
+                           "scale": [
+                              0.92,
+                              0.92
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "unfocus": {
-                     "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   },
@@ -1699,8 +1619,8 @@
                               0
                            ],
                            "scale": [
-                              0.92,
-                              0.92
+                              0.98,
+                              0.98
                            ],
                            "rotation": 0,
                            "opacity": 1
@@ -2423,7 +2343,7 @@
       },
       {
          "id": "pause_menu_titleFrameFace",
-         "parentId": "pause_menu_title",
+         "parentId": "pause_menu_titleFrame",
          "objectType": "Sprite",
          "components": [
             {
@@ -2489,9 +2409,9 @@
                         "name": "Pause button Face",
                         "textureName": "white1x1",
                         "color": [
-                           0.025,
-                           0.055,
-                           0.09,
+                           0.125,
+                           0.184,
+                           0.238,
                            1
                         ],
                         "lightingMode": 0,
@@ -2568,7 +2488,7 @@
                   "elementKey": "titleLabel",
                   "position": [
                      24,
-                     13
+                     16
                   ],
                   "size": [
                      352,
@@ -2580,9 +2500,9 @@
                "typeName": "UITextComponent",
                "enabled": true,
                "data": {
-                  "text": "タイトル",
+                  "text": "タイトルに戻る",
                   "fontId": "851Gkktt",
-                  "fontSize": 30,
+                  "fontSize": 26,
                   "color": [
                      0.94,
                      0.96,
@@ -2639,7 +2559,7 @@
                   "elementKey": "settings",
                   "position": [
                      440,
-                     392
+                     296
                   ],
                   "size": [
                      400,
@@ -2651,30 +2571,30 @@
                "typeName": "UIButtonComponent",
                "enabled": true,
                "data": {
-                  "navigationOrder": 2,
+                  "navigationOrder": 1,
                   "normalColor": [
                      0.025,
                      0.055,
                      0.09,
-                     1
+                     0
                   ],
                   "selectedColor": [
-                     0.1,
-                     0.145,
-                     0.2,
-                     1
+                     0.125,
+                     0.184,
+                     0.238,
+                     0
                   ],
                   "pressedColor": [
-                     0.075,
-                     0.115,
-                     0.165,
-                     1
+                     0.077,
+                     0.126,
+                     0.17,
+                     0
                   ],
                   "disabledColor": [
                      0.025,
                      0.055,
                      0.09,
-                     1
+                     0
                   ]
                }
             },
@@ -2684,71 +2604,31 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.12,
+                     "duration": 0.16,
                      "delay": 0,
                      "easing": 2,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
+                        },
+                        {
+                           "time": 0.2,
+                           "scale": [
+                              0.92,
+                              0.92
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "unfocus": {
-                     "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   },
@@ -2779,8 +2659,8 @@
                               0
                            ],
                            "scale": [
-                              0.92,
-                              0.92
+                              0.98,
+                              0.98
                            ],
                            "rotation": 0,
                            "opacity": 1
@@ -3503,7 +3383,7 @@
       },
       {
          "id": "pause_menu_settingsFrameFace",
-         "parentId": "pause_menu_settings",
+         "parentId": "pause_menu_settingsFrame",
          "objectType": "Sprite",
          "components": [
             {
@@ -3569,9 +3449,9 @@
                         "name": "Pause button Face",
                         "textureName": "white1x1",
                         "color": [
-                           0.025,
-                           0.055,
-                           0.09,
+                           0.125,
+                           0.184,
+                           0.238,
                            1
                         ],
                         "lightingMode": 0,
@@ -3648,7 +3528,7 @@
                   "elementKey": "settingsLabel",
                   "position": [
                      24,
-                     13
+                     16
                   ],
                   "size": [
                      352,
@@ -3662,7 +3542,7 @@
                "data": {
                   "text": "設定",
                   "fontId": "851Gkktt",
-                  "fontSize": 30,
+                  "fontSize": 26,
                   "color": [
                      0.94,
                      0.96,
@@ -3719,7 +3599,7 @@
                   "elementKey": "resume",
                   "position": [
                      440,
-                     472
+                     220
                   ],
                   "size": [
                      400,
@@ -3731,30 +3611,30 @@
                "typeName": "UIButtonComponent",
                "enabled": true,
                "data": {
-                  "navigationOrder": 3,
+                  "navigationOrder": 0,
                   "normalColor": [
                      0.025,
                      0.055,
                      0.09,
-                     1
+                     0
                   ],
                   "selectedColor": [
-                     0.1,
-                     0.145,
-                     0.2,
-                     1
+                     0.125,
+                     0.184,
+                     0.238,
+                     0
                   ],
                   "pressedColor": [
-                     0.075,
-                     0.115,
-                     0.165,
-                     1
+                     0.077,
+                     0.126,
+                     0.17,
+                     0
                   ],
                   "disabledColor": [
                      0.025,
                      0.055,
                      0.09,
-                     1
+                     0
                   ]
                }
             },
@@ -3764,71 +3644,31 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.12,
+                     "duration": 0.16,
                      "delay": 0,
                      "easing": 2,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
+                        },
+                        {
+                           "time": 0.2,
+                           "scale": [
+                              0.92,
+                              0.92
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "unfocus": {
-                     "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   },
@@ -3859,8 +3699,8 @@
                               0
                            ],
                            "scale": [
-                              0.92,
-                              0.92
+                              0.98,
+                              0.98
                            ],
                            "rotation": 0,
                            "opacity": 1
@@ -4583,7 +4423,7 @@
       },
       {
          "id": "pause_menu_resumeFrameFace",
-         "parentId": "pause_menu_resume",
+         "parentId": "pause_menu_resumeFrame",
          "objectType": "Sprite",
          "components": [
             {
@@ -4649,9 +4489,9 @@
                         "name": "Pause button Face",
                         "textureName": "white1x1",
                         "color": [
-                           0.025,
-                           0.055,
-                           0.09,
+                           0.125,
+                           0.184,
+                           0.238,
                            1
                         ],
                         "lightingMode": 0,
@@ -4728,7 +4568,7 @@
                   "elementKey": "resumeLabel",
                   "position": [
                      24,
-                     13
+                     16
                   ],
                   "size": [
                      352,
@@ -4740,9 +4580,9 @@
                "typeName": "UITextComponent",
                "enabled": true,
                "data": {
-                  "text": "もどる",
+                  "text": "ゲームに戻る",
                   "fontId": "851Gkktt",
-                  "fontSize": 30,
+                  "fontSize": 26,
                   "color": [
                      0.94,
                      0.96,

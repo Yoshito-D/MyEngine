@@ -2,6 +2,7 @@
 #include "GameEngine/Scene/SceneManager.h"
 #include "GameEngine/Audio/Audio.h"
 #include "GameEngine/Graphics/Renderer/Renderer.h"
+#include "GameEngine/Input/InputBinding.h"
 #include "GameEngine/Object/Component/Audio/AudioSceneLifecycle.h"
 #include "GameEngine/Utility/Logger.h"
 #include <fstream>
@@ -226,7 +227,7 @@ SceneLoadResult SceneManager::Replace(const SceneSnapshot& snapshot) {
    auto previous = std::exchange(currentScene_, std::move(candidate));
    cameras_.SetActiveBrain(currentScene_->GetSceneWorld().GetCameraBrain());
 
-   renderer_.SetCameraTransition(0.0f, 0.0f, {}, {});
+   renderer_.SetCameraTransition(0.0f, 0.0f, {}, {}, 0.0f);
    renderer_.SetOverlayBackgroundBlur(0.0f);
 
    try {

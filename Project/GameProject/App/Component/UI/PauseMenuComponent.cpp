@@ -1,5 +1,6 @@
 #include "GameProject/App/Component/UI/PauseMenuComponent.h"
 #include "GameProject/App/Component/UI/IPauseMenuBlocker.h"
+#include "GameProject/App/Component/UI/UIFrameFlow.h"
 #include "GameEngine/Audio/Audio.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
@@ -12,8 +13,6 @@
 #include "GameEngine/Utility/JsonFile.h"
 #include "GameEngine/Utility/Logger.h"
 #include <format>
-#include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -37,7 +36,6 @@ constexpr const char* kDecisionSoundAsset = "game/sounds/se/system/decision.mp3"
 constexpr float kVolumePercent = 100.0f;
 constexpr float kPausedBgmGain = 0.25f;
 constexpr float kPauseBackgroundBlur = 1.0f;
-constexpr float kSelectionFrameLoopSeconds = 3.0f;
 
 float ReadVolume(const nlohmann::json& settings, const char* key) {
    const auto& value = settings.at(key);
@@ -149,11 +147,9 @@ void PauseMenuComponent::Update(float deltaTime) {
    SetMenuContentVisible(!showingSettings);
 
    if (showingSettings) {
-      UpdateSelectionVisuals(
-         settingsScreenId_, {"master", "bgm", "se", "back"}, deltaTime);
+      UpdateSelectionVisuals(settingsScreenId_, {"master", "bgm", "se", "back"}, deltaTime);
    } else if (showingPause) {
-      UpdateSelectionVisuals(
-         pauseScreenId_, {"restart", "title", "settings", "resume"}, deltaTime);
+      UpdateSelectionVisuals(pauseScreenId_, {"resume", "settings", "restart", "title"}, deltaTime);
    }
 
    // ポーズ固有の適用条件と演出値はゲーム側で決め、エンジンへは汎用の描画・音量操作だけを渡す。
@@ -182,7 +178,7 @@ void PauseMenuComponent::Update(float deltaTime) {
    // 編集用スナップショットへ実行時画面を混入させないよう、初回操作時にだけ生成する。
    if (pauseScreenId_.empty() && !CreatePauseScreen()) return;
 
-   SetDefaultFocus("restart");
+   SetDefaultFocus("resume");
 
    if (ui.Push(pauseScreenId_)) {
       PlayUISound(kDecisionSoundAsset);
@@ -394,11 +390,9 @@ void PauseMenuComponent::UpdateSelectionSound(const std::string& screenId) {
 
 void PauseMenuComponent::UpdateSelectionVisuals(
    const std::string& screenId, std::initializer_list<const char*> keys, float deltaTime) {
-   constexpr std::array kSides{"Top", "Right", "Bottom", "Left"};
-   const float offset = std::max(deltaTime, 0.0f) / kSelectionFrameLoopSeconds;
    const auto focused = world_->GetUI().GetFocusedElementId(screenId);
 
-   // 枠だけを選択に合わせて表示し、操作部品本体と文字の表示・ヒット判定は残す。
+   // 枠と背景だけを選択に合わせて表示し、文字やスライダーの表示とヒット判定を維持する。
    for (const auto* key : keys) {
       const auto* widgetObject = world_->GetUI().FindElement(screenId, key);
       const bool selected = widgetObject && widgetObject->GetEntityId() == focused;
@@ -413,23 +407,23 @@ void PauseMenuComponent::UpdateSelectionVisuals(
          }
       }
 
-      // 前面スプライトが親の描画を覆うため、通常・選択・押下時の本体色を前面にも反映する。
-      const auto* widget = widgetObject ? GameEngine::GetUIWidget(*widgetObject) : nullptr;
+      if (!selected) {
+         continue;
+      }
+
+      // ボタン本体は透明にし、背景スプライトの不透明度を保ったまま本体の選択色・押下色を反映する。
+      const auto* widget = GameEngine::GetUIWidget(*widgetObject);
       auto* face = world_->GetUI().FindElement(screenId, std::string(key) + "FrameFace");
       auto* faceComponent = face ? face->GetComponent<GameEngine::MaterialComponent>() : nullptr;
       auto* faceMaterial = faceComponent ? faceComponent->EditMaterial() : nullptr;
 
       if (widget && faceMaterial) {
          const auto color = widget->GetVisualColor();
-         faceMaterial->SetColor({color[0], color[1], color[2], color[3]});
+         faceMaterial->SetColor({color[0], color[1], color[2], faceMaterial->GetColor().w});
       }
 
-      if (!selected) {
-         continue;
-      }
-
-      // 選択を外した帯のUVは保持し、再選択時に同じ位置から流す。
-      for (const auto* side : kSides) {
+      // 四辺の帯を同じ速度で送り、選択を外した帯は再選択時に同じ位置から流す。
+      for (const auto* side : kFrameFlowSides) {
          auto* object = world_->GetUI().FindElement(screenId, std::string(key) + "Frame" + side);
          auto* component = object ? object->GetComponent<GameEngine::MaterialComponent>() : nullptr;
          auto* material = component ? component->EditMaterial() : nullptr;
@@ -439,8 +433,7 @@ void PauseMenuComponent::UpdateSelectionVisuals(
          }
 
          auto uv = material->GetUVTransform();
-         uv.m[3][0] -= offset;
-         uv.m[3][0] -= std::floor(uv.m[3][0]);
+         uv.m[3][0] = AdvanceFrameFlow(uv.m[3][0], deltaTime);
          material->SetUVTransform(uv);
       }
    }

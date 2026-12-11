@@ -18,7 +18,6 @@ namespace GameEngine {
 class Object;
 class SceneWorld;
 struct SceneLoadResult;
-class UITextComponent;
 }
 
 namespace App {
@@ -100,6 +99,7 @@ private:
       bool playerPaused = false;        ///< 課題中に走行制御と物理を停止するか。
       bool jumpEnabled = false;         ///< ジャンプ入力を許可するか。
       bool goalGuidanceEnabled = false; ///< ゴールの誘導と到達判定を有効にするか。
+      bool advanceOnHold = false;       ///< 決定の長押しで説明を進めるか。
    };
 
    struct ExplanationStep {
@@ -122,6 +122,7 @@ private:
    void ConfigurePhases();
    void RegisterPhase(Phase phase, PhaseSettings settings, GameEngine::StateMachine<Phase>::State state);
    void ApplyPhaseSettings();
+   void UpdateAdvanceHold(const GameEngine::InputActionState& confirm, float deltaTime);
    void UpdateDriftPractice();
    void UpdateJumpPractice();
    void UpdateAirControlPractice();
@@ -144,10 +145,20 @@ private:
    std::string playerObjectId_ = "Model:Player";                   ///< 操作対象の安定Entity ID。
    std::string targetPlanetObjectId_ = "Model:Planet_2";           ///< 練習開始時に出現させる惑星。
    std::string goalObjectId_ = "Model:Goal";                       ///< 目標惑星の地表へ配置するゴール。
+   std::string headingObjectId_ = "UIText:TutorialHeading";        ///< 練習する動作の見出し。
    std::string feedbackObjectId_ = "UIText:TutorialFeedback";      ///< 操作結果を即座に表示するUI。
-   std::string promptObjectId_ = "UIText:TutorialPrompt";          ///< 本文より小さく表示する決定操作のUI。
+   std::string promptObjectId_ = "UIText:TutorialPrompt";          ///< 操作の入力一覧。
+   std::string nextPromptObjectId_ = "UIText:TutorialNextPrompt"; ///< 説明を進める長押し案内。
+   std::string nextMeterTrackObjectId_ = "Sprite:TutorialNextMeterTrack"; ///< 長押しメーターの全体。
+   std::string nextMeterFillObjectId_ = "Sprite:TutorialNextMeterFill";   ///< 長押しメーターの進捗部分。
+   std::string backdropObjectId_ = "Sprite:TutorialBackdrop";      ///< 案内全体の背景。
+   /// @brief 背景の外枠を上から時計回りに参照する。
+   std::array<std::string, kFrameFlowSides.size()> backdropFrameObjectIds_{
+      "Sprite:TutorialBackdropFrameTop", "Sprite:TutorialBackdropFrameRight",
+      "Sprite:TutorialBackdropFrameBottom", "Sprite:TutorialBackdropFrameLeft"};
    std::string nextScene_ = "GameTest";                            ///< クリア表示後の自動遷移先。
    float completionDelay_ = 2.5f;                                  ///< クリア表示から自動遷移までの待機時間（秒）。
+   float nextHoldDuration_ = 0.8f;                                 ///< 次へ進むために決定を保持する時間（秒）。
    float guideFadeDuration_ = 0.2f;                                ///< 課題の案内を切り替えるフェード時間（秒）。
    float transferSurfaceGap_ = 50.0f; ///< 出現時のプレイヤーから目標惑星の手前側地表までの距離。
 
@@ -163,9 +174,7 @@ private:
    VehicleDrift* vehicleDrift_ = nullptr;                   ///< ミニターボ発動の実績。
    VehicleEvents* vehicleEvents_ = nullptr;                 ///< 車両単位で確定した通知と走行状態。
    VehicleLandingBoost* landingBoost_ = nullptr;            ///< 着地品質の結果。
-   GameEngine::UITextComponent* guideText_ = nullptr;       ///< 現在の課題と説明文。
-   GameEngine::UITextComponent* feedbackText_ = nullptr;    ///< 練習の即時フィードバック。
-   GameEngine::UITextComponent* promptText_ = nullptr;      ///< 次へ進むための操作案内。
+   TutorialGuideView guideView_;                            ///< シーンから解決した案内の表示先。
    RaceMinimapHUDComponent* minimap_ = nullptr; ///< 地図と距離の表示制御。
    RaceGoalDirectionWorldComponent* goalArrow_ = nullptr; ///< 車体上のゴール矢印の表示制御。
 
@@ -173,6 +182,9 @@ private:
    GameEngine::StateMachine<Phase> phaseMachine_; ///< 課題の開始・更新と許可された遷移の管理。
    PhaseSettings phaseSettings_;              ///< 現在の課題の入力・表示設定。参照復旧時も進捗を初期化せず再適用する。
    FrameInput frameInput_;                    ///< 一回の状態更新で共有する決定入力と離陸・着地の通知。
+   float nextHeldSeconds_ = 0.0f;            ///< 今回の決定入力を保持した時間（秒）。
+   std::uint64_t lastConfirmFrame_ = 0;      ///< ポーズなどの更新中断を検出する最後の入力フレーム。
+   bool advanceNeedsRelease_ = false;       ///< 次の説明を進める前に決定を離す必要があるか。
    float completionElapsed_ = 0.0f;           ///< クリア状態に入ってからの経過時間（秒）。
    std::uint64_t lastMiniTurboFireCount_ = 0; ///< 前回処理した発動連番。
    std::int32_t miniTurboCount_ = 0;          ///< この課題内で達成した回数。

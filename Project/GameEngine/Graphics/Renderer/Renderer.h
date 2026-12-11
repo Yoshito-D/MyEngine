@@ -40,6 +40,7 @@
 namespace GameEngine {
 
 class UIModelComponent;
+struct InputPrompt;
 class UITextComponent;
 class TrailComponent;
 class FontManager;
@@ -169,8 +170,9 @@ public:
    /// @param letterboxProgress 0で黒帯を非表示、1で全表示。非有限値は0として扱う。
    /// @param caption 下側の黒帯に表示する案内。空なら表示しない。
    /// @param captionStyle 案内に使用するフォント、サイズ、色。
+   /// @param deltaTime 案内の反転アニメーションを進める実経過時間（秒）。
    void SetCameraTransition(
-      float opacity, float letterboxProgress, std::string_view caption, const TextStyle& captionStyle);
+      float opacity, float letterboxProgress, InputPrompt caption, const TextStyle& captionStyle, float deltaTime);
 
    /// @brief オーバーレイより前の描画結果へ適用するぼかし強度を設定する。
    /// @param strength 0で無効、1で最大のぼかし。非有限値は0として扱う。
@@ -400,6 +402,7 @@ private:
    float sceneTransitionOpacity_ = 0.0f;                          ///< シーン遷移の暗転量。0で通常表示、1で完全な暗転。
    float cameraTransitionOpacity_ = 0.0f;                         ///< カメラ演出が所有する暗転量。
    float letterboxProgress_ = 0.0f;                               ///< 黒帯の表示進捗（0～1）。
+   std::vector<float> letterboxKeycapInversion_;                 ///< 黒帯の操作アイコンごとの反転率。
    std::string letterboxCaption_;                                ///< 下側の黒帯に重ねる案内。
    TextStyle letterboxCaptionStyle_;                              ///< 下側の黒帯に重ねる案内の表示設定。
 

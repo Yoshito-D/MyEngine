@@ -101,7 +101,7 @@ private:
    /// @brief 再生開始時に保存したシーン情報を破棄する
    void ClearPlaySessionState();
 
-   Audio& audio_;                     ///< フレームワークが所有する音声サービス。
+   Audio& audio_;                        ///< フレームワークが所有する音声サービス。
    PlayMode mode_ = PlayMode::Edit;      ///< 現在のプレイモード。
    bool playRequested_ = false;          ///< 次のフレーム境界でプレイを開始する要求。
    bool stopRequested_ = false;          ///< 次のフレーム境界でプレイを停止する要求。

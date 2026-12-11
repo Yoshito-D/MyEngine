@@ -5,12 +5,15 @@
 #include "GameEngine/Math/Functions/QuaternionOperations.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Component/Collision/TriggerVolumeComponent.h"
+#include "GameEngine/Object/Component/Rendering/MaterialComponent.h"
 #include "GameEngine/Object/Component/Rendering/RenderComponent.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Object/Model/Model.h"
 #include "GameEngine/Object/Object.h"
+#include "GameEngine/Object/Sprite/Sprite.h"
 #include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Utility/Logger.h"
+#include "GameEngine/Utility/JsonValue.h"
 #include "GameEngine/Scene/SceneManager.h"
 #include "GameProject/App/Component/Character/CharacterJump.h"
 #include "GameProject/App/Component/Character/CharacterLanding.h"
@@ -56,11 +59,21 @@ void TutorialProgressComponent::OnReferencesChanged(GameEngine::SceneWorld& scen
    vehicleDrift_ = playerObject_ ? playerObject_->GetComponent<VehicleDrift>() : nullptr;
    vehicleEvents_ = playerObject_ ? playerObject_->GetComponent<VehicleEvents>() : nullptr;
    landingBoost_ = playerObject_ ? playerObject_->GetComponent<VehicleLandingBoost>() : nullptr;
-   guideText_ = HasOwner() ? GetOwner().GetComponent<GameEngine::UITextComponent>() : nullptr;
-   auto* feedback = sceneWorld.FindObjectById(feedbackObjectId_);
-   feedbackText_ = feedback ? feedback->GetComponent<GameEngine::UITextComponent>() : nullptr;
-   auto* prompt = sceneWorld.FindObjectById(promptObjectId_);
-   promptText_ = prompt ? prompt->GetComponent<GameEngine::UITextComponent>() : nullptr;
+   const auto findText = [&sceneWorld](const std::string& id) {
+      auto* object = sceneWorld.FindObjectById(id);
+      return object ? object->GetComponent<GameEngine::UITextComponent>() : nullptr;
+   };
+   const auto findSprite = [&sceneWorld](const std::string& id) {
+      return dynamic_cast<GameEngine::Sprite*>(sceneWorld.FindObjectById(id));
+   };
+   guideView_ = {.heading = findText(headingObjectId_),
+      .body = HasOwner() ? GetOwner().GetComponent<GameEngine::UITextComponent>() : nullptr,
+      .prompts = findText(promptObjectId_), .nextPrompt = findText(nextPromptObjectId_),
+      .feedback = findText(feedbackObjectId_),
+      .backdrop = findSprite(backdropObjectId_),
+      .nextMeterTrack = findSprite(nextMeterTrackObjectId_), .nextMeterFill = findSprite(nextMeterFillObjectId_)};
+
+   std::ranges::transform(backdropFrameObjectIds_, guideView_.backdropFrames.begin(), findSprite);
    auto* minimap = sceneWorld.FindObjectById(RaceMinimapHUDComponent::kObjectId);
    minimap_ = minimap ? minimap->GetComponent<RaceMinimapHUDComponent>() : nullptr;
    auto* arrow = sceneWorld.FindObjectById(RaceGoalDirectionWorldComponent::kObjectId);
@@ -94,7 +107,10 @@ void TutorialProgressComponent::PrepareGameplayFrame() {
    airControlInputReceived_ = false;
    airRotationPerformed_ = false;
    frameInput_ = {};
-   guidePresenter_.Reset(guideText_->GetStyle().color.w, feedbackText_->GetStyle().color.w);
+   nextHeldSeconds_ = 0.0f;
+   lastConfirmFrame_ = 0;
+   advanceNeedsRelease_ = false;
+   guidePresenter_.Reset(guideView_);
    SetTargetPlanetEnabled(false);
    phaseMachine_.Start(Phase::DrivingIntro);
    UpdatePresentation(0.0f);
@@ -106,6 +122,7 @@ void TutorialProgressComponent::UpdatePresentation(float deltaTime) {
    state.transitionFailed =
       completionTransition_ && completionTransition_->status == GameEngine::SceneLoadStatus::Rejected;
    state.controls = VehicleInputComponent::DescribeControlLabels(vehicleInput_);
+   state.nextHoldProgress = nextHeldSeconds_ / nextHoldDuration_;
    state.miniTurboCount = miniTurboCount_;
    state.requiredMiniTurbos = kRequiredMiniTurbos;
    state.canFireMiniTurbo = vehicleEvents_ && vehicleEvents_->GetSnapshot().miniTurboReady;
@@ -117,13 +134,22 @@ void TutorialProgressComponent::UpdatePresentation(float deltaTime) {
       const auto up = GameEngine::RotateVector({0.0f, 1.0f, 0.0f}, playerObject_->GetWorldRotation());
       state.aligned = up.Dot(gravityBody_->GetTargetUpVector()) >= 0.95f;
    }
-   guidePresenter_.UpdateGuideText(state, guideText_, promptText_, feedbackText_, deltaTime, guideFadeDuration_);
-   guidePresenter_.UpdateFeedback(state, feedbackText_, deltaTime);
-   guidePresenter_.UpdateLayout(guideText_, promptText_, feedbackText_);
+   guidePresenter_.Update(state, guideView_, deltaTime, guideFadeDuration_);
 }
 
 bool TutorialProgressComponent::HasRequiredReferences() const {
-   return guideText_ && feedbackText_ && promptText_ && playerObject_ && targetPlanet_ && goalObject_ &&
+   const bool hasSprites = std::ranges::all_of(guideView_.SpriteElements(), [](const GameEngine::Sprite* sprite) {
+      const auto* material = sprite ? sprite->GetComponent<GameEngine::MaterialComponent>() : nullptr;
+      return material && material->GetMaterial();
+   });
+   const bool hasGuide = std::ranges::all_of(guideView_.TextElements(), [](const GameEngine::UITextComponent* text) {
+      return text && text->GetOwner().GetComponent<GameEngine::TransformComponent>();
+   });
+
+   return hasSprites && hasGuide &&
+          guideView_.nextMeterTrack->GetComponent<GameEngine::RenderComponent>() &&
+          guideView_.nextMeterFill->GetComponent<GameEngine::RenderComponent>() &&
+          playerObject_ && targetPlanet_ && goalObject_ &&
           characterJump_ && characterLanding_ && gravityBody_ && planetSwitcher_ && motionStop_ &&
           vehicleInput_ && vehicleDrift_ && vehicleEvents_ && landingBoost_ && minimap_ &&
           playerObject_->GetComponent<GameEngine::TransformComponent>() &&
@@ -155,9 +181,10 @@ void TutorialProgressComponent::ConfigurePhases() {
    };
 
    for (const auto& step : kExplanationSteps) {
-      RegisterPhase(step.phase, {.goalGuidanceEnabled = step.goalGuidanceEnabled},
+      RegisterPhase(step.phase, {.goalGuidanceEnabled = step.goalGuidanceEnabled, .advanceOnHold = true},
          {.onUpdate = [this, nextPhase = step.nextPhase](float) {
-            if (frameInput_.confirm) {
+            if (nextHeldSeconds_ >= nextHoldDuration_) {
+               advanceNeedsRelease_ = true;
                phaseMachine_.RequestState(nextPhase);
             }
          }});
@@ -210,6 +237,11 @@ void TutorialProgressComponent::RegisterPhase(
    state.onEnter = [this, settings, onEnter = std::move(state.onEnter)]() {
       phaseSettings_ = settings;
 
+      if (settings.advanceOnHold && vehicleInput_ && vehicleInput_->GetConfirmState().held) {
+         // 練習のジャンプなどで押したままの決定は、新しい説明を閉じる長押しに引き継がない。
+         advanceNeedsRelease_ = true;
+      }
+
       if (onEnter) {
          onEnter();
       }
@@ -229,8 +261,10 @@ void TutorialProgressComponent::ApplyPhaseSettings() {
 void TutorialProgressComponent::Update(float deltaTime) {
    const auto& snapshot = vehicleEvents_->GetSnapshot();
    const auto changes = eventCursor_.Read(snapshot);
+   const auto& confirm = vehicleInput_->GetConfirmState();
+   UpdateAdvanceHold(confirm, deltaTime);
    frameInput_ = {
-      .confirm = vehicleInput_->IsConfirmTriggered() && guidePresenter_.IsReady(),
+      .confirm = confirm.triggered && guidePresenter_.IsReady(),
       .isAirborne = snapshot.isAirborne,
       .tookOff = changes.tookOff,
       .landed = changes.landed,
@@ -242,6 +276,27 @@ void TutorialProgressComponent::Update(float deltaTime) {
    // これにより一回の決定入力で複数の説明を飛ばさず、クリア時計も入場フレームには進めない。
    phaseMachine_.ResolveRequests();
    UpdatePresentation(deltaTime);
+}
+
+void TutorialProgressComponent::UpdateAdvanceHold(const GameEngine::InputActionState& confirm, float deltaTime) {
+   // ポーズなどで更新を飛ばした区間を、連続した長押しとして加算しない。
+   if (confirm.frameNumber != lastConfirmFrame_ + 1 || confirm.triggered) {
+      nextHeldSeconds_ = 0.0f;
+   }
+
+   lastConfirmFrame_ = confirm.frameNumber;
+
+   if (!confirm.held) {
+      advanceNeedsRelease_ = false;
+   }
+
+   if (!phaseSettings_.advanceOnHold || !guidePresenter_.IsReady() || !confirm.held || advanceNeedsRelease_) {
+      nextHeldSeconds_ = 0.0f;
+      return;
+   }
+
+   const float elapsed = std::isfinite(deltaTime) ? std::max(deltaTime, 0.0f) : 0.0f;
+   nextHeldSeconds_ = std::min(nextHeldSeconds_ + elapsed, nextHoldDuration_);
 }
 
 void TutorialProgressComponent::UpdateDriftPractice() {
@@ -355,6 +410,9 @@ void TutorialProgressComponent::OnEnable() {
 }
 
 void TutorialProgressComponent::OnDisable() {
+   nextHeldSeconds_ = 0.0f;
+   advanceNeedsRelease_ = true;
+
    if (auto* world = HasOwner() ? GetOwner().GetWorld() : nullptr) {
       ReleasePlayerRestrictions(*world);
    }
@@ -462,14 +520,20 @@ bool TutorialProgressComponent::RevealTargetPlanet() {
 
 nlohmann::json TutorialProgressComponent::Serialize() const {
    return nlohmann::json{{"playerObjectId", playerObjectId_}, {"targetPlanetObjectId", targetPlanetObjectId_},
-      {"goalObjectId", goalObjectId_}, {"feedbackObjectId", feedbackObjectId_}, {"promptObjectId", promptObjectId_},
+      {"goalObjectId", goalObjectId_}, {"headingObjectId", headingObjectId_}, {"feedbackObjectId", feedbackObjectId_},
+      {"promptObjectId", promptObjectId_}, {"nextPromptObjectId", nextPromptObjectId_},
+      {"nextMeterTrackObjectId", nextMeterTrackObjectId_}, {"nextMeterFillObjectId", nextMeterFillObjectId_},
+      {"nextHoldDuration", nextHoldDuration_},
+      {"backdropObjectId", backdropObjectId_},
+      {"backdropFrameObjectIds", backdropFrameObjectIds_},
       {"nextScene", nextScene_}, {"completionDelay", completionDelay_}, {"guideFadeDuration", guideFadeDuration_},
       {"transferSurfaceGap", transferSurfaceGap_}};
 }
 
 nlohmann::json TutorialProgressComponent::GetSharedParameters() const {
-   return ExtractSharedParameters({"playerObjectId", "targetPlanetObjectId", "goalObjectId", "feedbackObjectId",
-      "promptObjectId", "nextScene"});
+   return ExtractSharedParameters({"playerObjectId", "targetPlanetObjectId", "goalObjectId", "headingObjectId",
+      "feedbackObjectId", "promptObjectId", "nextPromptObjectId", "nextMeterTrackObjectId", "nextMeterFillObjectId",
+      "backdropObjectId", "backdropFrameObjectIds", "nextScene"});
 }
 
 void TutorialProgressComponent::Deserialize(const nlohmann::json& data) {
@@ -491,9 +555,35 @@ void TutorialProgressComponent::ReadParameters(const nlohmann::json& data) {
    readId("playerObjectId", playerObjectId_);
    readId("targetPlanetObjectId", targetPlanetObjectId_);
    readId("goalObjectId", goalObjectId_);
+   readId("headingObjectId", headingObjectId_);
    readId("feedbackObjectId", feedbackObjectId_);
    readId("promptObjectId", promptObjectId_);
+   readId("nextPromptObjectId", nextPromptObjectId_);
+   readId("nextMeterTrackObjectId", nextMeterTrackObjectId_);
+   readId("nextMeterFillObjectId", nextMeterFillObjectId_);
+   readId("backdropObjectId", backdropObjectId_);
    readId("nextScene", nextScene_);
+
+   if (data.contains("backdropFrameObjectIds")) {
+      const auto& frames = data.at("backdropFrameObjectIds");
+
+      if (!frames.is_array() || frames.size() != backdropFrameObjectIds_.size() ||
+          !std::ranges::all_of(frames, [](const nlohmann::json& id) {
+             return id.is_string() && !id.get_ref<const std::string&>().empty();
+          })) {
+         Logger::Fail("Tutorial backdropFrameObjectIds requires four sprite IDs.", Logger::LogChannel::Game);
+      }
+
+      backdropFrameObjectIds_ = frames.get<decltype(backdropFrameObjectIds_)>();
+   }
+
+   const float nextHoldDuration = GameEngine::JsonValue::ReadFloat(data, "nextHoldDuration", nextHoldDuration_);
+
+   if (nextHoldDuration <= 0.0f) {
+      Logger::Fail("Tutorial nextHoldDuration must be positive.", Logger::LogChannel::Game);
+   }
+
+   nextHoldDuration_ = nextHoldDuration;
 
    if (data.contains("completionDelay") && data.at("completionDelay").is_number()) {
       const float delay = data.at("completionDelay").get<float>();
@@ -549,10 +639,21 @@ void TutorialProgressComponent::DrawInspector() {
    GameEngine::EditorUI::ObjectReference("Player", playerObjectId_, "TransformComponent");
    GameEngine::EditorUI::ObjectReference("Target Planet", targetPlanetObjectId_, "SphericalGravityAttractor");
    GameEngine::EditorUI::ObjectReference("Goal", goalObjectId_, "TriggerVolumeComponent");
+   GameEngine::EditorUI::ObjectReference("Guide Heading", headingObjectId_, "UITextComponent");
    GameEngine::EditorUI::ObjectReference("Feedback Text", feedbackObjectId_, "UITextComponent");
    GameEngine::EditorUI::ObjectReference("Prompt Text", promptObjectId_, "UITextComponent");
+   GameEngine::EditorUI::ObjectReference("Next Prompt Text", nextPromptObjectId_, "UITextComponent");
+   GameEngine::EditorUI::ObjectReference("Next Meter Track", nextMeterTrackObjectId_, "RenderComponent");
+   GameEngine::EditorUI::ObjectReference("Next Meter Fill", nextMeterFillObjectId_, "RenderComponent");
+   GameEngine::EditorUI::ObjectReference("Guide Backdrop", backdropObjectId_, "MaterialComponent");
+   for (size_t side = 0; side < backdropFrameObjectIds_.size(); ++side) {
+      const std::string label = std::string("Guide Frame ") + kFrameFlowSides[side];
+      GameEngine::EditorUI::ObjectReference(label.c_str(), backdropFrameObjectIds_[side], "MaterialComponent");
+   }
+
    GameEngine::EditorUI::SceneReference("Next Scene", nextScene_);
    ImGui::DragFloat("Completion Delay", &completionDelay_, 0.1f, 0.0f, 10.0f, "%.1f s");
+   ImGui::DragFloat("Next Hold Duration", &nextHoldDuration_, 0.05f, 0.1f, 5.0f, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
    ImGui::DragFloat("Guide Fade Duration", &guideFadeDuration_, 0.01f, 0.01f, 1.0f, "%.2f s");
    ImGui::DragFloat("Transfer Surface Gap", &transferSurfaceGap_, 0.5f, 10.0f, 150.0f);
    ImGui::Text("Phase: %s  Mini Turbo: %d / %d", GetPhaseName(), miniTurboCount_, kRequiredMiniTurbos);

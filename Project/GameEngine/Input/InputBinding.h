@@ -76,6 +76,21 @@ struct InputBindingEditPart {
    std::optional<size_t> controlIndex; ///< 未設定ならバインド全体、設定時は物理入力列の添字。
 };
 
+/// @brief 操作案内の描画用文字列と、文字列中のアイコンごとの入力状態。
+struct InputPrompt {
+   std::string text;          ///< 操作アイコンを含むUTF-8文字列。
+   std::vector<bool> pressed; ///< アイコンの表示順に並ぶ押下状態。
+
+   /// @brief 空でない案内を改行して追加し、アイコンの順序に対応する押下状態も連結する。
+   void AppendLine(const InputPrompt& line);
+
+   /// @brief 押下時はすぐ反転し、解放時は経過時間に応じて通常の配色へ戻す。
+   /// @param amounts 前回の反転率。更新後も同じ案内の次回描画まで保持する。
+   /// @param sameText 前回と同じ案内ならtrue。案内を差し替えた場合は前回の反転率を破棄する。
+   /// @param deltaTime 前フレームからの実経過時間（秒）。
+   void UpdateKeycapInversion(std::vector<float>& amounts, bool sameText, float deltaTime) const;
+};
+
 /// @brief 種類に必要なデータだけを保持し、型別の操作へ委譲する入力バインド。
 struct InputBinding {
    /// @brief 有効なバインド形式のいずれか一つ。
@@ -97,8 +112,10 @@ struct InputBinding {
    /// @brief 種類と割り当て内容を表示用文字列へ変換する。
    std::string Describe() const;
 
-   /// @brief キー名・ボタン名・スティック方向をゲーム内の共通表記へ変換する。
-   std::string DescribeForPrompt() const;
+   /// @brief バインドを物理入力ごとのアイコンと押下状態に展開し、案内へ追加する。
+   /// @param playerSlot ゲームパッドを読むプレイヤー番号。キーボードは0番でのみ読む。
+   /// @param deadZone スティックが中立とみなされる範囲。
+   void AppendPromptIcons(InputPrompt& prompt, IInputBackend& backend, std::uint32_t playerSlot, float deadZone) const;
 
    /// @brief 倍率と物理入力・軸成分が有効か調べる。
    bool IsValid() const;
@@ -126,8 +143,8 @@ struct InputBinding {
    std::optional<InputBinding> Rebind(const InputPhysicalControl& control, std::optional<size_t> controlIndex) const;
 };
 
-/// @brief 操作案内を「入力：動作」の形式に整える。入力の割り当てがなければ空文字列を返す。
-std::string FormatInputPrompt(std::string_view binding, std::string_view action);
+/// @brief 割り当てがある案内に動作名を加え、「入力アイコン：動作」の表示に整える。
+InputPrompt FormatInputPrompt(InputPrompt prompt, std::string_view action);
 
 /// @brief 再割り当てに利用できるキーまたはプレイヤー0のボタンの、新しい押下を一つ捕捉する。
 /// @param allowGamepad falseならキーだけを捕捉する。

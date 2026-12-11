@@ -4,22 +4,45 @@
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
+#include "GameEngine/Object/Component/Rendering/MaterialComponent.h"
+#include "GameEngine/Object/Component/Rendering/RenderComponent.h"
 #include "GameEngine/Object/Object.h"
+#include "GameEngine/Object/Sprite/Sprite.h"
 #include <algorithm>
 #include <utility>
 
 namespace App {
-void TutorialGuidePresenter::Reset(float baseOpacity, float feedbackBaseOpacity) {
-   *this = {};
-   guideBaseOpacity_ = baseOpacity;
-   feedbackBaseOpacity_ = feedbackBaseOpacity;
+namespace {
+constexpr float kTextGapPixels = 16.0f;
+constexpr float kNextMeterGapPixels = 6.0f;
+constexpr float kBackdropPaddingPixels = 24.0f;
+constexpr float kBackdropBorderPixels = 2.0f;
 }
 
-void TutorialGuidePresenter::UpdateGuideText(const TutorialGuideState& state, GameEngine::UITextComponent* guideText_,
-   GameEngine::UITextComponent* promptText, GameEngine::UITextComponent* feedbackText, float deltaTime,
-   float guideFadeDuration_) {
-   if (!guideText_) return;
+std::array<GameEngine::Sprite*, TutorialGuideView::kSpriteCount> TutorialGuideView::SpriteElements() const {
+   std::array<GameEngine::Sprite*, kSpriteCount> elements{backdrop, nextMeterTrack, nextMeterFill};
+   std::ranges::copy(backdropFrames, elements.end() - backdropFrames.size());
+   return elements;
+}
 
+void TutorialGuidePresenter::Reset(const TutorialGuideView& view) {
+   *this = {};
+   const auto elements = view.TextElements();
+
+   for (size_t index = 0; index < elements.size(); ++index) {
+      textBaseOpacities_[index] = elements[index]->GetStyle().color.w;
+   }
+
+   const auto spriteElements = view.SpriteElements();
+
+   for (size_t index = 0; index < spriteElements.size(); ++index) {
+      const auto* material = spriteElements[index]->GetComponent<GameEngine::MaterialComponent>()->GetMaterial();
+      spriteBaseOpacities_[index] = material->GetColor().w;
+   }
+}
+
+void TutorialGuidePresenter::Update(
+   const TutorialGuideState& state, const TutorialGuideView& view, float deltaTime, float fadeDuration) {
    if (!displayedPhase_) {
       // 初回はフェードを待たず、読み込み直後から案内を読める状態にする。
       displayedPhase_ = state.phase;
@@ -32,7 +55,7 @@ void TutorialGuidePresenter::UpdateGuideText(const TutorialGuideState& state, Ga
       guideFadeState_ = GuideFadeState::FadingIn;
    }
 
-   const float visibilityStep = std::max(deltaTime, 0.0f) / std::max(guideFadeDuration_, 0.0001f);
+   const float visibilityStep = std::max(deltaTime, 0.0f) / std::max(fadeDuration, 0.0001f);
 
    if (guideFadeState_ == GuideFadeState::FadingOut) {
       guideVisibility_ = std::max(guideVisibility_ - visibilityStep, 0.0f);
@@ -50,64 +73,164 @@ void TutorialGuidePresenter::UpdateGuideText(const TutorialGuideState& state, Ga
       }
    }
 
-   // 操作の再割当・接続状態・達成回数の変化は、課題を切り替えず表示へ反映する。
-   if (*displayedPhase_ == state.phase) {
-      auto guide = BuildGuideText(state);
-      guideText_->SetText(std::move(guide.body));
+   driftFeedbackRemaining_ = std::max(0.0f, driftFeedbackRemaining_ - std::max(deltaTime, 0.0f));
 
-      if (promptText) {
-         promptText->SetText(std::move(guide.prompt));
-      }
+   // 課題が切り替わったフレームでも、フェード中の「次へ」に決定入力の反転を表示する。
+   auto guide = BuildGuideText(state, *displayedPhase_);
+   view.heading->SetText(std::move(guide.heading));
+   view.body->SetText(std::move(guide.body));
+
+   view.prompts->SetInputPrompt(std::move(guide.prompts));
+   view.nextPrompt->SetInputPrompt(
+      guide.showNext ? GameEngine::FormatInputPrompt(state.controls.confirm, "長押しで次へ") : GameEngine::InputPrompt{});
+
+   // 満了したメーターは、その説明が消えるまで満タンのまま残す。
+   UpdateNextMeter(view, *displayedPhase_ == state.phase ? state.nextHoldProgress : 1.0f);
+
+   if (*displayedPhase_ == state.phase) {
+      // 次の課題の補足文が古い本文の下へ先に現れないよう、他の段と同じ時点で切り替える。
+      UpdateFeedback(state, *view.feedback);
    }
 
-   ApplyGuideOpacity(guideText_, promptText, feedbackText);
+   UpdateLayout(view);
+   UpdateBackdropFrame(view, deltaTime);
+   ApplyGuideOpacity(view);
 }
 
-void TutorialGuidePresenter::UpdateLayout(GameEngine::UITextComponent* guideText,
-   GameEngine::UITextComponent* promptText, GameEngine::UITextComponent* feedbackText) {
-   if (!guideText || !guideText->HasOwner()) return;
-
-   const auto* guideTransform = guideText->GetOwner().GetComponent<GameEngine::TransformComponent>();
-
-   if (!guideTransform) return;
+void TutorialGuidePresenter::UpdateLayout(const TutorialGuideView& view) {
+   const auto* headingTransform = view.heading->GetOwner().GetComponent<GameEngine::TransformComponent>();
+   const auto origin = headingTransform->GetLocalPose().translation;
+   float nextY = origin.y;
+   float width = 0.0f;
 
    // 固定座標では長い説明の折り返しで重なるため、描画と同じ計測結果から次の表示位置を決める。
-   float nextY = guideTransform->GetLocalPose().translation.y +
-      GameEngine::EngineContext::MeasureText(guideText->GetText(), guideText->GetStyle()).y + 24.0f;
-
-   for (auto* text : {promptText, feedbackText}) {
-      if (!text || !text->HasOwner()) {
+   for (auto* text : view.TextElements()) {
+      if (text->GetText().empty()) {
          continue;
       }
 
-      if (auto* transform = text->GetOwner().GetComponent<GameEngine::TransformComponent>()) {
-         auto pose = transform->GetLocalPose();
+      auto* transform = text->GetOwner().GetComponent<GameEngine::TransformComponent>();
+      auto pose = transform->GetLocalPose();
+
+      if (pose.translation.x != origin.x || pose.translation.y != nextY) {
+         pose.translation.x = origin.x;
          pose.translation.y = nextY;
          transform->ApplyLocalPose(pose);
       }
 
-      if (!text->GetText().empty()) {
-         nextY += GameEngine::EngineContext::MeasureText(text->GetText(), text->GetStyle()).y + 24.0f;
+      const auto size = GameEngine::EngineContext::MeasureText(text->GetText(), text->GetStyle());
+      width = std::max(width, size.x);
+      nextY += size.y + kTextGapPixels;
+   }
+
+   if (!view.nextPrompt->GetText().empty()) {
+      const float meterY = nextY - kTextGapPixels + kNextMeterGapPixels;
+      const GameEngine::Vector2 meterPosition{origin.x, -meterY};
+      view.nextMeterTrack->SetPosition(meterPosition);
+      view.nextMeterFill->SetPosition(meterPosition);
+      nextY = meterY + view.nextMeterTrack->GetSize().y + kTextGapPixels;
+   }
+
+   // テキストは上端から下向き、Spriteは上端から上向きに数えるのでYだけ変換する。
+   const GameEngine::Vector2 backdropPosition{origin.x - kBackdropPaddingPixels, kBackdropPaddingPixels - origin.y};
+   const GameEngine::Vector2 backdropSize{
+      width + kBackdropPaddingPixels * 2.0f, nextY - origin.y - kTextGapPixels + kBackdropPaddingPixels * 2.0f};
+   const auto currentSize = view.backdrop->GetSize();
+
+   if (currentSize.x != backdropSize.x || currentSize.y != backdropSize.y) {
+      view.backdrop->SetSize(backdropSize);
+   }
+
+   view.backdrop->SetPosition(backdropPosition);
+}
+
+void TutorialGuidePresenter::UpdateNextMeter(const TutorialGuideView& view, float progress) {
+   const auto setVisible = [](GameEngine::Sprite& sprite, bool visible) {
+      auto* render = sprite.GetComponent<GameEngine::RenderComponent>();
+      auto settings = render->DescribeSettings();
+
+      if (settings.visible != visible) {
+         settings.visible = visible;
+         render->Configure(settings);
       }
+   };
+
+   const bool display = !view.nextPrompt->GetText().empty();
+   setVisible(*view.nextMeterTrack, display);
+   setVisible(*view.nextMeterFill, display && progress > 0.0f);
+
+   // 左端を原点にして塗りだけを伸ばす。進捗のたびにQuadを作り直す必要はない。
+   if (display && progress > 0.0f && progress != view.nextMeterFill->GetScale().x) {
+      view.nextMeterFill->SetScale({progress, 1.0f});
    }
 }
 
-void TutorialGuidePresenter::ApplyGuideOpacity(GameEngine::UITextComponent* guideText_,
-   GameEngine::UITextComponent* promptText, GameEngine::UITextComponent* feedbackText) {
-   if (!guideText_) return;
+void TutorialGuidePresenter::UpdateBackdropFrame(const TutorialGuideView& view, float deltaTime) {
+   using GameEngine::Matrix4x4;
+   using GameEngine::Vector2;
+   const auto size = view.backdrop->GetSize();
+   const float border = kBackdropBorderPixels;
+   const float frameWidth = size.x + 2.0f * border;
+   const float perimeter = 2.0f * (frameWidth + size.y);
+   const float horizontal = frameWidth / perimeter;
+   const float vertical = size.y / perimeter;
+   frameFlowOffset_ = AdvanceFrameFlow(frameFlowOffset_, deltaTime);
+   const float phase = frameFlowOffset_;
 
+   // ポーズと同じ帯画像を使う。下辺と左辺のUを反転し、角で隣の辺と位相をそろえる。
+   const std::array uvs{
+      Matrix4x4{{{horizontal, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {phase, 0, 0, 1}}},
+      Matrix4x4{{{0, -1, 0, 0}, {vertical, 0, 0, 0}, {0, 0, 1, 0}, {phase + horizontal, 1, 0, 1}}},
+      Matrix4x4{{{-horizontal, 0, 0, 0}, {0, -1, 0, 0}, {0, 0, 1, 0}, {phase + 2 * horizontal + vertical, 1, 0, 1}}},
+      Matrix4x4{{{0, 1, 0, 0}, {-vertical, 0, 0, 0}, {0, 0, 1, 0}, {phase + 1, 0, 0, 1}}}};
+   const std::array positions{Vector2{-border, border}, Vector2{size.x, 0.0f},
+      Vector2{-border, -size.y}, Vector2{-border, 0.0f}};
+   const std::array sizes{Vector2{frameWidth, border}, Vector2{border, size.y},
+      Vector2{frameWidth, border}, Vector2{border, size.y}};
+
+   for (size_t side = 0; side < view.backdropFrames.size(); ++side) {
+      auto* sprite = view.backdropFrames[side];
+      auto* transform = sprite->GetComponent<GameEngine::TransformComponent>();
+      auto pose = transform->GetLocalPose();
+      const auto& position = positions[side];
+      const auto currentSize = sprite->GetSize();
+
+      if (pose.translation.x != position.x || pose.translation.y != position.y) {
+         pose.translation.x = position.x;
+         pose.translation.y = position.y;
+         transform->ApplyLocalPose(pose);
+      }
+
+      if (currentSize.x != sizes[side].x || currentSize.y != sizes[side].y) {
+         sprite->SetSize(sizes[side]);
+      }
+
+      sprite->GetComponent<GameEngine::MaterialComponent>()->EditMaterial()->SetUVTransform(uvs[side]);
+   }
+}
+
+void TutorialGuidePresenter::ApplyGuideOpacity(const TutorialGuideView& view) const {
    const float easedVisibility =
       GameEngine::EvaluateUIEasing(guideVisibility_, GameEngine::UIEasingType::EaseInOutSine);
 
    // シーン側で調整された基準アルファを保ったまま、遷移分の係数だけを掛ける。
-   guideText_->SetOpacity(guideBaseOpacity_ * easedVisibility);
+   const auto elements = view.TextElements();
 
-   if (promptText) {
-      promptText->SetOpacity(guideBaseOpacity_ * easedVisibility);
+   for (size_t index = 0; index < elements.size(); ++index) {
+      elements[index]->SetOpacity(textBaseOpacities_[index] * easedVisibility);
    }
 
-   if (feedbackText) {
-      feedbackText->SetOpacity(feedbackBaseOpacity_ * easedVisibility);
+   const auto spriteElements = view.SpriteElements();
+
+   for (size_t index = 0; index < spriteElements.size(); ++index) {
+      auto* material = spriteElements[index]->GetComponent<GameEngine::MaterialComponent>()->EditMaterial();
+      auto color = material->GetColor();
+      const float opacity = spriteBaseOpacities_[index] * easedVisibility;
+
+      if (color.w != opacity) {
+         color.w = opacity;
+         material->SetColor(color);
+      }
    }
 }
 
@@ -126,14 +249,7 @@ void TutorialGuidePresenter::ShowLandingResult(LandingResult result) {
 }
 
 void TutorialGuidePresenter::UpdateFeedback(
-   const TutorialGuideState& state, GameEngine::UITextComponent* feedbackText_, float deltaTime) {
-   if (!feedbackText_) return;
-
-   driftFeedbackRemaining_ = std::max(0.0f, driftFeedbackRemaining_ - std::max(deltaTime, 0.0f));
-
-   // 次の課題の補足文が古い本文の下へ先に現れないよう、文面と配置の切り替えを完全透明時まで待つ。
-   if (guideFadeState_ == GuideFadeState::FadingOut) return;
-
+   const TutorialGuideState& state, GameEngine::UITextComponent& feedbackText) {
    std::string feedback;
 
    if (state.phase == Phase::DriftPractice) {
@@ -149,6 +265,8 @@ void TutorialGuidePresenter::UpdateFeedback(
          feedback = state.controls.usesDriftButton ? "ドリフト操作を押しながら曲がりましょう。"
                                                   : "同じ方向へ曲がり続けると、ドリフトが始まります。";
       }
+      feedback = "ミニターボ　" + std::to_string(state.miniTurboCount) + " / " +
+         std::to_string(state.requiredMiniTurbos) + "\n" + feedback;
    } else if (state.phase == Phase::JumpPractice) {
       feedback = state.isAirborne ? "ジャンプ中！　この惑星に着地してみましょう。" : "ジャンプ 0 / 1";
    } else if (state.phase == Phase::AirControlIntro) {
@@ -167,77 +285,71 @@ void TutorialGuidePresenter::UpdateFeedback(
             feedback = "姿勢OK！　車体の底と地表を平行に保ちましょう。";
          } else {
             feedback = "ピッチやロールの操作で、姿勢を地表に合わせましょう。";
-
-            if (const auto prompts = state.controls.AirPrompts(); !prompts.empty()) {
-               feedback += '\n';
-               feedback += prompts;
-            }
          }
       } else {
          feedback = landingFeedback_;
       }
    }
 
-   feedbackText_->SetText(feedback);
+   feedbackText.SetText(std::move(feedback));
 }
 
-TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(const TutorialGuideState& state) {
+TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(
+   const TutorialGuideState& state, Phase displayedPhase) {
    const auto& controls = state.controls;
-   const auto next = GameEngine::FormatInputPrompt(controls.confirm, "次へ");
-   const auto asLine = [](std::string prompt) {
-      if (!prompt.empty()) {
-         prompt += '\n';
-      }
 
-      return prompt;
-   };
-
-   switch (state.phase) {
+   switch (displayedPhase) {
       case Phase::DrivingIntro:
-         return {"地上では自動で前進し、徐々に最高速度へ近づきます。\n"
-                 "練習中は、左下の速度メーターを確認しましょう。", next};
+         return {"走行", "地上では自動で前進し、徐々に最高速度へ近づきます。\n"
+                         "練習中は、左下の速度メーターを確認しましょう。", {}, true};
       case Phase::DriftIntro: {
          const std::string intro = controls.usesDriftButton
-                                      ? "ドリフト操作を押しながら曲がると、ドリフトします。\n"
+                                      ? "ドリフト操作を押しながら曲がりましょう。\n"
                                       : "同じ方向へ曲がり続けると、ドリフトします。\n";
          const std::string release = controls.usesDriftButton ? "ドリフト操作を離す" : "旋回入力を戻す";
-         return {intro + asLine(controls.DriftPrompt()) +
-                    "ターボがたまったら" + release + "と発動！　最高速度へ早く到達できます。", next};
+         return {"ドリフト", intro + "ターボがたまったら、" + release + "と発動します。\n"
+                                   "ターボで最高速度へ早く到達できます。",
+            controls.DriftPrompt(), true};
       }
       case Phase::DriftPractice: {
-         const std::string release = controls.usesDriftButton ? "ドリフト操作を離し" : "旋回入力を戻し";
-         const auto required = std::to_string(state.requiredMiniTurbos);
-         return {"ドリフトを続けてから" + release + "、ミニターボを" + required + "回発動しましょう。\n" +
-                    asLine(controls.DriftPrompt()) + "ミニターボ " + std::to_string(state.miniTurboCount) + " / " +
-                    required, {}};
+         const std::string release = controls.usesDriftButton ? "ドリフト操作を離す" : "旋回入力を戻す";
+         return {"ドリフト練習", "ターボがたまったら、" + release + "と発動します。",
+            controls.DriftPrompt()};
       }
       case Phase::JumpIntro:
-         return {"次はジャンプを練習します。\n" + asLine(controls.JumpPrompt()) +
-                    "速度が速いほど遠くへ飛べます。", next};
+         return {"ジャンプ", "速度が速いほど遠くへ飛べます。", controls.JumpPrompt(), true};
       case Phase::JumpPractice:
-         return {"ジャンプしましょう。\n" + asLine(controls.JumpPrompt()) +
-                    "最初の惑星へ着地すると、次の説明へ進みます。", {}};
+         return {"ジャンプ練習", "一度ジャンプして、最初の惑星へ着地しましょう。", controls.JumpPrompt()};
       case Phase::AirControlIntro:
-         return {"空中では機体を前後・左右に回転できます。\n" + asLine(controls.AirPrompts()) +
-                    "車体の底を地表と平行にして着地すると速度を維持でき、大きく傾くと減速します。", next};
-      case Phase::AirControlPractice:
-         return {"ジャンプし、空中で機体を回転させてみましょう。\n" + asLine(controls.JumpPrompt()) +
-                    asLine(controls.AirPrompts()) +
-                    "機体を傾けてから最初の惑星へ着地すると、次へ進みます。", {}};
+         return {"空中の姿勢操作", "空中では機体を前後・左右に回転できます。\n"
+                                  "車体の底を地表と平行にすると、着地で減速しません。\n"
+                                  "大きく傾いたまま着地すると減速します。",
+            controls.AirPrompts(), true};
+      case Phase::AirControlPractice: {
+         auto prompts = controls.JumpPrompt();
+         prompts.AppendLine(controls.AirPrompts());
+         return {"空中の姿勢操作を練習", "ジャンプして機体を傾け、最初の惑星へ着地しましょう。",
+            std::move(prompts)};
+      }
       case Phase::GoalGuidanceIntro:
-         return {"画面右下のミニマップで、二つ目の惑星にあるゴールと距離を確認しましょう。\n" +
-                    GameEngine::FormatInputPrompt(controls.view, "ミニマップの回転"), next};
-      case Phase::PlanetTransfer:
-         return {"二つ目の惑星に向けてジャンプしましょう。\n" + asLine(controls.JumpPrompt()) +
-                    "空中で姿勢を調整し、車体の底を地表に合わせて着地しましょう。", {}};
+         return {"ミニマップ", "画面右下で、二つ目の惑星にあるゴールと距離を確認しましょう。",
+            GameEngine::FormatInputPrompt(controls.view, "ミニマップの回転"), true};
+      case Phase::PlanetTransfer: {
+         auto prompts = controls.JumpPrompt();
+         prompts.AppendLine(controls.AirPrompts());
+         return {"惑星間ジャンプ", "二つ目の惑星に向けてジャンプしましょう。\n"
+                                  "車体の底を地表に合わせて着地します。",
+            std::move(prompts)};
+      }
       case Phase::Goal:
-         return {"二つ目の惑星に到着！　ミニマップを見ながら、赤い旗を目指しましょう。", {}};
+         return {"ゴールへ", "ミニマップを見ながら、赤い旗を目指しましょう。",
+            state.isAirborne ? controls.AirPrompts() : GameEngine::InputPrompt{}};
       case Phase::Complete:
          if (state.transitionFailed) {
-            return {"次のシーンを開けませんでした。", GameEngine::FormatInputPrompt(controls.confirm, "再試行")};
+            return {"チュートリアル完了", "次のシーンを開けませんでした。",
+               GameEngine::FormatInputPrompt(controls.confirm, "再試行")};
          }
-         return {"ゴールに到着しました。ドリフト・ジャンプ・姿勢操作を使ってレースへ！\n"
-                 "まもなくゲームを開始します。", {}};
+         return {"チュートリアル完了", "ゴールに到着しました。まもなくレースを開始します。", {}};
    }
 
    return {};

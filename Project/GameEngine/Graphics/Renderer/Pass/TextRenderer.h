@@ -5,9 +5,11 @@
 #include "GameEngine/Math/Types/Transform.h"
 #include <d3d12.h>
 #include <wrl.h>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -37,10 +39,13 @@ public:
    /// @param layoutHeight UIを配置する論理画面高
    /// @param viewportWidth 出力の縦横比を考慮した論理ビューポート幅
    /// @param viewportHeight 出力の縦横比を考慮した論理ビューポート高
+   /// @param matrix 指定時は画面アンカーとTransformに代えて適用する行列
+   /// @param keycapInversion アイコンごとの反転率。省略した要素は通常色。
    /// @return アトラスページごとの描画コマンドデータ
    std::vector<TextDrawData> QueueText(const TextLayoutResult& layout, const TextStyle& style,
       const Transform& transform, size_t visibleGlyphCount, uint32_t layoutWidth, uint32_t layoutHeight,
-      float viewportWidth, float viewportHeight, const Matrix4x4* matrix = nullptr);
+      float viewportWidth, float viewportHeight, const Matrix4x4* matrix = nullptr,
+      std::span<const float> keycapInversion = {});
 
    /// @brief 画像や単色図形を描く四角形の内容。
    enum class QuadFill { Image = 3, SolidCircle = 4 };
@@ -70,7 +75,17 @@ private:
       Vector2 position;        ///< 画面に配置した文字頂点の位置（ピクセル）。
       Vector2 texCoord;        ///< テクスチャ座標。
       Vector4 color;           ///< 表示色のRGBA成分。
-      Vector4 atlasParameters; ///< xyはアトラス寸法、zは距離範囲、wはMSDFなどのアトラス形式。
+      Vector4 atlasParameters;                  ///< xyは寸法、zは距離範囲または枠幅、wは描画種別。
+      std::array<std::uint32_t, 2> maskRange{}; ///< キー枠のマスクを参照する先頭と終端。
+   };
+
+   /// @brief キー枠内のグリフを透明に抜くためにGPUへ渡す配置データ。
+   struct KeycapMaskGlyph {
+      Vector2 position;        ///< キー枠の左上から見たグリフの位置（ピクセル）。
+      Vector2 inverseSize;     ///< グリフの表示寸法の逆数。
+      Vector2 uvMin;           ///< グリフ画像の左上を参照する正規化UV。
+      Vector2 uvSize;          ///< グリフ画像の幅と高さに対応する正規化UV差分。
+      Vector4 atlasParameters; ///< xyはアトラス寸法、zは距離範囲、wはアトラス形式。
    };
 
    /// @brief 同じフォントアトラスを参照するグリフの描画データ。
@@ -88,6 +103,7 @@ private:
    };
 
    bool EnsureBufferCapacity(size_t vertexCount, size_t indexCount);
+   bool UploadKeycapMask();
    static Vector2 CalculateAnchorPosition(UIAnchor anchor, uint32_t screenWidth, uint32_t screenHeight);
    static Vector2 TransformPoint(const Vector2& point, const Transform& transform, const Vector2& origin);
 
@@ -97,10 +113,13 @@ private:
    Microsoft::WRL::ComPtr<ID3D12Resource> vertexBuffer_;   ///< 頂点データを保持するバッファ。
    Microsoft::WRL::ComPtr<ID3D12Resource> indexBuffer_;    ///< 三角形の頂点参照番号を保持するバッファ。
    Microsoft::WRL::ComPtr<ID3D12Resource> viewportBuffer_; ///< テキスト描画先のビューポート寸法を保持するバッファ。
+   Microsoft::WRL::ComPtr<ID3D12Resource> keycapMaskBuffer_; ///< キー枠の抜き文字に使うグリフ配置のバッファ。
    D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};           ///< 頂点バッファを描画入力へ設定するビュー。
    D3D12_INDEX_BUFFER_VIEW indexBufferView_{};             ///< インデックスバッファを描画入力へ設定するビュー。
    std::vector<TextVertex> vertices_;                      ///< メッシュを構成する頂点データ。
    std::vector<uint32_t> indices_;                         ///< 三角形を構成する頂点配列への参照番号。
+   std::vector<KeycapMaskGlyph> keycapMask_;                ///< 描画フレーム内の抜き文字の配置。
+   size_t keycapMaskCapacity_ = 0;                          ///< キー枠のマスクバッファに格納できるグリフ数。
    size_t vertexCapacity_ = 0;                             ///< 再確保せずに格納できる頂点数。
    size_t indexCapacity_ = 0;                              ///< 再確保せずに格納できるインデックス数。
    float viewportWidth_ = 1.0f;                            ///< 実際の描画ビューポートの横幅（ピクセル）。

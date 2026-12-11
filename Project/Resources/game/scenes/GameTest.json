@@ -4454,6 +4454,12 @@
                },
                "enabled": true,
                "typeName": "RaceResultUIComponent"
+            },
+            {
+               "data": {},
+               "enabled": true,
+               "parameterAssetId": "game/parameters/MenuAudioSource.json",
+               "typeName": "AudioSourceComponent"
             }
          ],
          "id": "UIText:RaceResultUI",
