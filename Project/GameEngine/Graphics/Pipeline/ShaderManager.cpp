@@ -242,8 +242,9 @@ ShaderReflectionInfo ShaderManager::ExtractReflectionInfo(IDxcBlob* shaderBlob, 
 
    // 改名された別ステージのバイナリをPSOへ渡さないよう、ファイル名と実体も照合する。
    const auto stage = std::ranges::find(kShaderStages, type, &ShaderStage::type);
+   const UINT reflectedVersionType = D3D12_SHVER_GET_TYPE(shaderDesc.Version);
 
-   if (stage == std::end(kShaderStages) || D3D12_SHVER_GET_TYPE(shaderDesc.Version) != stage->versionType) {
+   if (stage == std::end(kShaderStages) || reflectedVersionType != static_cast<UINT>(stage->versionType)) {
       return info;
    }
 
