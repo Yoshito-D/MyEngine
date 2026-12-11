@@ -372,21 +372,21 @@ bool EngineContext::HasInputTrigger(uint32_t playerSlot) {
           sInput_->HasInputTrigger(playerSlot, CanReadMouseInput());
 }
 
-std::string EngineContext::DescribeInputActionBindings(
+InputPrompt EngineContext::GetInputActionPrompt(
    const std::string& actionMap, const std::string& actionId, uint32_t playerSlot) {
    if (!sInputActionService_) {
       return {};
    }
 
    if (IsGamepadConnected(playerSlot)) {
-      auto description = sInputActionService_->DescribeActionBindings(actionMap, actionId, true);
+      auto prompt = sInputActionService_->GetActionPrompt(actionMap, actionId, true, playerSlot);
 
-      if (!description.empty()) {
-         return description;
+      if (!prompt.text.empty()) {
+         return prompt;
       }
    }
 
-   return playerSlot == 0 ? sInputActionService_->DescribeActionBindings(actionMap, actionId, false) : std::string{};
+   return playerSlot == 0 ? sInputActionService_->GetActionPrompt(actionMap, actionId, false, playerSlot) : InputPrompt{};
 }
 
 SceneRequestStatus EngineContext::RequestSceneChange(const std::string& name) {
@@ -394,9 +394,10 @@ SceneRequestStatus EngineContext::RequestSceneChange(const std::string& name) {
 }
 
 void EngineContext::SetCameraTransition(
-   float opacity, float letterboxProgress, std::string_view caption, const TextStyle& captionStyle) {
+   float opacity, float letterboxProgress, InputPrompt caption, const TextStyle& captionStyle) {
    if (sRenderer_) {
-      sRenderer_->SetCameraTransition(opacity, letterboxProgress, caption, captionStyle);
+      sRenderer_->SetCameraTransition(
+         opacity, letterboxProgress, std::move(caption), captionStyle, GetUnscaledDeltaTime());
    }
 }
 

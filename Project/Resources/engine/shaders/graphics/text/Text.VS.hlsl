@@ -7,14 +7,15 @@ struct TextViewport {
 
 ConstantBuffer<TextViewport> gTextViewport : register(b0);
 
-// TextRenderer::TextVertexおよびtext_pipeline.jsonのbyte offsetと一致する48バイト頂点形式。
+// TextRenderer::TextVertexおよびtext_pipeline.jsonのbyte offsetと一致する56バイト頂点形式。
 struct VertexShaderInput {
    float2 position : POSITION0; ///< 画面に配置した文字頂点の位置（ピクセル）。
    float2 texCoord : TEXCOORD0; ///< テクスチャ座標。
    float4 color : COLOR0;       ///< 表示色のRGBA成分。
 
    // xy:アトラス寸法、z:距離場レンジ、w:ビットマップ/MSDF種別。PSでカバレッジ計算に使用する。
-   float4 atlasParameters : TEXCOORD1; ///< xyはアトラス寸法、zは距離範囲、wはMSDFなどのアトラス形式。
+   float4 atlasParameters : TEXCOORD1; ///< xyは寸法、zは距離範囲または枠幅、wは描画種別。
+   uint2 maskRange : TEXCOORD2;          ///< キー枠のマスクを参照する先頭と終端。
 };
 
 // texCoord・頂点色・アトラス情報はPSへ補間して渡し、VSは座標系変換だけを担当する。
@@ -22,7 +23,8 @@ struct VertexShaderOutput {
    float4 position : SV_POSITION;      ///< ラスタライズに使うクリップ空間の同次位置。
    float2 texCoord : TEXCOORD0;        ///< テクスチャ座標。
    float4 color : COLOR0;              ///< 表示色のRGBA成分。
-   float4 atlasParameters : TEXCOORD1; ///< xyはアトラス寸法、zは距離範囲、wはMSDFなどのアトラス形式。
+   float4 atlasParameters : TEXCOORD1;    ///< xyは寸法、zは距離範囲または枠幅、wは描画種別。
+   nointerpolation uint2 maskRange : TEXCOORD2; ///< キー枠のマスクを参照する先頭と終端。
 };
 
 VertexShaderOutput main(VertexShaderInput input) {
@@ -38,5 +40,6 @@ VertexShaderOutput main(VertexShaderInput input) {
    output.texCoord = input.texCoord;
    output.color = input.color;
    output.atlasParameters = input.atlasParameters;
+   output.maskRange = input.maskRange;
    return output;
 }

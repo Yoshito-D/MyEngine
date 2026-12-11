@@ -29,7 +29,7 @@ struct MaterialAsset {
 struct MeshData {
    std::vector<Mesh::VertexData> vertices; ///< メッシュを構成する頂点データ。
    std::vector<uint32_t> indices;          ///< 三角形を構成する頂点配列への参照番号。
-   uint32_t materialIndex; // このメッシュが使用するマテリアルのインデックス
+   uint32_t materialIndex;                 // このメッシュが使用するマテリアルのインデックス
 };
 
 struct Node {
@@ -103,7 +103,7 @@ class SkinCluster {
    std::vector<GpuSkinningConstants*> mappedSkinningConstants_;
    std::vector<D3D12_RESOURCE_STATES> skinnedVertexResourceStates_; ///< スキニング出力バッファごとの現在の遷移状態。
    Microsoft::WRL::ComPtr<ID3D12Resource> paletteResource_;         ///< ジョイント行列パレットを格納するGPUリソース。
-   std::span<GpuSkinningPaletteEntry> mappedPalette_; // マップされたスケルトン行列データへのスパン
+   std::span<GpuSkinningPaletteEntry> mappedPalette_;               // マップされたスケルトン行列データへのスパン
    std::pair<D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE>
       paletteSrvHandle_; // パレット用のCPU/GPUディスクリプタハンドル
 
@@ -173,9 +173,9 @@ public:
 /// @brief モデルデータを表す構造体
 struct ModelData {
    std::map<std::string, JointWeightData> skinClusterData; ///< ジョイント名ごとのバインド行列と頂点ウェイト。
-   std::vector<MeshData> meshes;         // 複数メッシュ対応
-   std::vector<MaterialAsset> materials; // 複数マテリアル対応
-   Node rootNode;                        // ルートノード
+   std::vector<MeshData> meshes;                           // 複数メッシュ対応
+   std::vector<MaterialAsset> materials;                   // 複数マテリアル対応
+   Node rootNode;                                          // ルートノード
 };
 
 /// @brief モデルアセットクラス
@@ -252,17 +252,17 @@ public:
    bool HasSkinningData() const { return hasSkinningData_; }
 
 private:
-   std::string assetId_;                                     ///< このモデルの完全なアセットID。
-   ModelData modelData_;                                     ///< 読み込み済みのメッシュ・マテリアル・スキニング情報。
-   Collider::AABB localBounds_{};                             ///< 読み込み時に計算した全メッシュの境界。
-   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> vertexResources_;     // 複数リソース
-   std::vector<D3D12_VERTEX_BUFFER_VIEW> vertexBufferViews_; // 複数ビュー
-   std::vector<Mesh::VertexData*> mappedVertexData_;         // 複数マップデータ
-   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> indexResources_;      // 複数インデックスバッファ
-   std::vector<D3D12_INDEX_BUFFER_VIEW> indexBufferViews_;   // 複数インデックスビュー
-   std::vector<uint32_t*> mappedIndexData_;                  // 複数インデックスマップデータ
-   std::optional<Skeleton> skeleton_;                        // スケルトン（オプション）
-   std::optional<SkinCluster> skinCluster_;                  ///< 描画インスタンスが持つスキニング用の状態とリソース。
+   std::string assetId_;          ///< このモデルの完全なアセットID。
+   ModelData modelData_;          ///< 読み込み済みのメッシュ・マテリアル・スキニング情報。
+   Collider::AABB localBounds_{}; ///< 読み込み時に計算した全メッシュの境界。
+   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> vertexResources_; // 複数リソース
+   std::vector<D3D12_VERTEX_BUFFER_VIEW> vertexBufferViews_;             // 複数ビュー
+   std::vector<Mesh::VertexData*> mappedVertexData_;                     // 複数マップデータ
+   std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> indexResources_;  // 複数インデックスバッファ
+   std::vector<D3D12_INDEX_BUFFER_VIEW> indexBufferViews_;               // 複数インデックスビュー
+   std::vector<uint32_t*> mappedIndexData_;                              // 複数インデックスマップデータ
+   std::optional<Skeleton> skeleton_;                                    // スケルトン（オプション）
+   std::optional<SkinCluster> skinCluster_;   ///< 描画インスタンスが持つスキニング用の状態とリソース。
    GraphicsDevice* graphicsDevice_ = nullptr; ///< GPUリソースの生成とディスクリプタ割り当てに使うデバイスへの参照。
    bool hasSkinningData_ = false;             ///< スキニングボーン情報を含むモデルか。
 

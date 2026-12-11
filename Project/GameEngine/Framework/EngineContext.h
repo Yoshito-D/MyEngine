@@ -272,9 +272,9 @@ public:
    /// @brief キー・指定スロットのゲームパッドと、許可されている場合のマウスに新しい操作があったか返す。
    static bool HasInputTrigger(uint32_t playerSlot = 0);
 
-   /// @brief ゲームパッド接続中はその割り当てを優先し、利用できる操作を案内用の文字列で返す。
+   /// @brief ゲームパッド接続中はその割り当てを優先し、利用できる操作と押下状態を返す。
    /// @param playerSlot ゲームパッドの接続状態を参照するプレイヤー番号。キーボードは0番でのみ使う。
-   static std::string DescribeInputActionBindings(
+   static InputPrompt GetInputActionPrompt(
       const std::string& actionMap, const std::string& actionId, uint32_t playerSlot = 0);
 
    //================================================================
@@ -292,7 +292,7 @@ public:
    /// @param caption 下側の黒帯に表示する案内。空なら表示しない。
    /// @param captionStyle 案内に使用するフォント、サイズ、色。
    static void SetCameraTransition(
-      float opacity, float letterboxProgress, std::string_view caption = {}, const TextStyle& captionStyle = {});
+      float opacity, float letterboxProgress, InputPrompt caption = {}, const TextStyle& captionStyle = {});
 
    /// @brief オーバーレイの背後へ適用するぼかし強度を描画サービスへ渡す。
    /// @param strength 0で無効、1で最大のぼかし。非有限値は0として扱う。

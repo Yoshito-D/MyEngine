@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include "GameEngine/Graphics/Renderer/Renderer.h"
 #include "GameEngine/Graphics/Renderer/DrawCommandFactory.h"
+#include "GameEngine/Input/InputBinding.h"
 #include "GameEngine/Graphics/Renderer/Pass/DrawCommandExecutor.h"
 #include <utility>
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
@@ -524,7 +525,9 @@ void Renderer::EndFrame() {
    FlushLineRenderer(postProcessLineRenderer_.get(), RenderPass::PostProcess);
 
    DrawCameraLetterbox();
-   textRenderer_->UploadBuffers();
+   if (!textRenderer_->UploadBuffers()) {
+      Logger::Fail("[Renderer] Failed to upload text geometry.");
+   }
 
    // 次のフレームに備えてクリア
    lineRenderer_->Clear();
@@ -578,7 +581,7 @@ void Renderer::DrawTrail(TrailComponent& trail) {
 void Renderer::DrawSceneText(UITextComponent& text, const Transform& pose, FontManager& fonts) {
    const auto commands = textRenderer_->QueueText(text.GetLayout(fonts), text.GetStyle(), pose,
       text.GetVisibleGlyphCount(), Window::kUiReferenceWidth, Window::kUiReferenceHeight,
-      uiViewportSize_.x, uiViewportSize_.y);
+      uiViewportSize_.x, uiViewportSize_.y, nullptr, text.GetKeycapInversion());
 
    for (const auto& command : commands) {
       SubmitDrawCommand(DrawCommand(RenderPass::PostProcess, command));
@@ -627,10 +630,11 @@ void Renderer::SetSceneTransitionOpacity(float opacity) {
 }
 
 void Renderer::SetCameraTransition(
-   float opacity, float letterboxProgress, std::string_view caption, const TextStyle& captionStyle) {
+   float opacity, float letterboxProgress, InputPrompt caption, const TextStyle& captionStyle, float deltaTime) {
    cameraTransitionOpacity_ = std::isfinite(opacity) ? std::clamp(opacity, 0.0f, 1.0f) : 0.0f;
    letterboxProgress_ = std::isfinite(letterboxProgress) ? std::clamp(letterboxProgress, 0.0f, 1.0f) : 0.0f;
-   letterboxCaption_ = caption;
+   caption.UpdateKeycapInversion(letterboxKeycapInversion_, letterboxCaption_ == caption.text, deltaTime);
+   letterboxCaption_ = std::move(caption.text);
    letterboxCaptionStyle_ = captionStyle;
    UpdateTransitionOpacity();
 }

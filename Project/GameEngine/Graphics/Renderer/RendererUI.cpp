@@ -24,7 +24,7 @@ void Renderer::DrawManagedUI(Object& object, const UIElementLayout& item, bool e
       style.color.w *= item.opacity;
       const auto commands = textRenderer_->QueueText(text->GetLayout(*fonts), style, Transform{},
          text->GetVisibleGlyphCount(), Window::kUiReferenceWidth, Window::kUiReferenceHeight, uiViewportSize_.x,
-         uiViewportSize_.y, &item.matrix);
+         uiViewportSize_.y, &item.matrix, text->GetKeycapInversion());
       for (const auto& command : commands) {
          SubmitDrawCommand(DrawCommand(RenderPass::Overlay, command));
       }
@@ -125,7 +125,8 @@ void Renderer::DrawCameraLetterbox() {
    const auto matrix = MakeTranslateMatrix({uiViewportSize_.x - layout.size.x - kCaptionMargin,
       uiViewportSize_.y - (height + layout.size.y) * 0.5f, 0.0f});
    const auto commands = textRenderer_->QueueText(layout, style, Transform{}, UITextComponent::kShowAllGlyphs,
-      Window::kUiReferenceWidth, Window::kUiReferenceHeight, uiViewportSize_.x, uiViewportSize_.y, &matrix);
+      Window::kUiReferenceWidth, Window::kUiReferenceHeight, uiViewportSize_.x, uiViewportSize_.y, &matrix,
+      letterboxKeycapInversion_);
 
    for (const auto& command : commands) {
       SubmitDrawCommand(DrawCommand(RenderPass::Overlay, command));

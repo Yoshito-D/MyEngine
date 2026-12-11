@@ -9,6 +9,7 @@
 #include <cmath>
 #include <algorithm>
 
+#include "GameEngine/Input/InputBinding.h"
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameEngine/Math/Types/Vector2.h"
 #include <cstdint>
@@ -20,28 +21,28 @@ struct InputActionState;
 
 namespace App {
 
-/// @brief 車両操作・視点操作・決定に現在割り当てられているゲーム内案内用の入力名。
+/// @brief 車両操作・視点操作・決定の案内用アイコンと現在の押下状態。
 struct VehicleControlLabels {
-   std::string steer;          ///< 左右の旋回操作。
-   std::string drift;          ///< 専用ボタン方式のドリフト操作。
+   GameEngine::InputPrompt steer;          ///< 左右の旋回操作。
+   GameEngine::InputPrompt drift;          ///< 専用ボタン方式のドリフト操作。
    bool usesDriftButton = false; ///< 専用ボタンを押しながら旋回する設定かどうか。
-   std::string pitch;   ///< 空中での前後姿勢操作。
-   std::string roll;    ///< 空中での左右姿勢操作。
-   std::string jump;    ///< ジャンプ操作。
-   std::string view;    ///< 視点を回転する操作。
-   std::string confirm; ///< 説明などを進める決定操作。
+   GameEngine::InputPrompt pitch;   ///< 空中での前後姿勢操作。
+   GameEngine::InputPrompt roll;    ///< 空中での左右姿勢操作。
+   GameEngine::InputPrompt jump;    ///< ジャンプ操作。
+   GameEngine::InputPrompt view;    ///< 視点を回転する操作。
+   GameEngine::InputPrompt confirm; ///< 説明などを進める決定操作。
 
    /// @brief 車両のドリフト方式に合った操作案内を返す。
-   std::string DriftPrompt() const;
+   GameEngine::InputPrompt DriftPrompt() const;
 
    /// @brief ジャンプ操作の共通案内を返す。
-   std::string JumpPrompt() const;
+   GameEngine::InputPrompt JumpPrompt() const;
 
    /// @brief 地上の操作案内を、割り当てが存在する行だけにまとめる。
-   std::string GroundPrompts() const;
+   GameEngine::InputPrompt GroundPrompts() const;
 
    /// @brief 空中の操作案内を、割り当てが存在する行だけにまとめる。
-   std::string AirPrompts() const;
+   GameEngine::InputPrompt AirPrompts() const;
 };
 
 /// @brief 車両と追従カメラが利用するゲーム固有入力を提供するコンポーネント
@@ -84,8 +85,8 @@ public:
    /// @return 押された瞬間ならtrue
    bool IsJumpTriggered() const;
 
-   /// @brief 決定ボタンがこのフレームに押されたかを同じプレイヤースロットで取得する。
-   bool IsConfirmTriggered() const;
+   /// @brief 同じプレイヤーの決定アクションの押下・長押し状態を返す。
+   const GameEngine::InputActionState& GetConfirmState() const;
 
    /// @brief プレイヤーの割り当て・接続状態・ドリフト方式から案内用の入力名を取得する。
    /// @param input 対象車両の入力部品。未指定時は先頭プレイヤーの継続操舵用案内を返す。

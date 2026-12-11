@@ -5,6 +5,7 @@
 #include "GameProject/App/Component/Race/UI/RaceTimeFormatting.h"
 #include "GameProject/App/Component/UI/MenuSelectionAnimationComponent.h"
 #include "GameEngine/Framework/EngineContext.h"
+#include "GameEngine/Object/Component/Audio/AudioSourceComponent.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Scene/SceneWorld.h"
@@ -87,6 +88,10 @@ void RaceResultUIComponent::Update(float) {
    if (navigation_.Move(*animation, navigationDirection)) {
       animation->Select(navigation_.GetSelectedIndex());
       RefreshSelectionText(*animation);
+
+      if (auto* audioSource = GetOwner().GetComponent<GameEngine::AudioSourceComponent>()) {
+         audioSource->PlayOneShot("cursor");
+      }
    }
 
    const auto& confirmAction = GameEngine::EngineContext::GetInputActionState("UI", "UI.Confirm", 0);
@@ -149,6 +154,11 @@ bool RaceResultUIComponent::ConfirmSelection(MenuSelectionAnimationComponent& an
    }
 
    animation.ConfirmSelection();
+
+   if (auto* audioSource = GetOwner().GetComponent<GameEngine::AudioSourceComponent>()) {
+      audioSource->PlayOneShot("decision");
+   }
+
    resultRequested_ = true;
    return true;
 }

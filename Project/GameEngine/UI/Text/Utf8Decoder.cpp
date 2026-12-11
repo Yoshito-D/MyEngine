@@ -86,9 +86,12 @@ std::vector<char32_t> DecodeUtf8(std::string_view text) {
 size_t CountRenderableCodePoints(std::string_view text) {
    const auto codePoints = DecodeUtf8(text);
 
-   // 改行コードは配置数から除外する一方、空白や置換文字は描画進行に必要なので数える。
+   // 改行と書式記号は配置数から除外する一方、空白や置換文字は描画進行に必要なので数える。
    return static_cast<size_t>(std::count_if(codePoints.begin(), codePoints.end(),
-      [](char32_t codePoint) { return codePoint != U'\n' && codePoint != U'\r'; }));
+      [](char32_t codePoint) {
+         return codePoint != U'\n' && codePoint != U'\r' &&
+                !IsInlineKeycapBegin(codePoint) && codePoint != kInlineKeycapEnd;
+      }));
 }
 
 } // namespace GameEngine

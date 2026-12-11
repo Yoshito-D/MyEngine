@@ -93,6 +93,8 @@ const char* UITextComponent::GetTypeName() const {
 }
 
 void UITextComponent::SetText(std::string text) {
+   keycapInversion_.clear();
+
    if (text_ == text) return;
 
    text_ = std::move(text);
@@ -106,6 +108,17 @@ void UITextComponent::SetText(std::u8string_view text) {
    // エンジン内部の本文は UTF-8 バイト列を std::string で保持する。
    // ここでは文字コード変換を行わず、char8_t の所有権だけを通常文字列へコピーする。
    SetText(std::string(reinterpret_cast<const char*>(text.data()), text.size()));
+}
+
+void UITextComponent::SetInputPrompt(InputPrompt prompt) {
+   const bool sameText = text_ == prompt.text;
+
+   if (!sameText) {
+      SetText(std::move(prompt.text));
+   }
+
+   // 配色だけが動くフレームは、文字配置のキャッシュと本文の版数を保つ。
+   prompt.UpdateKeycapInversion(keycapInversion_, sameText, EngineContext::GetUnscaledDeltaTime());
 }
 
 void UITextComponent::SetStyle(const TextStyle& style) {

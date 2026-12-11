@@ -348,9 +348,18 @@
       "Sprite:SpeedGaugeFill",
       "Sprite:SpeedGaugeFrame",
       "UIText:SpeedGaugeText",
-      "UIText:TutorialFeedback",
+      "Sprite:TutorialBackdrop",
+      "Sprite:TutorialBackdropFrameTop",
+      "Sprite:TutorialBackdropFrameRight",
+      "Sprite:TutorialBackdropFrameBottom",
+      "Sprite:TutorialBackdropFrameLeft",
+      "UIText:TutorialHeading",
+      "UIText:TutorialGuide",
       "UIText:TutorialPrompt",
-      "UIText:TutorialGuide"
+      "Sprite:TutorialNextMeterTrack",
+      "Sprite:TutorialNextMeterFill",
+      "UIText:TutorialNextPrompt",
+      "UIText:TutorialFeedback"
    ],
    "objects": [
       {
@@ -2286,38 +2295,31 @@
          "parentId": ""
       },
       {
+         "assetId": "white1x1",
          "components": [
             {
                "data": {
-                  "name": "TutorialFeedback"
+                  "name": "TutorialBackdrop"
                },
                "enabled": true,
                "typeName": "ObjectNameComponent"
             },
             {
                "data": {
-                  "parentEntityId": "",
                   "rotation": [
-                     0.0,
-                     0.0,
-                     0.0
+                     0,
+                     0,
+                     0
                   ],
-                  "rotationQuaternion": [
-                     0.0,
-                     0.0,
-                     0.0,
-                     1.0
-                  ],
-                  "rotationSource": "euler",
                   "scale": [
-                     1.0,
-                     1.0,
-                     1.0
+                     1,
+                     1,
+                     1
                   ],
                   "translation": [
-                     0.0,
-                     167.890625,
-                     1.0
+                     32,
+                     -28,
+                     1
                   ]
                },
                "enabled": true,
@@ -2325,38 +2327,507 @@
             },
             {
                "data": {
-                  "color": [
-                     0.8999999761581421,
-                     0.9800000190734863,
-                     1.0,
-                     1.0
-                  ],
-                  "fontId": "851Gkktt",
-                  "fontSize": 22,
-                  "horizontalAlignment": "Center",
-                  "lineSpacing": 1.5,
-                  "maxWidth": 1080.0,
-                  "pivot": [
-                     0.5,
-                     0.0
-                  ],
-                  "screenAnchor": "TopCenter",
-                  "sortingOrder": 200,
-                  "text": ""
+                  "materialSlots": [
+                     {
+                        "color": [
+                           0.022,
+                           0.04,
+                           0.068,
+                           0.94
+                        ],
+                        "lightingMode": 0,
+                        "name": "Tutorial backdrop",
+                        "ownership": "local",
+                        "textureName": "white1x1"
+                     }
+                  ]
                },
                "enabled": true,
-               "typeName": "UITextComponent"
+               "typeName": "MaterialComponent"
+            },
+            {
+               "data": {
+                  "primitiveType": "Quad",
+                  "quadAnchorPoint": [
+                     0,
+                     1
+                  ],
+                  "quadSize": [
+                     624,
+                     160
+                  ],
+                  "sourceType": "Primitive"
+               },
+               "enabled": true,
+               "typeName": "MeshComponent"
+            },
+            {
+               "data": {
+                  "applyPostProcess": false,
+                  "autoRender": true,
+                  "renderSpace": "Screen",
+                  "visible": true
+               },
+               "enabled": true,
+               "typeName": "RenderComponent"
             }
          ],
-         "id": "UIText:TutorialFeedback",
-         "objectType": "UIText",
-         "parentId": ""
+         "id": "Sprite:TutorialBackdrop",
+         "objectType": "Sprite",
+         "parentId": "",
+         "sprite": {
+            "screenAnchorPoint": "TopLeft"
+         }
+      },
+      {
+         "assetId": "pause_button_flow",
+         "components": [
+            {
+               "data": {
+                  "name": "TutorialBackdropFrameTop"
+               },
+               "enabled": true,
+               "typeName": "ObjectNameComponent"
+            },
+            {
+               "data": {
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ],
+                  "translation": [
+                     -2,
+                     2,
+                     0
+                  ]
+               },
+               "enabled": true,
+               "typeName": "TransformComponent"
+            },
+            {
+               "data": {
+                  "materialSlots": [
+                     {
+                        "color": [
+                           0.8,
+                           0.95,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "name": "TutorialBackdropFrameTop",
+                        "ownership": "local",
+                        "textureName": "pause_button_flow",
+                        "uvTransform": [
+                           [
+                              0.39847715736040606,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               },
+               "enabled": true,
+               "typeName": "MaterialComponent"
+            },
+            {
+               "data": {
+                  "primitiveType": "Quad",
+                  "quadAnchorPoint": [
+                     0,
+                     1
+                  ],
+                  "quadSize": [
+                     628,
+                     2
+                  ],
+                  "sourceType": "Primitive"
+               },
+               "enabled": true,
+               "typeName": "MeshComponent"
+            },
+            {
+               "data": {
+                  "applyPostProcess": false,
+                  "autoRender": true,
+                  "renderSpace": "Screen",
+                  "visible": true
+               },
+               "enabled": true,
+               "typeName": "RenderComponent"
+            }
+         ],
+         "id": "Sprite:TutorialBackdropFrameTop",
+         "objectType": "Sprite",
+         "parentId": "Sprite:TutorialBackdrop",
+         "sprite": {
+            "screenAnchorPoint": "TopLeft"
+         }
+      },
+      {
+         "assetId": "pause_button_flow",
+         "components": [
+            {
+               "data": {
+                  "name": "TutorialBackdropFrameRight"
+               },
+               "enabled": true,
+               "typeName": "ObjectNameComponent"
+            },
+            {
+               "data": {
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ],
+                  "translation": [
+                     624,
+                     0,
+                     0
+                  ]
+               },
+               "enabled": true,
+               "typeName": "TransformComponent"
+            },
+            {
+               "data": {
+                  "materialSlots": [
+                     {
+                        "color": [
+                           0.8,
+                           0.95,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "name": "TutorialBackdropFrameRight",
+                        "ownership": "local",
+                        "textureName": "pause_button_flow",
+                        "uvTransform": [
+                           [
+                              0,
+                              -1,
+                              0,
+                              0
+                           ],
+                           [
+                              0.10152284263959391,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0.39847715736040606,
+                              1,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               },
+               "enabled": true,
+               "typeName": "MaterialComponent"
+            },
+            {
+               "data": {
+                  "primitiveType": "Quad",
+                  "quadAnchorPoint": [
+                     0,
+                     1
+                  ],
+                  "quadSize": [
+                     2,
+                     160
+                  ],
+                  "sourceType": "Primitive"
+               },
+               "enabled": true,
+               "typeName": "MeshComponent"
+            },
+            {
+               "data": {
+                  "applyPostProcess": false,
+                  "autoRender": true,
+                  "renderSpace": "Screen",
+                  "visible": true
+               },
+               "enabled": true,
+               "typeName": "RenderComponent"
+            }
+         ],
+         "id": "Sprite:TutorialBackdropFrameRight",
+         "objectType": "Sprite",
+         "parentId": "Sprite:TutorialBackdrop",
+         "sprite": {
+            "screenAnchorPoint": "TopLeft"
+         }
+      },
+      {
+         "assetId": "pause_button_flow",
+         "components": [
+            {
+               "data": {
+                  "name": "TutorialBackdropFrameBottom"
+               },
+               "enabled": true,
+               "typeName": "ObjectNameComponent"
+            },
+            {
+               "data": {
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ],
+                  "translation": [
+                     -2,
+                     -160,
+                     0
+                  ]
+               },
+               "enabled": true,
+               "typeName": "TransformComponent"
+            },
+            {
+               "data": {
+                  "materialSlots": [
+                     {
+                        "color": [
+                           0.8,
+                           0.95,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "name": "TutorialBackdropFrameBottom",
+                        "ownership": "local",
+                        "textureName": "pause_button_flow",
+                        "uvTransform": [
+                           [
+                              -0.39847715736040606,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              -1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0.898477157360406,
+                              1,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               },
+               "enabled": true,
+               "typeName": "MaterialComponent"
+            },
+            {
+               "data": {
+                  "primitiveType": "Quad",
+                  "quadAnchorPoint": [
+                     0,
+                     1
+                  ],
+                  "quadSize": [
+                     628,
+                     2
+                  ],
+                  "sourceType": "Primitive"
+               },
+               "enabled": true,
+               "typeName": "MeshComponent"
+            },
+            {
+               "data": {
+                  "applyPostProcess": false,
+                  "autoRender": true,
+                  "renderSpace": "Screen",
+                  "visible": true
+               },
+               "enabled": true,
+               "typeName": "RenderComponent"
+            }
+         ],
+         "id": "Sprite:TutorialBackdropFrameBottom",
+         "objectType": "Sprite",
+         "parentId": "Sprite:TutorialBackdrop",
+         "sprite": {
+            "screenAnchorPoint": "TopLeft"
+         }
+      },
+      {
+         "assetId": "pause_button_flow",
+         "components": [
+            {
+               "data": {
+                  "name": "TutorialBackdropFrameLeft"
+               },
+               "enabled": true,
+               "typeName": "ObjectNameComponent"
+            },
+            {
+               "data": {
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ],
+                  "translation": [
+                     -2,
+                     0,
+                     0
+                  ]
+               },
+               "enabled": true,
+               "typeName": "TransformComponent"
+            },
+            {
+               "data": {
+                  "materialSlots": [
+                     {
+                        "color": [
+                           0.8,
+                           0.95,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "name": "TutorialBackdropFrameLeft",
+                        "ownership": "local",
+                        "textureName": "pause_button_flow",
+                        "uvTransform": [
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              -0.10152284263959391,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              1,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               },
+               "enabled": true,
+               "typeName": "MaterialComponent"
+            },
+            {
+               "data": {
+                  "primitiveType": "Quad",
+                  "quadAnchorPoint": [
+                     0,
+                     1
+                  ],
+                  "quadSize": [
+                     2,
+                     160
+                  ],
+                  "sourceType": "Primitive"
+               },
+               "enabled": true,
+               "typeName": "MeshComponent"
+            },
+            {
+               "data": {
+                  "applyPostProcess": false,
+                  "autoRender": true,
+                  "renderSpace": "Screen",
+                  "visible": true
+               },
+               "enabled": true,
+               "typeName": "RenderComponent"
+            }
+         ],
+         "id": "Sprite:TutorialBackdropFrameLeft",
+         "objectType": "Sprite",
+         "parentId": "Sprite:TutorialBackdrop",
+         "sprite": {
+            "screenAnchorPoint": "TopLeft"
+         }
       },
       {
          "components": [
             {
                "data": {
-                  "name": "TutorialPrompt"
+                  "name": "TutorialHeading"
                },
                "enabled": true,
                "typeName": "ObjectNameComponent"
@@ -2365,26 +2836,26 @@
                "data": {
                   "parentEntityId": "",
                   "rotation": [
-                     0.0,
-                     0.0,
-                     0.0
+                     0,
+                     0,
+                     0
                   ],
                   "rotationQuaternion": [
-                     0.0,
-                     0.0,
-                     0.0,
-                     1.0
+                     0,
+                     0,
+                     0,
+                     1
                   ],
                   "rotationSource": "euler",
                   "scale": [
-                     1.0,
-                     1.0,
-                     1.0
+                     1,
+                     1,
+                     1
                   ],
                   "translation": [
-                     0.0,
-                     124.359375,
-                     1.0
+                     56,
+                     52,
+                     1
                   ]
                },
                "enabled": true,
@@ -2393,29 +2864,29 @@
             {
                "data": {
                   "color": [
-                     0.8999999761581421,
-                     0.9800000190734863,
-                     1.0,
-                     0.949999988079071
+                     0.52,
+                     0.92,
+                     1,
+                     1
                   ],
                   "fontId": "851Gkktt",
-                  "fontSize": 20,
-                  "horizontalAlignment": "Center",
-                  "lineSpacing": 1.0,
-                  "maxWidth": 1080.0,
+                  "fontSize": 34,
+                  "horizontalAlignment": "Left",
+                  "lineSpacing": 1.2,
+                  "maxWidth": 576,
                   "pivot": [
-                     0.5,
-                     0.0
+                     0,
+                     0
                   ],
-                  "screenAnchor": "TopCenter",
+                  "screenAnchor": "TopLeft",
                   "sortingOrder": 200,
-                  "text": ""
+                  "text": "走行"
                },
                "enabled": true,
                "typeName": "UITextComponent"
             }
          ],
-         "id": "UIText:TutorialPrompt",
+         "id": "UIText:TutorialHeading",
          "objectType": "UIText",
          "parentId": ""
       },
@@ -2432,26 +2903,26 @@
                "data": {
                   "parentEntityId": "",
                   "rotation": [
-                     0.0,
-                     0.0,
-                     0.0
+                     0,
+                     0,
+                     0
                   ],
                   "rotationQuaternion": [
-                     0.0,
-                     0.0,
-                     0.0,
-                     1.0
+                     0,
+                     0,
+                     0,
+                     1
                   ],
                   "rotationSource": "euler",
                   "scale": [
-                     1.0,
-                     1.0,
-                     1.0
+                     1,
+                     1,
+                     1
                   ],
                   "translation": [
-                     0.0,
-                     32.0,
-                     1.0
+                     56,
+                     104,
+                     1
                   ]
                },
                "enabled": true,
@@ -2460,21 +2931,21 @@
             {
                "data": {
                   "color": [
-                     1.0,
-                     1.0,
-                     1.0,
-                     0.949999988079071
+                     0.97,
+                     0.98,
+                     1,
+                     1
                   ],
                   "fontId": "851Gkktt",
-                  "fontSize": 28,
-                  "horizontalAlignment": "Center",
-                  "lineSpacing": 1.5,
-                  "maxWidth": 1220.0,
+                  "fontSize": 20,
+                  "horizontalAlignment": "Left",
+                  "lineSpacing": 1.65,
+                  "maxWidth": 576,
                   "pivot": [
-                     0.5,
-                     0.0
+                     0,
+                     0
                   ],
-                  "screenAnchor": "TopCenter",
+                  "screenAnchor": "TopLeft",
                   "sortingOrder": 200,
                   "text": "地上では自動で前進し、徐々に最高速度へ近づきます。\n練習中は、左下の速度メーターを確認しましょう。"
                },
@@ -2490,8 +2961,20 @@
                   "nextScene": "GameTest",
                   "playerObjectId": "Model:Player",
                   "promptObjectId": "UIText:TutorialPrompt",
+                  "nextPromptObjectId": "UIText:TutorialNextPrompt",
+                  "nextMeterTrackObjectId": "Sprite:TutorialNextMeterTrack",
+                  "nextMeterFillObjectId": "Sprite:TutorialNextMeterFill",
+                  "nextHoldDuration": 0.8,
                   "targetPlanetObjectId": "Model:Planet_2",
-                  "transferSurfaceGap": 50.0
+                  "transferSurfaceGap": 50,
+                  "headingObjectId": "UIText:TutorialHeading",
+                  "backdropObjectId": "Sprite:TutorialBackdrop",
+                  "backdropFrameObjectIds": [
+                     "Sprite:TutorialBackdropFrameTop",
+                     "Sprite:TutorialBackdropFrameRight",
+                     "Sprite:TutorialBackdropFrameBottom",
+                     "Sprite:TutorialBackdropFrameLeft"
+                  ]
                },
                "enabled": true,
                "typeName": "TutorialProgressComponent"
@@ -2500,8 +2983,8 @@
                "data": {
                   "clipAssetId": "game/sounds/bgm/tutorialBGM.mp3",
                   "continueAcrossScenes": false,
-                  "fadeInSeconds": 0.0,
-                  "fadeOutSeconds": 0.0,
+                  "fadeInSeconds": 0,
+                  "fadeOutSeconds": 0,
                   "loop": true,
                   "playOnStart": true,
                   "volume": 0.25
@@ -2511,6 +2994,377 @@
             }
          ],
          "id": "UIText:TutorialGuide",
+         "objectType": "UIText",
+         "parentId": ""
+      },
+      {
+         "components": [
+            {
+               "data": {
+                  "name": "TutorialPrompt"
+               },
+               "enabled": true,
+               "typeName": "ObjectNameComponent"
+            },
+            {
+               "data": {
+                  "parentEntityId": "",
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotationQuaternion": [
+                     0,
+                     0,
+                     0,
+                     1
+                  ],
+                  "rotationSource": "euler",
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ],
+                  "translation": [
+                     56,
+                     184,
+                     1
+                  ]
+               },
+               "enabled": true,
+               "typeName": "TransformComponent"
+            },
+            {
+               "data": {
+                  "color": [
+                     0.52,
+                     0.92,
+                     1,
+                     1
+                  ],
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "horizontalAlignment": "Left",
+                  "lineSpacing": 1.45,
+                  "maxWidth": 576,
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "sortingOrder": 200,
+                  "text": ""
+               },
+               "enabled": true,
+               "typeName": "UITextComponent"
+            }
+         ],
+         "id": "UIText:TutorialPrompt",
+         "objectType": "UIText",
+         "parentId": ""
+      },
+      {
+         "assetId": "white1x1",
+         "components": [
+            {
+               "data": {
+                  "name": "TutorialNextMeterTrack"
+               },
+               "enabled": true,
+               "typeName": "ObjectNameComponent"
+            },
+            {
+               "data": {
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ],
+                  "translation": [
+                     56,
+                     -220,
+                     1
+                  ]
+               },
+               "enabled": true,
+               "typeName": "TransformComponent"
+            },
+            {
+               "data": {
+                  "materialSlots": [
+                     {
+                        "color": [
+                           0.18,
+                           0.23,
+                           0.29,
+                           0.9
+                        ],
+                        "lightingMode": 0,
+                        "name": "Tutorial next meter track",
+                        "ownership": "local",
+                        "textureName": "white1x1"
+                     }
+                  ]
+               },
+               "enabled": true,
+               "typeName": "MaterialComponent"
+            },
+            {
+               "data": {
+                  "primitiveType": "Quad",
+                  "quadAnchorPoint": [
+                     0,
+                     1
+                  ],
+                  "quadSize": [
+                     176,
+                     4
+                  ],
+                  "sourceType": "Primitive"
+               },
+               "enabled": true,
+               "typeName": "MeshComponent"
+            },
+            {
+               "data": {
+                  "applyPostProcess": false,
+                  "autoRender": true,
+                  "renderSpace": "Screen",
+                  "visible": false
+               },
+               "enabled": true,
+               "typeName": "RenderComponent"
+            }
+         ],
+         "id": "Sprite:TutorialNextMeterTrack",
+         "objectType": "Sprite",
+         "parentId": "",
+         "sprite": {
+            "screenAnchorPoint": "TopLeft"
+         }
+      },
+      {
+         "assetId": "white1x1",
+         "components": [
+            {
+               "data": {
+                  "name": "TutorialNextMeterFill"
+               },
+               "enabled": true,
+               "typeName": "ObjectNameComponent"
+            },
+            {
+               "data": {
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ],
+                  "translation": [
+                     56,
+                     -220,
+                     1
+                  ]
+               },
+               "enabled": true,
+               "typeName": "TransformComponent"
+            },
+            {
+               "data": {
+                  "materialSlots": [
+                     {
+                        "color": [
+                           0.59,
+                           0.79,
+                           0.91,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "name": "Tutorial next meter fill",
+                        "ownership": "local",
+                        "textureName": "white1x1"
+                     }
+                  ]
+               },
+               "enabled": true,
+               "typeName": "MaterialComponent"
+            },
+            {
+               "data": {
+                  "primitiveType": "Quad",
+                  "quadAnchorPoint": [
+                     0,
+                     1
+                  ],
+                  "quadSize": [
+                     176,
+                     4
+                  ],
+                  "sourceType": "Primitive"
+               },
+               "enabled": true,
+               "typeName": "MeshComponent"
+            },
+            {
+               "data": {
+                  "applyPostProcess": false,
+                  "autoRender": true,
+                  "renderSpace": "Screen",
+                  "visible": false
+               },
+               "enabled": true,
+               "typeName": "RenderComponent"
+            }
+         ],
+         "id": "Sprite:TutorialNextMeterFill",
+         "objectType": "Sprite",
+         "parentId": "",
+         "sprite": {
+            "screenAnchorPoint": "TopLeft"
+         }
+      },
+      {
+         "components": [
+            {
+               "data": {
+                  "name": "TutorialNextPrompt"
+               },
+               "enabled": true,
+               "typeName": "ObjectNameComponent"
+            },
+            {
+               "data": {
+                  "parentEntityId": "",
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotationQuaternion": [
+                     0,
+                     0,
+                     0,
+                     1
+                  ],
+                  "rotationSource": "euler",
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ],
+                  "translation": [
+                     56,
+                     184,
+                     1
+                  ]
+               },
+               "enabled": true,
+               "typeName": "TransformComponent"
+            },
+            {
+               "data": {
+                  "color": [
+                     0.64,
+                     0.72,
+                     0.8,
+                     0.88
+                  ],
+                  "fontId": "851Gkktt",
+                  "fontSize": 19,
+                  "horizontalAlignment": "Left",
+                  "lineSpacing": 1.45,
+                  "maxWidth": 576,
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "sortingOrder": 200,
+                  "text": ""
+               },
+               "enabled": true,
+               "typeName": "UITextComponent"
+            }
+         ],
+         "id": "UIText:TutorialNextPrompt",
+         "objectType": "UIText",
+         "parentId": ""
+      },
+      {
+         "components": [
+            {
+               "data": {
+                  "name": "TutorialFeedback"
+               },
+               "enabled": true,
+               "typeName": "ObjectNameComponent"
+            },
+            {
+               "data": {
+                  "parentEntityId": "",
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotationQuaternion": [
+                     0,
+                     0,
+                     0,
+                     1
+                  ],
+                  "rotationSource": "euler",
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ],
+                  "translation": [
+                     56,
+                     236,
+                     1
+                  ]
+               },
+               "enabled": true,
+               "typeName": "TransformComponent"
+            },
+            {
+               "data": {
+                  "color": [
+                     0.78,
+                     0.84,
+                     0.91,
+                     1
+                  ],
+                  "fontId": "851Gkktt",
+                  "fontSize": 19,
+                  "horizontalAlignment": "Left",
+                  "lineSpacing": 1.42,
+                  "maxWidth": 576,
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "sortingOrder": 200,
+                  "text": ""
+               },
+               "enabled": true,
+               "typeName": "UITextComponent"
+            }
+         ],
+         "id": "UIText:TutorialFeedback",
          "objectType": "UIText",
          "parentId": ""
       }

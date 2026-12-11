@@ -28,41 +28,33 @@ constexpr const char* kNextCameraAction = "Camera.Next";
 constexpr const char* kUiActionMap = "UI";
 constexpr const char* kConfirmAction = "UI.Confirm";
 
-std::string JoinPrompts(std::string first, const std::string& second) {
-   if (first.empty()) {
-      return second;
-   }
-
-   if (!second.empty()) {
-      first += '\n';
-      first += second;
-   }
-
-   return first;
-}
-
 } // namespace
 
-std::string VehicleControlLabels::DriftPrompt() const {
+GameEngine::InputPrompt VehicleControlLabels::DriftPrompt() const {
    using GameEngine::FormatInputPrompt;
+   auto prompt = FormatInputPrompt(steer, usesDriftButton ? "旋回" : "ドリフト");
 
    if (usesDriftButton) {
-      return JoinPrompts(FormatInputPrompt(steer, "旋回"), FormatInputPrompt(drift, "ドリフト"));
+      prompt.AppendLine(FormatInputPrompt(drift, "ドリフト"));
    }
 
-   return FormatInputPrompt(steer, "ドリフト");
+   return prompt;
 }
 
-std::string VehicleControlLabels::JumpPrompt() const {
+GameEngine::InputPrompt VehicleControlLabels::JumpPrompt() const {
    return GameEngine::FormatInputPrompt(jump, "ジャンプ");
 }
 
-std::string VehicleControlLabels::GroundPrompts() const {
-   return JoinPrompts(DriftPrompt(), JumpPrompt());
+GameEngine::InputPrompt VehicleControlLabels::GroundPrompts() const {
+   auto prompt = DriftPrompt();
+   prompt.AppendLine(JumpPrompt());
+   return prompt;
 }
 
-std::string VehicleControlLabels::AirPrompts() const {
-   return JoinPrompts(GameEngine::FormatInputPrompt(pitch, "ピッチ"), GameEngine::FormatInputPrompt(roll, "ロール"));
+GameEngine::InputPrompt VehicleControlLabels::AirPrompts() const {
+   auto prompt = GameEngine::FormatInputPrompt(pitch, "ピッチ");
+   prompt.AppendLine(GameEngine::FormatInputPrompt(roll, "ロール"));
+   return prompt;
 }
 
 VehicleControlLabels VehicleInputComponent::DescribeControlLabels(const VehicleInputComponent* input) {
@@ -70,15 +62,15 @@ VehicleControlLabels VehicleInputComponent::DescribeControlLabels(const VehicleI
    const auto playerSlot = input ? input->DescribeSettings().playerSlot : 0u;
    const auto* drift = input && input->HasOwner() ? input->GetOwner().GetComponent<VehicleDrift>() : nullptr;
    const bool usesDriftButton = drift && drift->UsesDriftButton();
-   return {.steer = EngineContext::DescribeInputActionBindings(kGameplayActionMap, kSteerAction, playerSlot),
-      .drift = usesDriftButton ? EngineContext::DescribeInputActionBindings(kGameplayActionMap, kDriftAction, playerSlot)
-                               : std::string{},
+   return {.steer = EngineContext::GetInputActionPrompt(kGameplayActionMap, kSteerAction, playerSlot),
+      .drift = usesDriftButton ? EngineContext::GetInputActionPrompt(kGameplayActionMap, kDriftAction, playerSlot)
+                               : GameEngine::InputPrompt{},
       .usesDriftButton = usesDriftButton,
-      .pitch = EngineContext::DescribeInputActionBindings(kGameplayActionMap, kPitchAction, playerSlot),
-      .roll = EngineContext::DescribeInputActionBindings(kGameplayActionMap, kRollAction, playerSlot),
-      .jump = EngineContext::DescribeInputActionBindings(kGameplayActionMap, kJumpAction, playerSlot),
-      .view = EngineContext::DescribeInputActionBindings(kGameplayActionMap, kCameraLookAction, playerSlot),
-      .confirm = EngineContext::DescribeInputActionBindings(kUiActionMap, kConfirmAction, playerSlot)};
+      .pitch = EngineContext::GetInputActionPrompt(kGameplayActionMap, kPitchAction, playerSlot),
+      .roll = EngineContext::GetInputActionPrompt(kGameplayActionMap, kRollAction, playerSlot),
+      .jump = EngineContext::GetInputActionPrompt(kGameplayActionMap, kJumpAction, playerSlot),
+      .view = EngineContext::GetInputActionPrompt(kGameplayActionMap, kCameraLookAction, playerSlot),
+      .confirm = EngineContext::GetInputActionPrompt(kUiActionMap, kConfirmAction, playerSlot)};
 }
 
 const GameEngine::InputActionState& VehicleInputComponent::GetActionState(const char* actionId) const {
@@ -112,9 +104,10 @@ bool VehicleInputComponent::IsJumpTriggered() const {
    return jumpBlocks_.empty() && !jumpAwaitingRelease_ && GetActionState(kJumpAction).triggered;
 }
 
-bool VehicleInputComponent::IsConfirmTriggered() const {
-   return IsEnabled() &&
-          GameEngine::EngineContext::GetInputActionState(kUiActionMap, kConfirmAction, playerSlot).triggered;
+const GameEngine::InputActionState& VehicleInputComponent::GetConfirmState() const {
+   static const GameEngine::InputActionState emptyState{};
+   return IsEnabled() ? GameEngine::EngineContext::GetInputActionState(kUiActionMap, kConfirmAction, playerSlot)
+                      : emptyState;
 }
 
 void VehicleInputComponent::SetJumpBlocked(const GameEngine::IObjectComponent& requester, bool blocked) {

@@ -147,12 +147,11 @@ void RaceManagerComponent::UpdateIntro(float deltaTime) {
    style.fontId = "851Gkktt";
    style.fontSize = kIntroSkipFontSize;
    style.color.w = frame.skipHintOpacity;
-   const auto bindings =
-      frame.skipHintOpacity > 0.0f
-         ? EngineContext::DescribeInputActionBindings(kIntroInputMap, kIntroSkipAction, playerSlot)
-         : std::string{};
-   const auto caption = GameEngine::FormatInputPrompt(bindings, "スキップ");
-   EngineContext::SetCameraTransition(frame.opacity, frame.letterboxProgress, caption, style);
+   auto caption = frame.skipHintOpacity > 0.0f
+                     ? EngineContext::GetInputActionPrompt(kIntroInputMap, kIntroSkipAction, playerSlot)
+                     : GameEngine::InputPrompt{};
+   EngineContext::SetCameraTransition(frame.opacity, frame.letterboxProgress,
+      GameEngine::FormatInputPrompt(std::move(caption), "スキップ"), style);
 
    if (frame.switchToCountdown && useCountdownCameraPose_) {
       presentation_.ApplyCountdownCameraPose(

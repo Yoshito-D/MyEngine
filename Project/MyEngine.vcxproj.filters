@@ -1955,6 +1955,9 @@
     <ClInclude Include="GameProject\App\Component\Vehicle\VehicleSpeedPostEffectController.h">
       <Filter>GameProject\App\Component\Vehicle</Filter>
     </ClInclude>
+    <ClInclude Include="GameProject\App\Component\UI\UIFrameFlow.h">
+      <Filter>GameProject\App\Component\UI</Filter>
+    </ClInclude>
     <ClInclude Include="GameProject\App\Component\UI\MenuSelectionAnimationComponent.h">
       <Filter>GameProject\App\Component\UI</Filter>
     </ClInclude>

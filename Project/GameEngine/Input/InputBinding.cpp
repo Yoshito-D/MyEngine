@@ -1,5 +1,6 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Input/InputBinding.h"
+#include "GameEngine/UI/Text/Utf8Decoder.h"
 #include "GameEngine/Utility/Logger.h"
 #include <algorithm>
 #include <array>
@@ -11,6 +12,19 @@
 namespace GameEngine {
 namespace {
 using json = nlohmann::json;
+constexpr std::string_view kBindingSeparator = " / ";
+constexpr float kKeycapReleaseSeconds = 0.14f; ///< 解放後に通常の配色へ戻るまでの時間（秒）。
+
+void AppendPromptIcon(InputPrompt& prompt, std::string_view label, bool pressed, char begin = kInlineKeycapBegin) {
+   if (!prompt.text.empty()) {
+      prompt.text += kBindingSeparator;
+   }
+
+   prompt.text += begin;
+   prompt.text += label;
+   prompt.text += kInlineKeycapEnd;
+   prompt.pressed.push_back(pressed);
+}
 
 const std::pair<const char*, KeyCode> kKnownKeys[] = {{"A", KeyCode::A}, {"B", KeyCode::B}, {"C", KeyCode::C},
    {"D", KeyCode::D}, {"E", KeyCode::E}, {"F", KeyCode::F}, {"G", KeyCode::G}, {"H", KeyCode::H}, {"I", KeyCode::I},
@@ -151,19 +165,13 @@ auto KeyFields(KeyAxis2DInputBinding& data) {
 }
 
 template <class Payload> struct KeyboardPolicy {
-   static std::string DescribeForPrompt(Payload data) {
-      std::string label;
-
-      for (const auto& field : KeyFields(data)) {
-         if (!label.empty()) {
-            label += " / ";
-         }
-
-         label += ToString(*field.second);
-         label += "キー";
+   static void AppendPromptIcons(Payload data, InputPrompt& prompt, IInputBackend& backend,
+      std::uint32_t playerSlot, float) {
+      // 軸の合成では逆方向のキーが相殺されるため、アイコンは各キーの押下を個別に読む。
+      for (const auto& [name, key] : KeyFields(data)) {
+         (void)name;
+         AppendPromptIcon(prompt, ToString(*key), playerSlot == 0 && backend.IsKeyPressed(*key));
       }
-
-      return label;
    }
 
    static json Write(Payload data) {
@@ -292,27 +300,40 @@ template <> struct BindingPolicy<GamepadButtonInputBinding> {
       return std::string("GamePad ") + ToString(data.button);
    }
 
-   static std::string DescribeForPrompt(const GamepadButtonInputBinding& data) {
+   static std::string_view GetPromptLabel(const GamepadButtonInputBinding& data) {
       switch (data.button) {
          case GamepadButton::DPadUp:
-            return "方向キー上";
+            return "↑";
          case GamepadButton::DPadDown:
-            return "方向キー下";
+            return "↓";
          case GamepadButton::DPadLeft:
-            return "方向キー左";
+            return "←";
          case GamepadButton::DPadRight:
-            return "方向キー右";
+            return "→";
          case GamepadButton::LeftThumb:
-            return "左スティック押し込み";
+            return "L3";
          case GamepadButton::RightThumb:
-            return "右スティック押し込み";
+            return "R3";
          case GamepadButton::LeftShoulder:
-            return "LBボタン";
+            return "LB";
          case GamepadButton::RightShoulder:
-            return "RBボタン";
+            return "RB";
          default:
-            return std::string(ToString(data.button)) + "ボタン";
+            return ToString(data.button);
       }
+   }
+
+   static void AppendPromptIcons(const GamepadButtonInputBinding& data, InputPrompt& prompt, IInputBackend& backend,
+      std::uint32_t playerSlot, float deadZone) {
+      char begin = kInlineGamepadButtonBegin;
+
+      if (data.button == GamepadButton::LeftShoulder) {
+         begin = kInlineLeftShoulderBegin;
+      } else if (data.button == GamepadButton::RightShoulder) {
+         begin = kInlineRightShoulderBegin;
+      }
+
+      AppendPromptIcon(prompt, GetPromptLabel(data), Evaluate(data, backend, playerSlot, deadZone).x != 0.0f, begin);
    }
 
    static std::vector<InputPhysicalControl> Controls(const GamepadButtonInputBinding& data) {
@@ -361,16 +382,19 @@ template <class Payload, bool IsLeft> struct StickPolicy {
       return std::string(IsLeft ? "Left Stick " : "Right Stick ") + ToString(data.axis);
    }
 
-   static std::string DescribeForPrompt(const Payload& data) {
-      std::string label = IsLeft ? "左スティック" : "右スティック";
+   static void AppendPromptIcons(const Payload& data, InputPrompt& prompt, IInputBackend& backend,
+      std::uint32_t playerSlot, float deadZone) {
+      // 表示している軸だけを評価する。上下の案内はスティックを横に倒しても反応しない。
+      const auto value = Evaluate(data, backend, playerSlot, deadZone);
+      const bool pressed = value.x != 0.0f || value.y != 0.0f;
 
       if (data.axis == InputBindingAxis::X) {
-         label += "左右";
+         AppendPromptIcon(prompt, IsLeft ? "L←→" : "R←→", pressed, kInlineDirectionalStickBegin);
       } else if (data.axis == InputBindingAxis::Y) {
-         label += "上下";
+         AppendPromptIcon(prompt, IsLeft ? "L↓↑" : "R↓↑", pressed, kInlineDirectionalStickBegin);
+      } else {
+         AppendPromptIcon(prompt, IsLeft ? "L" : "R", pressed, kInlineGamepadStickBegin);
       }
-
-      return label;
    }
 
    static std::vector<InputPhysicalControl> Controls(const Payload&) {
@@ -467,19 +491,44 @@ std::string InputBinding::Describe() const {
       [](const auto& data) { return BindingPolicy<std::decay_t<decltype(data)>>::Describe(data); }, source);
 }
 
-std::string InputBinding::DescribeForPrompt() const {
-   return std::visit(
-      [](const auto& data) { return BindingPolicy<std::decay_t<decltype(data)>>::DescribeForPrompt(data); }, source);
+void InputBinding::AppendPromptIcons(
+   InputPrompt& prompt, IInputBackend& backend, std::uint32_t playerSlot, float deadZone) const {
+   std::visit([&](const auto& data) {
+      BindingPolicy<std::decay_t<decltype(data)>>::AppendPromptIcons(data, prompt, backend, playerSlot, deadZone);
+   }, source);
 }
 
-std::string FormatInputPrompt(std::string_view binding, std::string_view action) {
-   if (binding.empty()) {
-      return {};
+void InputPrompt::AppendLine(const InputPrompt& line) {
+   if (line.text.empty()) return;
+
+   if (!text.empty()) {
+      text += '\n';
    }
 
-   std::string prompt(binding);
-   prompt += "：";
-   prompt += action;
+   text += line.text;
+   pressed.insert(pressed.end(), line.pressed.begin(), line.pressed.end());
+}
+
+void InputPrompt::UpdateKeycapInversion(std::vector<float>& amounts, bool sameText, float deltaTime) const {
+   if (!sameText) {
+      amounts.clear();
+   }
+
+   amounts.resize(pressed.size());
+   const float step = std::max(deltaTime, 0.0f) / kKeycapReleaseSeconds;
+
+   // 短いタップでも押下フレームを見落とさないよう、反転は即時、通常色への復帰だけを補間する。
+   for (size_t index = 0; index < pressed.size(); ++index) {
+      amounts[index] = pressed[index] ? 1.0f : std::max(amounts[index] - step, 0.0f);
+   }
+}
+
+InputPrompt FormatInputPrompt(InputPrompt prompt, std::string_view action) {
+   if (!prompt.text.empty() && !action.empty()) {
+      prompt.text += "：";
+      prompt.text += action;
+   }
+
    return prompt;
 }
 

@@ -18,6 +18,12 @@
       "rangeType": "SRV",
       "shaderRegister": 0,
       "semantic": "fontatlas"
+    },
+    {
+      "type": "SRV",
+      "visibility": "Pixel",
+      "shaderRegister": 1,
+      "semantic": "keycapmask"
     }
   ],
   "samplers": [

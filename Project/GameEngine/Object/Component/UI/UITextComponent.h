@@ -8,11 +8,14 @@
 #include "GameEngine/UI/Text/TextTypes.h"
 #include <cstddef>
 #include <limits>
+#include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace GameEngine {
 class FontManager;
+struct InputPrompt;
 
 /// @brief UTF-8文字列とUI表示設定を保持するコンポーネント
 class UITextComponent final : public IObjectComponent
@@ -43,6 +46,12 @@ public:
    /// @brief 表示文字列を取得する
    /// @return UTF-8文字列
    const std::string& GetText() const { return text_; }
+
+   /// @brief 操作案内と各アイコンの押下状態を表示に反映する。
+   void SetInputPrompt(InputPrompt prompt);
+
+   /// @brief 表示順に並んだアイコンごとの反転率を返す。
+   std::span<const float> GetKeycapInversion() const { return keycapInversion_; }
 
    /// @brief 文字の表示設定を一括で設定する
    /// @param style 表示設定
@@ -113,6 +122,7 @@ private:
    void InvalidateLayout();
 
    std::string text_;                          ///< 表示文字列。
+   std::vector<float> keycapInversion_;        ///< 各操作アイコンの描画用反転率。シーンには保存しない。
    TextStyle style_{};                         ///< 現在の表示設定。
    size_t visibleGlyphCount_ = kShowAllGlyphs; ///< 先頭から描画する文字数。
    uint64_t textRevision_ = 0;                 ///< 文字列更新を検知するためのリビジョン。

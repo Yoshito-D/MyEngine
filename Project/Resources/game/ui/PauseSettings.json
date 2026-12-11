@@ -187,7 +187,7 @@
                   "elementKey": "heading",
                   "position": [
                      440,
-                     130
+                     132
                   ],
                   "size": [
                      400,
@@ -201,7 +201,7 @@
                "data": {
                   "text": "設定",
                   "fontId": "851Gkktt",
-                  "fontSize": 44,
+                  "fontSize": 40,
                   "color": [
                      0.94,
                      0.96,
@@ -258,7 +258,7 @@
                   "elementKey": "masterLabel",
                   "position": [
                      440,
-                     226
+                     216
                   ],
                   "size": [
                      280,
@@ -272,7 +272,7 @@
                "data": {
                   "text": "全体音量",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 24,
                   "color": [
                      0.94,
                      0.96,
@@ -328,8 +328,8 @@
                "data": {
                   "elementKey": "masterValue",
                   "position": [
-                     756,
-                     226
+                     740,
+                     216
                   ],
                   "size": [
                      100,
@@ -343,7 +343,7 @@
                "data": {
                   "text": "100%",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 24,
                   "color": [
                      0.94,
                      0.96,
@@ -401,7 +401,7 @@
                   "elementKey": "master",
                   "position": [
                      440,
-                     264
+                     252
                   ],
                   "size": [
                      400,
@@ -435,6 +435,12 @@
                      0.25,
                      0.33,
                      1
+                  ],
+                  "fillColor": [
+                     0.34,
+                     0.61,
+                     0.7,
+                     1
                   ]
                }
             },
@@ -444,76 +450,6 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "unfocus": {
-                     "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "click": {
-                     "enabled": true,
                      "duration": 0.16,
                      "delay": 0,
                      "easing": 2,
@@ -521,42 +457,24 @@
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
-                           "time": 0.35,
-                           "offset": [
-                              0,
-                              0
-                           ],
+                           "time": 0.2,
                            "scale": [
                               0.92,
                               0.92
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   }
@@ -1947,7 +1865,7 @@
                   "elementKey": "bgmLabel",
                   "position": [
                      440,
-                     322
+                     308
                   ],
                   "size": [
                      280,
@@ -1961,7 +1879,7 @@
                "data": {
                   "text": "BGM音量",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 24,
                   "color": [
                      0.94,
                      0.96,
@@ -2017,8 +1935,8 @@
                "data": {
                   "elementKey": "bgmValue",
                   "position": [
-                     756,
-                     322
+                     740,
+                     308
                   ],
                   "size": [
                      100,
@@ -2032,7 +1950,7 @@
                "data": {
                   "text": "100%",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 24,
                   "color": [
                      0.94,
                      0.96,
@@ -2090,7 +2008,7 @@
                   "elementKey": "bgm",
                   "position": [
                      440,
-                     360
+                     344
                   ],
                   "size": [
                      400,
@@ -2124,6 +2042,12 @@
                      0.25,
                      0.33,
                      1
+                  ],
+                  "fillColor": [
+                     0.34,
+                     0.61,
+                     0.7,
+                     1
                   ]
                }
             },
@@ -2133,76 +2057,6 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "unfocus": {
-                     "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "click": {
-                     "enabled": true,
                      "duration": 0.16,
                      "delay": 0,
                      "easing": 2,
@@ -2210,42 +2064,24 @@
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
-                           "time": 0.35,
-                           "offset": [
-                              0,
-                              0
-                           ],
+                           "time": 0.2,
                            "scale": [
                               0.92,
                               0.92
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   }
@@ -3636,7 +3472,7 @@
                   "elementKey": "seLabel",
                   "position": [
                      440,
-                     418
+                     400
                   ],
                   "size": [
                      280,
@@ -3650,7 +3486,7 @@
                "data": {
                   "text": "SE音量",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 24,
                   "color": [
                      0.94,
                      0.96,
@@ -3706,8 +3542,8 @@
                "data": {
                   "elementKey": "seValue",
                   "position": [
-                     756,
-                     418
+                     740,
+                     400
                   ],
                   "size": [
                      100,
@@ -3721,7 +3557,7 @@
                "data": {
                   "text": "100%",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 24,
                   "color": [
                      0.94,
                      0.96,
@@ -3779,7 +3615,7 @@
                   "elementKey": "se",
                   "position": [
                      440,
-                     456
+                     436
                   ],
                   "size": [
                      400,
@@ -3813,6 +3649,12 @@
                      0.25,
                      0.33,
                      1
+                  ],
+                  "fillColor": [
+                     0.34,
+                     0.61,
+                     0.7,
+                     1
                   ]
                }
             },
@@ -3822,76 +3664,6 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "unfocus": {
-                     "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "click": {
-                     "enabled": true,
                      "duration": 0.16,
                      "delay": 0,
                      "easing": 2,
@@ -3899,42 +3671,24 @@
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
-                           "time": 0.35,
-                           "offset": [
-                              0,
-                              0
-                           ],
+                           "time": 0.2,
                            "scale": [
                               0.92,
                               0.92
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   }
@@ -5325,7 +5079,7 @@
                   "elementKey": "back",
                   "position": [
                      440,
-                     532
+                     508
                   ],
                   "size": [
                      400,
@@ -5342,25 +5096,25 @@
                      0.025,
                      0.055,
                      0.09,
-                     1
+                     0
                   ],
                   "selectedColor": [
-                     0.1,
-                     0.145,
-                     0.2,
-                     1
+                     0.125,
+                     0.184,
+                     0.238,
+                     0
                   ],
                   "pressedColor": [
-                     0.075,
-                     0.115,
-                     0.165,
-                     1
+                     0.077,
+                     0.126,
+                     0.17,
+                     0
                   ],
                   "disabledColor": [
                      0.025,
                      0.055,
                      0.09,
-                     1
+                     0
                   ]
                }
             },
@@ -5370,71 +5124,31 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.12,
+                     "duration": 0.16,
                      "delay": 0,
                      "easing": 2,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
+                        },
+                        {
+                           "time": 0.2,
+                           "scale": [
+                              0.92,
+                              0.92
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "unfocus": {
-                     "enabled": true,
-                     "duration": 0.12,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1.06,
-                              1.06
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   },
@@ -5465,8 +5179,8 @@
                               0
                            ],
                            "scale": [
-                              0.92,
-                              0.92
+                              0.98,
+                              0.98
                            ],
                            "rotation": 0,
                            "opacity": 1
@@ -6189,7 +5903,7 @@
       },
       {
          "id": "pause_settings_backFrameFace",
-         "parentId": "pause_settings_back",
+         "parentId": "pause_settings_backFrame",
          "objectType": "Sprite",
          "components": [
             {
@@ -6255,9 +5969,9 @@
                         "name": "Pause button Face",
                         "textureName": "white1x1",
                         "color": [
-                           0.025,
-                           0.055,
-                           0.09,
+                           0.125,
+                           0.184,
+                           0.238,
                            1
                         ],
                         "lightingMode": 0,
@@ -6334,7 +6048,7 @@
                   "elementKey": "backLabel",
                   "position": [
                      24,
-                     13
+                     16
                   ],
                   "size": [
                      352,
@@ -6346,9 +6060,9 @@
                "typeName": "UITextComponent",
                "enabled": true,
                "data": {
-                  "text": "もどる",
+                  "text": "戻る",
                   "fontId": "851Gkktt",
-                  "fontSize": 30,
+                  "fontSize": 26,
                   "color": [
                      0.94,
                      0.96,
