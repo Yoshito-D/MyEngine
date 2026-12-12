@@ -18,10 +18,6 @@
 namespace GameEngine {
 namespace {
 
-const bool kRegisteredTrail = ComponentRegistry::GetInstance().RegisterFactory(
-   TrailComponent::kTypeName, [](Object& object) -> IObjectComponent* { return object.AddComponent<TrailComponent>(); },
-   TrailComponent::kDisplayName, ObjectType::Model | ObjectType::Generic);
-
 constexpr float kMinWidth = 0.001f;                    ///< 設定可能な全幅の下限（m）。
 constexpr float kMinLifetime = 0.01f;                  ///< 設定可能な寿命の下限（秒）。
 constexpr float kMinDistance = 0.001f;                 ///< 設定可能な履歴点の間隔の下限（m）。

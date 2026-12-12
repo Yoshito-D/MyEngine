@@ -58,7 +58,7 @@ void VehicleAudioController::Update(float) {
 
    const std::pair<const char*, bool> eventSounds[] = {
       {"acceleration", changes.miniTurbo},
-      {"landing", changes.tookOff},
+      {"takeoff", changes.tookOff && !changes.landed},
    };
 
    for (const auto& [slot, triggered] : eventSounds) {
@@ -70,9 +70,9 @@ void VehicleAudioController::Update(float) {
    // 失敗時は通常の着地音と重ねず、同じ着地通知の確定済み品質から選ぶ。
    if (changes.landed) {
       constexpr const char* kLandingSlots[] = {"landing", "miss"};
-      const bool failed = snapshot.landingResult == LandingResult::Failure;
-      source->Stop(kLandingSlots[!failed]);
-      source->Restart(kLandingSlots[failed]);
+      source->Stop("takeoff");
+      source->Stop(kLandingSlots[!changes.failedLanding]);
+      source->Restart(kLandingSlots[changes.failedLanding]);
    }
 }
 

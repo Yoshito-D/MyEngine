@@ -325,6 +325,7 @@ Project/Resources/game/editor/session_state.json
 
 # Logfile
 *.log
+Project/Logs/*/MyEngine.session
 
 # Configuration INI files
 *.ini

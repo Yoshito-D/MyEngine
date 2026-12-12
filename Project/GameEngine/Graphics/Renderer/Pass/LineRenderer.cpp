@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Graphics/Device/ResourceHelper.h"
 #include <algorithm>
 #include <utility>
 #include <array>
@@ -14,12 +15,8 @@ void LineRenderer::Initialize(ID3D12Device* device, size_t maxLines) {
    // 各線分の始終点と色はインスタンスデータとして一つの永続Mapバッファへ置く。
    // 2頂点の基本形状を共有することで、線分数に比例した頂点バッファ生成を避ける。
    size_t instanceBufferSize = sizeof(LineInstance) * maxLines;
-   CD3DX12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE_UPLOAD);
-   CD3DX12_RESOURCE_DESC resourceDesc = CD3DX12_RESOURCE_DESC::Buffer(instanceBufferSize);
-
-   device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ,
-      nullptr, IID_PPV_ARGS(&instanceBuffer_));
-   instanceBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedInstanceBuffer_));
+   instanceBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      device, instanceBufferSize, "LineRenderer instances", mappedInstanceBuffer_);
 
    instanceVBView_.BufferLocation = instanceBuffer_->GetGPUVirtualAddress();
    instanceVBView_.StrideInBytes = sizeof(LineInstance);
@@ -28,14 +25,10 @@ void LineRenderer::Initialize(ID3D12Device* device, size_t maxLines) {
    // 基本頂点バッファの作成（2点のみ: インデックス0と1）
    BaseVertex baseVertices[2] = {{0.0f}, {1.0f}};
 
-   size_t baseVBSize = sizeof(BaseVertex) * 2;
-   CD3DX12_RESOURCE_DESC baseResourceDesc = CD3DX12_RESOURCE_DESC::Buffer(baseVBSize);
-
-   device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &baseResourceDesc,
-      D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&baseVertexBuffer_));
-
-   UINT8* mappedBaseVB = nullptr;
-   baseVertexBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedBaseVB));
+   constexpr size_t baseVBSize = sizeof(baseVertices);
+   BaseVertex* mappedBaseVB = nullptr;
+   baseVertexBuffer_ =
+      ResourceHelper::CreateMappedBufferResource(device, baseVBSize, "LineRenderer vertices", mappedBaseVB);
    memcpy(mappedBaseVB, baseVertices, baseVBSize);
    baseVertexBuffer_->Unmap(0, nullptr);
 

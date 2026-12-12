@@ -8,6 +8,7 @@
 #include "GameEngine/Utility/NamedValue.h"
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
+#include "GameEngine/Math/Types/Vector2.h"
 #include "GameEngine/Utility/StateMachine.h"
 #include <cstdint>
 #include <optional>
@@ -38,19 +39,19 @@ public:
    /// @brief コンポーネント型名を取得する。
    const char* GetTypeName() const override { return kTypeName; }
 
-   /// @brief 選択と入力ラッチを初期化する。UI参照と演出は専用コンポーネントが管理する。
+   /// @brief 選択と入力ラッチを初期化し、タイトルの登場演出から再生する。
    void OnSceneLoaded(GameEngine::SceneWorld& sceneWorld) override;
 
    /// @brief 選択・決定入力を処理し、演出を通知してシーン遷移を要求する。
    void Update(float deltaTime) override;
 
-   /// @brief 設定画面のために隠したタイトル名を元の表示状態に戻す。
+   /// @brief 登場演出や設定画面で変更したタイトル名を元の表示状態に戻す。
    void OnDetach() override;
 
-   /// @brief 選択肢の遷移先とタイトル名の参照をJSONへ保存する。
+   /// @brief 選択肢の遷移先、タイトル名の参照と登場演出の設定をJSONへ保存する。
    nlohmann::json Serialize() const override;
 
-   /// @brief JSONから選択肢の遷移先とタイトル名の参照を読み込む。
+   /// @brief JSONから選択肢の遷移先、タイトル名の参照と登場演出の設定を読み込む。
    void Deserialize(const nlohmann::json& data) override;
 
 #ifdef USE_IMGUI
@@ -60,6 +61,7 @@ public:
 
 private:
    enum class State {
+      Intro,
       Main,
       StartSelection,
       OpeningStartMenu,
@@ -77,6 +79,7 @@ private:
    };
 
    void ConfigureStates();
+   void UpdateIntro(float deltaTime);
    void UpdateMainMenu();
    void UpdateStartSelection();
    void OpenSettings();
@@ -90,10 +93,14 @@ private:
    void RevealMenu(MenuSelectionAnimationComponent& animation);
    void RefreshSelectionText(MenuSelectionAnimationComponent& animation);
 
-   std::string titleTextId_;                      ///< 音量設定の表示中に隠すタイトル名のObject ID。
-   std::optional<float> titleOpacity_;            ///< 音量設定を開く前のタイトル名の不透明度。
-   GameEngine::StateMachine<State> stateMachine_; ///< メニュー階層・演出待ち・要求済み状態を一元管理する。
-   MenuNavigation navigation_;                    ///< 共通の選択位置と入力抑制。
+   std::string titleTextId_;                       ///< 登場演出と音量設定で使うタイトル名のObject ID。
+   float introDuration_ = 0.0f;                    ///< タイトル名の登場時間（秒）。0で演出を省略する。
+   float introStartScale_ = 1.0f;                  ///< 登場開始時の基準サイズに対する倍率。
+   float introElapsed_ = 0.0f;                     ///< 暗転解除後の登場演出の経過時間（秒）。
+   std::optional<GameEngine::Vector2> titleScale_; ///< 登場演出前のタイトル名の平面スケール。
+   std::optional<float> titleOpacity_;             ///< 登場演出または音量設定前のタイトル名の不透明度。
+   GameEngine::StateMachine<State> stateMachine_;  ///< メニュー階層・演出待ち・要求済み状態を一元管理する。
+   MenuNavigation navigation_;                     ///< 共通の選択位置と入力抑制。
 
    static constexpr GameEngine::NamedValue<State> kMainMenu[] = {
       {"はじめる", State::OpeningStartMenu},

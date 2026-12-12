@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameEngine/Math/VectorMath.h"
+#include "GameEngine/Effects/Particles/ParticlePlayback.h"
 #include "GameEngine/Math/MathUtils.h"
 #include "GameEngine/Effects/Particles/Particle.h"
 #include "GameEngine/Effects/Particles/ParticleMaterial.h"
@@ -172,7 +173,7 @@ public:
    void Resume();
 
    /// @brief 再生中か判定
-   bool IsPlaying() const { return isPlaying_; }
+   bool IsPlaying() const { return playback_.IsPlaying(); }
 
    /// @brief 終了しているか判定（非ループかつ duration を超えた場合 true）
    bool IsFinished() const;
@@ -472,16 +473,11 @@ private:
    std::string textureName_;                ///< 設定中のテクスチャ名。
 
    // 再生制御
-   bool isPlaying_ = false; ///< 再生中かどうか。
-   bool isPaused_ = false;  ///< 時間経過による更新を一時停止しているかどうか。
+   ParticlePlayback playback_; ///< 再生時間、放出率と自然終了の状態。
 
    bool usePostProcess_ = false;              ///< ポストプロセスを適用するかどうか。
-   float emissionTimer_ = 0.0f;               ///< 時間ベースの放出処理に使う経過時間（秒）。
-   double emissionAccumulator_ = 0.0;         ///< 時間ベースの放出で次フレームへ繰り越す粒子数の端数。
-   double emissionDistanceAccumulator_ = 0.0; ///< 移動距離ベースの放出で繰り越す粒子数の端数。
    Vector3 previousEmitterPosition_{0.0f, 0.0f, 0.0f}; ///< 移動距離を計算するための前回のエミッター位置。
    bool hasPreviousEmitterPosition_ = false;           ///< 移動距離の比較元となるエミッター位置を取得済みかどうか。
-   float systemTime_ = 0.0f;                           ///< 現在の粒子再生を開始してからの経過時間（秒）。
 
    std::unique_ptr<Mesh> quadMesh_ = nullptr; ///< ビルボードなどの粒子描画に使う所有メッシュ。
    bool isCreated_ = false;                   ///< 粒子描画用メッシュを生成済みかどうか。
@@ -498,6 +494,27 @@ private:
 
    /// @brief 実行中に増やされた最大粒子数をCPU所有スロットとGPU FreeListへ反映する
    void EnsureParticlePoolCapacity();
+   void ClearParticles();
+   void UpdateEmission(float deltaTime);
+   void UpdateLivingParticles(float deltaTime);
+
+   template <class Visitor> void VisitModules(Visitor&& visit) const {
+      visit("mainModule", mainModule_);
+      visit("emissionModule", emissionModule_);
+      visit("shapeModule", shapeModule_);
+      visit("velocityOverLifetimeModule", velocityOverLifetimeModule_);
+      visit("limitVelocityModule", limitVelocityModule_);
+      visit("forceOverLifetimeModule", forceOverLifetimeModule_);
+      visit("colorOverLifetimeModule", colorOverLifetimeModule_);
+      visit("sizeOverLifetimeModule", sizeOverLifetimeModule_);
+      visit("rotationOverLifetimeModule", rotationOverLifetimeModule_);
+      visit("noiseModule", noiseModule_);
+      visit("uvTransformModule", uvTransformModule_);
+      visit("textureSheetAnimationModule", textureSheetAnimationModule_);
+      visit("rendererModule", rendererModule_);
+      visit("trailModule", trailModule_);
+      visit("particleMeshModule", particleMeshModule_);
+   }
 
    /// @brief 指定CPU粒子の生成または状態上書きをEmitter CS要求キューへ登録する
    /// @param particleIndex CPU側の所有粒子番号

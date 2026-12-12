@@ -3,7 +3,6 @@
 #include "GameEngine/Utility/Logger.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameEngine/Object/Component/Audio/BgmComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Audio/Audio.h"
 #include "GameEngine/Audio/BgmPlayer.h"
 #include "GameEngine/Framework/EngineContext.h"
@@ -16,16 +15,6 @@
 #include <imgui.h>
 #endif
 
-namespace {
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::BgmComponent::kTypeName,
-   [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
-      return object.AddComponent<GameEngine::BgmComponent>();
-   },
-   GameEngine::BgmComponent::kDisplayName,
-   GameEngine::ObjectType::Generic | GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite |
-      GameEngine::ObjectType::UIText);
-}
 
 namespace GameEngine {
 BgmComponent::~BgmComponent() {

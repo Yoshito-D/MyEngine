@@ -1,10 +1,11 @@
 #pragma once
 
 #include "GameEngine/Scene/Camera/Core/CameraState.h"
+#include "GameProject/App/Component/Camera/CameraSpeedSpring.h"
 
 namespace App {
 
-/// @brief 保存形式と既存の直接アクセスを維持するカメラ設定。補間履歴は含まない。
+/// @brief 保存形式と計算部品の間で共有するカメラ設定。補間履歴は含まない。
 struct RearCameraSettings {
 
    /// @brief ピボットからの後方距離（通常時）
@@ -290,23 +291,7 @@ struct RearCameraSpeedState {
    /// @brief 通常FOVへ加える、速度・空中・Spring演出の補間済み追加量
    float currentFovOffset = 0.0f;
 
-   /// @brief Spring による FOV オフセット状態
-   float springFovOffset = 0.0f;
-
-   /// @brief springFovVelocityの継続状態。
-   float springFovVelocity = 0.0f;
-
-   /// @brief Spring による距離オフセット状態
-   float springDistanceOffset = 0.0f;
-
-   /// @brief springDistanceVelocityの継続状態。
-   float springDistanceVelocity = 0.0f;
-
-   /// @brief 速度変化量算出用の前フレーム速度
-   float previousPlayerSpeed = 0.0f;
-
-   /// @brief isSpeedInitializedの継続状態。
-   bool isSpeedInitialized = false;
+   CameraSpeedSpring spring; ///< 加減速に応じたばねの履歴。
 };
 
 /// @brief カメラ位置補間の履歴。担当クラスが所有し、参照側には読み取りだけを許可する。

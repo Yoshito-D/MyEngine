@@ -8,21 +8,6 @@
 #include "imgui.h"
 #endif
 
-namespace {
-template <typename T> bool RegisterUIComponent() {
-   return GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-      T::kTypeName,
-      [](GameEngine::Object& object) -> GameEngine::IObjectComponent* { return object.AddComponent<T>(); },
-      T::kDisplayName,
-      GameEngine::ObjectType::Generic | GameEngine::ObjectType::Sprite | GameEngine::ObjectType::UIText);
-}
-
-const bool kRegistered[] = {RegisterUIComponent<GameEngine::UICanvasComponent>(),
-   RegisterUIComponent<GameEngine::UIRectTransformComponent>(), RegisterUIComponent<GameEngine::UIGroupComponent>(),
-   RegisterUIComponent<GameEngine::UILayoutGroupComponent>(), RegisterUIComponent<GameEngine::UIScreenComponent>(),
-   RegisterUIComponent<GameEngine::UIButtonComponent>(), RegisterUIComponent<GameEngine::UISliderComponent>(),
-   RegisterUIComponent<GameEngine::UIToggleComponent>()};
-}
 
 namespace GameEngine {
 void to_json(nlohmann::json& data, const UICanvasSettings& value) {

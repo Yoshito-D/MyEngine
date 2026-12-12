@@ -14,84 +14,12 @@
 #include "GameEngine/Editor/EditorSceneContext.h"
 #include "GameEngine/Editor/EditorSceneSession.h"
 #include "GameEngine/Object/Object.h"
-#include "GameEngine/Object/Component/Base/TransformComponent.h"
-#include "GameEngine/Utility/JsonFile.h"
+#include "GameEngine/Editor/ScenePersistence.h"
 #endif
 
 #include <algorithm>
-#include <fstream>
 
 namespace GameEngine {
-
-#ifdef USE_IMGUI
-namespace {
-constexpr std::int32_t kSceneJsonIndentSize = 3;
-
-bool PatchObjectComponentData(nlohmann::json& objectData, const std::string& objectId,
-   const std::string& componentTypeName, const nlohmann::json& componentData, const std::string& parentEntityId) {
-   if (!objectData.is_object()) {
-      return false;
-   }
-
-   const std::string serializedObjectId = objectData.value("id", "");
-
-   if (serializedObjectId != objectId || !objectData.contains("components") ||
-       !objectData.at("components").is_array()) {
-      return false;
-   }
-
-   // 対象Componentの型固有dataだけを差し替え、他Componentと有効状態はPlay開始時の値を保つ。
-   for (auto& componentEntry : objectData["components"]) {
-      if (!componentEntry.is_object() || componentEntry.value("typeName", "") != componentTypeName) {
-         continue;
-      }
-
-      // enabledはゲーム進行中に一時変更されるため、保存開始時の値を維持する。
-      componentEntry["data"] = componentData;
-
-      if (componentTypeName == TransformComponent::kTypeName) {
-         // Object直下の親IDは復元時にTransformの値より後から適用されるため、両方を同期する。
-         objectData["parentId"] = parentEntityId;
-      }
-
-      return true;
-   }
-
-   return false;
-}
-
-bool PatchSceneComponentData(nlohmann::json& sceneData, const std::string& objectId,
-   const std::string& componentTypeName, const nlohmann::json& componentData, const std::string& parentEntityId) {
-   if (!sceneData.is_object() || !sceneData.contains("objects") || !sceneData.at("objects").is_array()) {
-      return false;
-   }
-
-   for (auto& object : sceneData["objects"]) {
-      if (PatchObjectComponentData(object, objectId, componentTypeName, componentData, parentEntityId)) {
-         return true;
-      }
-   }
-
-   return false;
-}
-
-bool LoadSceneJsonFile(const std::filesystem::path& filePath, nlohmann::json& sceneData) {
-   std::ifstream file(filePath);
-
-   if (!file.is_open()) {
-      return false;
-   }
-
-   try {
-      file >> sceneData;
-   } catch (...) {
-      return false;
-   }
-   return sceneData.is_object();
-}
-
-} // namespace
-#endif
 
 const char* ToString(PlayMode mode) {
    constexpr GameEngine::NamedValue<PlayMode> kNames[] = {
@@ -143,26 +71,6 @@ bool PlayModeController::SaveComponent(Object& object, const std::string& compon
       return reportFailure("component type or Entity ID is empty");
    }
 
-   const IObjectComponent* component = object.GetComponentByTypeName(componentTypeName);
-
-   if (!component) {
-      return reportFailure("component is not attached to Entity " + object.GetEntityId());
-   }
-
-   // 停止時の復元元はコピー上で先に試し、Serialize/Patch失敗時に現在のSnapshotを汚さない。
-   nlohmann::json componentData;
-   nlohmann::json patchedSnapshot = editorSceneSnapshot_;
-   try {
-      componentData = component->GetSceneParameters();
-
-      if (!PatchSceneComponentData(
-             patchedSnapshot, object.GetEntityId(), componentTypeName, componentData, object.GetParentEntityId())) {
-         return reportFailure("component was not present when play mode started");
-      }
-   } catch (...) {
-      return reportFailure("component serialization failed");
-   }
-
    Scene* scene = EngineContext::GetCurrentScene();
    EditorSceneContext* editorContext = EngineContext::GetEditorSceneContext();
 
@@ -174,35 +82,11 @@ bool PlayModeController::SaveComponent(Object& object, const std::string& compon
       return reportFailure("current scene differs from the play mode starting scene");
    }
 
-   // ディスクはPlay開始後に外部編集された可能性があるため、開始時Snapshotを丸ごと保存せず、
-   // 最新ファイルへ対象Componentだけをパッチする。
-   const std::filesystem::path sceneFilePath = editorContext->GetSceneFilePath();
-   nlohmann::json savedSceneData;
-
-   if (!LoadSceneJsonFile(sceneFilePath, savedSceneData)) {
-      return reportFailure("could not load " + sceneFilePath.generic_string());
-   }
-
    try {
-      if (!PatchSceneComponentData(
-             savedSceneData, object.GetEntityId(), componentTypeName, componentData, object.GetParentEntityId())) {
-         return reportFailure("component was not found in " + sceneFilePath.generic_string());
-      }
-      // 再生中だけの親や外部編集で生じた循環を、ディスクと停止時の復元元の両方で拒否する。
-      if (!SceneWorld::IsValidSnapshot(patchedSnapshot) || !SceneWorld::IsValidSnapshot(savedSceneData)) {
-         return reportFailure("invalid scene after patching " + sceneFilePath.generic_string() + ", object=" +
-                              object.GetEntityId() + ", parent=" + object.GetParentEntityId());
-      }
-   } catch (...) {
-      return reportFailure("saved scene data is invalid");
+      SaveSceneComponent(editorContext->GetSceneFilePath(), editorSceneSnapshot_, object, componentTypeName);
+   } catch (const std::exception& error) {
+      return reportFailure(error.what());
    }
-
-   if (!SaveJsonFileAtomically(sceneFilePath, savedSceneData, kSceneJsonIndentSize)) {
-      return reportFailure("could not write " + sceneFilePath.generic_string());
-   }
-
-   // ディスク保存が成功してから停止時の復元元を更新し、両者の不整合を避ける。
-   editorSceneSnapshot_ = std::move(patchedSnapshot);
    Logger::Info(
       "Play mode component saved: " + object.GetEntityId() + "/" + componentTypeName, Logger::LogChannel::Editor);
    return true;
@@ -308,19 +192,20 @@ void PlayModeController::StartPlaying(SceneManager& sceneManager) {
    playStartSceneWasDirty_ = false;
 
 #ifdef USE_IMGUI
-   if (Scene* scene = sceneManager.GetCurrentScene()) {
-      if (EditorSceneContext* editorContext = EngineContext::GetEditorSceneContext()) {
-         editorSceneSnapshot_ = editorContext->SerializeToJson();
-         hasEditorSceneSnapshot_ = editorSceneSnapshot_.is_object();
-         playStartSceneWasDirty_ = editorContext->IsDirty();
+   if (sceneManager.IsSceneTransitioning()) return;
 
-         // UI演出やカメラ切替が変更する前に編集状態を退避しておく。
-         editorContext->RefreshReferences(true);
-         if (auto* session = EngineContext::GetEditorSceneSession()) {
-            session->BeginPlay();
-         }
-      }
-   }
+   auto* editorContext = EngineContext::GetEditorSceneContext();
+   auto* session = EngineContext::GetEditorSceneSession();
+
+   if (!editorContext || !session) return;
+
+   session->FinishViewportEdits();
+
+   if (!editorContext->PreparePlay(editorSceneSnapshot_)) return;
+
+   hasEditorSceneSnapshot_ = true;
+   playStartSceneWasDirty_ = editorContext->IsDirty();
+   session->BeginPlay(editorSceneSnapshot_);
 #endif
 
    hasPlaySession_ = true;

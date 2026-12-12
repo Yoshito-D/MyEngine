@@ -2,7 +2,6 @@
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Object/Component/UI/UIFadeComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Object/Object.h"
 #include <algorithm>
@@ -14,12 +13,6 @@
 
 namespace {
 // フェードは UIText の不透明度を操作するコンポーネントなので、登録先の型も UIText に限定する。
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::UIFadeComponent::kTypeName,
-   [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
-      return object.AddComponent<GameEngine::UIFadeComponent>();
-   },
-   GameEngine::UIFadeComponent::kDisplayName, GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
 }
 
 namespace GameEngine {

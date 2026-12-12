@@ -18,8 +18,8 @@ void ChromaticAberration::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
 }
 
 void ChromaticAberration::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(ParamsCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(ParamsCB), "ChromaticAberration constants", constantBufferData_);
 }
 
 void ChromaticAberration::UpdateConstantBuffer() {

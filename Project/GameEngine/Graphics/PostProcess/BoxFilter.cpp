@@ -19,8 +19,8 @@ void BoxFilter::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
 }
 
 void BoxFilter::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(BoxFilterCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(BoxFilterCB), "BoxFilter constants", constantBufferData_);
 }
 
 void BoxFilter::UpdateConstantBuffer() {

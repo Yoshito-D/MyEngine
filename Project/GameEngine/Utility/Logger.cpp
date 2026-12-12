@@ -13,6 +13,31 @@
 namespace {
 const char* const kLogRootDirectory = "Logs";
 const char* const kAllLogFileName = "all.log";
+constexpr const char* kSessionMarker = "MyEngine.session";
+constexpr std::array kSessionFiles = {"engine.log", "game.log", "editor.log", "all.log", kSessionMarker};
+
+bool IsManagedLogDirectory(const std::filesystem::path& path) {
+   const auto attributes = GetFileAttributesW(path.c_str());
+
+   if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_REPARSE_POINT) ||
+       !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
+      return false;
+   }
+
+   // 所有印があっても、利用者がファイルを追加した世代やリンクは整理しない。
+   for (const auto& item : std::filesystem::directory_iterator(path)) {
+      const auto flags = GetFileAttributesW(item.path().c_str());
+
+      if (flags == INVALID_FILE_ATTRIBUTES || (flags & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) ||
+          std::ranges::none_of(kSessionFiles, [&](const auto* name) { return item.path().filename() == name; })) {
+         return false;
+      }
+   }
+
+   std::ifstream marker(path / kSessionMarker);
+   std::string owner;
+   return std::getline(marker, owner) && owner == path.filename().string();
+}
 
 constexpr const wchar_t* kChannelNames[] = {L"ENGINE", L"GAME  ", L"EDITOR"};
 
@@ -103,10 +128,21 @@ void Logger::InitializeInternal() {
    CloseStreams();
 
    std::filesystem::create_directories(kLogRootDirectory);
-   std::string dateString = FormatLocalTimeForDirectory();
+   const auto name = FormatLocalTimeForDirectory();
+   currentLogDirectory_ = std::filesystem::path(kLogRootDirectory) / name;
 
-   currentLogDirectory_ = std::filesystem::path(kLogRootDirectory) / dateString;
-   std::filesystem::create_directories(currentLogDirectory_);
+   // 同秒起動や既存の退避先に追記したり所有印を付けたりしない。
+   for (size_t suffix = 1; !std::filesystem::create_directory(currentLogDirectory_); ++suffix) {
+      currentLogDirectory_ = std::filesystem::path(kLogRootDirectory) / std::format("{}_{}", name, suffix);
+   }
+
+   std::ofstream marker(currentLogDirectory_ / kSessionMarker);
+   marker << currentLogDirectory_.filename().string();
+   marker.close();
+
+   if (!marker) {
+      throw std::runtime_error("Cannot mark log directory: " + currentLogDirectory_.string());
+   }
 
    OpenChannelLogFile(LogChannel::Engine, currentLogDirectory_ / "engine.log");
    OpenChannelLogFile(LogChannel::Game, currentLogDirectory_ / "game.log");
@@ -279,40 +315,33 @@ std::wstring Logger::GetLogChannelString(LogChannel channel) {
 }
 
 void Logger::CleanOldLogFiles(const std::string& logDir) {
-   std::vector<std::filesystem::path> logFiles;
-   const std::filesystem::path currentLogDirectory =
-      currentLogDirectory_.empty() ? std::filesystem::path() : std::filesystem::absolute(currentLogDirectory_);
+   try {
+      std::vector<std::filesystem::path> sessions;
 
-   // 現行の日時ディレクトリと旧形式の直下.logを同じ世代数の対象として列挙する。
-   // ディレクトリ内のログファイルを取得
-   for (const auto& entry : std::filesystem::directory_iterator(logDir)) {
-      if (!currentLogDirectory.empty() && std::filesystem::absolute(entry.path()) == currentLogDirectory) {
-         continue;
+      for (const auto& entry : std::filesystem::directory_iterator(logDir)) {
+         if (entry.path() != currentLogDirectory_ && IsManagedLogDirectory(entry.path())) {
+            sessions.push_back(entry.path());
+         }
       }
 
-      if ((entry.is_regular_file() && entry.path().extension() == ".log") || entry.is_directory()) {
-         logFiles.push_back(entry.path());
+      // 現在のディレクトリ1件を上限へ含める。新規ファイルを巻き込まないよう、再帰削除は行わない。
+      std::ranges::sort(sessions, std::greater<>{});
+
+      for (size_t index = kMaxLogFiles - 1; index < sessions.size(); ++index) {
+         const auto& session = sessions[index];
+
+         if (!IsManagedLogDirectory(session)) {
+            continue;
+         }
+
+         for (const auto* name : kSessionFiles) {
+            std::filesystem::remove(session / name);
+         }
+
+         std::filesystem::remove(session);
       }
-   }
-
-   // ファイルを作成日時でソート（古い順）
-   std::sort(logFiles.begin(), logFiles.end(), [](const std::filesystem::path& a, const std::filesystem::path& b) {
-      return std::filesystem::last_write_time(a) < std::filesystem::last_write_time(b);
-   });
-
-   // ログファイルが指定数を超えている場合、古いファイルを削除
-   // 現在のディレクトリ1件を上限へ含めるため、古い世代へ割り当てる枠を1つ減らす。
-   const size_t maxOldLogFiles = currentLogDirectory_.empty() ? kMaxLogFiles : kMaxLogFiles - 1;
-
-   while (logFiles.size() > maxOldLogFiles) {
-      std::wcout << L"Deleting old log file: " << logFiles.front() << std::endl;
-
-      if (std::filesystem::is_directory(logFiles.front())) {
-         std::filesystem::remove_all(logFiles.front()); // 古いログフォルダ削除
-      } else {
-         std::filesystem::remove(logFiles.front()); // 古いファイル削除
-      }
-
-      logFiles.erase(logFiles.begin()); // 削除したファイルをリストから削除
+   } catch (const std::filesystem::filesystem_error& error) {
+      // 初期化中はログのロックを取得済みなので、再入せずデバッガへ通知する。
+      OutputDebugStringA(error.what());
    }
 }

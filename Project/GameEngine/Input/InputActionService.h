@@ -70,8 +70,8 @@ public:
    /// @brief ゲーム用アクションの取得を遮断する。物理入力と再割り当ては継続する。
    void SetGameplayInputBlocked(bool blocked) { gameplayInputBlocked_ = blocked; }
 
-   /// @brief いずれかのアクションが保持中かを生の評価結果から返す。
-   bool HasHeldActions() const;
+   /// @brief メニューを閉じたプレイヤーの決定・取消と重なるゲームボタンを解放まで消費する。
+   void ConsumeMenuButtons(std::uint32_t playerSlot);
 
    /// @brief 再割り当ての待受を開始する。開始フレームのトリガーは採用しない。
    /// @param controlIndex 未設定なら全体、設定時はキーバインドの物理入力列内の方向。
@@ -116,6 +116,7 @@ public:
 private:
    struct ActionDefinition : InputActionDefinition {
       std::array<InputActionState, kMaxPlayers> states{}; ///< プレイヤーごとの評価済み状態。
+      std::array<bool, kMaxPlayers> consumed{};           ///< UI に消費されたボタンの解放待ち。
    };
 
    void LoadDefinitions(const std::filesystem::path& path, bool replaceAll);

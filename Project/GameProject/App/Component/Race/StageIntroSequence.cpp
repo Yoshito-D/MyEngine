@@ -79,7 +79,8 @@ nlohmann::json StageIntroSettings::Serialize() const {
    return {{"enabled", enabled}, {"cameraId", cameraId}, {"goalPose", WritePose(goalPose)},
       {"goalFocusStartPose", WritePose(goalFocusStartPose)}, {"goalFocusEndPose", WritePose(goalFocusEndPose)},
       {"goalFocusSeconds", goalFocusSeconds}, {"startPose", WritePose(startPose)}, {"moveSeconds", moveSeconds},
-      {"fadeOutSeconds", fadeOutSeconds}, {"fadeInSeconds", fadeInSeconds}};
+      {"skipFontId", skipFontId}, {"skipFontSize", skipFontSize}, {"fadeOutSeconds", fadeOutSeconds},
+      {"fadeInSeconds", fadeInSeconds}};
 }
 
 void StageIntroSettings::Deserialize(const nlohmann::json& data) {
@@ -88,6 +89,8 @@ void StageIntroSettings::Deserialize(const nlohmann::json& data) {
    if (!data.is_object()) return;
 
    enabled = GameEngine::JsonValue::ReadBool(data, "enabled", enabled);
+   skipFontId = data.value("skipFontId", skipFontId);
+   skipFontSize = data.value("skipFontSize", skipFontSize);
 
    if (data.contains("cameraId") && data.at("cameraId").is_string()) {
       cameraId = data.at("cameraId").get<std::string>();

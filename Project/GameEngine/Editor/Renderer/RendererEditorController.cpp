@@ -181,10 +181,9 @@ void RendererEditorController::Initialize(AssetManager& assetManager, Window& wi
    RefreshSceneCatalog();
 }
 
-void RendererEditorController::ShowPanels(LightManager& lights) {
-   if (DrawLightInspector(lights)) {
-      MarkActiveSceneDirty();
-   }
+void RendererEditorController::ShowPanels() {
+   if (EngineContext::IsSceneTransitioning()) return;
+   DrawLightInspector();
 
    ShowPlayModeToolbar();
    ShowAssetWindow();
@@ -223,7 +222,7 @@ bool RendererEditorController::DrawFrameOutput(
       gameView_.clientCoordinates = !imGui_.IsMultiViewportEnabled();
    }, true);
 
-   if (DrawPostProcessInspector(postProcess)) {
+   if (!EngineContext::IsSceneTransitioning() && DrawPostProcessInspector(postProcess)) {
       MarkActiveSceneDirty();
    }
 
@@ -261,6 +260,7 @@ void RendererEditorController::BeginEditorFrame() {
 }
 
 void RendererEditorController::UpdateEditorState() {
+   if (EngineContext::IsSceneTransitioning()) return;
    auto* context = GetActiveEditorContext();
 
    if (!context) return;
@@ -277,25 +277,11 @@ void RendererEditorController::UpdateEditorState() {
       editorInspectorAfter_ = {};
       editorComponentSaveStatusEntityId_.clear();
       editorComponentSaveStatus_.clear();
-      editorSceneReloadRequested_ = false;
    }
 
    context->FinishEditingFrame();
 
-   if (editorSceneReloadRequested_) {
-      editorSceneReloadRequested_ = false;
 
-      if (editorSceneReloadFilePath_ == scenePath) {
-         editorInspectorEntityId_.clear();
-         editorAssetQueryKey_.clear();
-         editorAssetCheckKey_.clear();
-         if (auto* manager = EngineContext::GetSceneManager()) {
-            manager->RequestReload();
-         }
-      }
-
-      editorSceneReloadFilePath_.clear();
-   }
 
    const auto& registry = context->GetAssetRegistry();
 
@@ -320,6 +306,7 @@ void RendererEditorController::UpdateEditorState() {
 }
 
 void RendererEditorController::ShowMainMenuItems() {
+   if (EngineContext::IsSceneTransitioning()) return;
    auto* context = GetActiveEditorContext();
 
    if (ImGui::BeginMenu(Tr("ファイル", "File"))) {
@@ -413,11 +400,7 @@ void RendererEditorController::ShowMainMenuItems() {
 }
 
 void RendererEditorController::ShowSceneDialogs() {
-   if (auto* context = GetActiveEditorContext()) {
-      DrawUnsavedSceneDialog(*context);
-   } else if (editorUnsavedDialogRequested_ && editorPendingAction_ == PendingAction::CloseApplication) {
-      PostQuitMessage(0);
-   }
+   sceneActions_.Draw(session_, [this](EditorSceneContext& context) { FinishInspectorEdit(context); });
 }
 
 void RendererEditorController::ShowPlayModeToolbar() {
@@ -1589,6 +1572,7 @@ void RendererEditorController::ShowInspectorWindow() {
 
 void RendererEditorController::ShowSceneOverlay(
    float viewportX, float viewportY, float viewportWidth, float viewportHeight) {
+   if (EngineContext::IsSceneTransitioning()) return;
    auto* editorContext = GetActiveEditorContext();
 
    if (!editorContext) return;
@@ -2164,120 +2148,11 @@ void RendererEditorController::DrawAssetDialogs(EditorSceneContext& context) {
 }
 
 void RendererEditorController::RequestSceneOpen(const std::string& name, bool reload) {
-   if (!GetActiveEditorContext() || !EngineContext::IsPlayModeEdit()) return;
-   const auto* scene = EngineContext::GetCurrentScene();
-   editorPendingSceneName_ = name;
-   editorPendingAction_ =
-      reload || (scene && name == scene->GetDefinition().name) ? PendingAction::ReloadScene : PendingAction::OpenScene;
-   editorUnsavedDialogRequested_ = true;
+   if (GetActiveEditorContext()) sceneActions_.RequestSceneOpen(name, reload);
 }
 
 void RendererEditorController::RequestApplicationClose() {
-   if (editorPendingAction_ == PendingAction::SaveAfterPlayStop) return;
-
-   editorPendingAction_ = PendingAction::CloseApplication;
-   editorUnsavedDialogRequested_ = true;
-}
-
-void RendererEditorController::ApplyPendingAction(EditorSceneContext& context) {
-   if (editorPendingAction_ == PendingAction::CloseApplication) {
-      PostQuitMessage(0);
-   } else if (editorPendingAction_ == PendingAction::ReloadScene) {
-      editorSceneReloadRequested_ = true;
-      editorSceneReloadFilePath_ = context.GetSceneFilePath();
-   } else {
-      EngineContext::RequestSceneChange(editorPendingSceneName_);
-   }
-}
-
-void RendererEditorController::DrawUnsavedSceneDialog(EditorSceneContext& context) {
-   if (editorUnsavedDialogRequested_) {
-      editorUnsavedDialogRequested_ = false;
-      editorSaveError_.clear();
-
-      if (EngineContext::IsPlayModeEdit()) {
-         FinishInspectorEdit(context);
-         session_->FinishViewportEdits();
-      }
-
-      const bool closing = editorPendingAction_ == PendingAction::CloseApplication;
-      if (!session_->HasUnsavedScene() && (!closing || assetManager_->GetParameterAssetStore().GetDirtyIds().empty())) {
-         ApplyPendingAction(context);
-         return;
-      }
-
-      ImGui::OpenPopup("Unsaved Scene");
-   }
-
-   if (!ImGui::BeginPopupModal("Unsaved Scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
-
-   const bool restoreRequested = editorPendingAction_ == PendingAction::SaveAfterPlayStop;
-
-   if (restoreRequested) {
-      editorPendingAction_ = PendingAction::CloseApplication;
-
-      if (EngineContext::IsInPlayMode()) {
-         editorSaveError_ = EngineContext::GetSceneManager()->GetLastResult().message;
-      }
-   }
-
-   const bool closing = editorPendingAction_ == PendingAction::CloseApplication;
-   ImGui::TextWrapped("%s", closing
-                               ? Tr("終了前にシーンと共通設定の変更を保存しますか？",
-                                    "Save scene and shared settings changes before exiting?")
-                               : Tr("シーンを開く前に変更を保存しますか？", "Save changes before opening the scene?"));
-
-   const bool save = ImGui::Button(Tr("保存", "Save")) || (restoreRequested && EngineContext::IsPlayModeEdit());
-
-   if (save && SavePendingChanges(context)) {
-      ApplyPendingAction(context);
-      ImGui::CloseCurrentPopup();
-   }
-
-   ImGui::SameLine();
-
-   if (ImGui::Button(Tr("破棄", "Discard"))) {
-      ApplyPendingAction(context);
-      ImGui::CloseCurrentPopup();
-   }
-
-   ImGui::SameLine();
-
-   if (ImGui::Button(Tr("キャンセル", "Cancel"))) {
-      ImGui::CloseCurrentPopup();
-   }
-
-   if (!editorSaveError_.empty()) {
-      ImGui::TextWrapped("%s", editorSaveError_.c_str());
-   }
-
-   ImGui::EndPopup();
-}
-
-bool RendererEditorController::SavePendingChanges(EditorSceneContext& context) {
-   if (session_->HasUnsavedScene()) {
-      if (EngineContext::IsInPlayMode()) {
-         // 再生中のワールドを保存しないよう、開始時の編集シーンが復元された次のフレームまで待つ。
-         EngineContext::RequestPlayModeStop();
-         editorPendingAction_ = PendingAction::SaveAfterPlayStop;
-         return false;
-      }
-
-      if (!context.Save()) {
-         editorSaveError_ = context.GetLastStatusMessage();
-         return false;
-      }
-   }
-
-   // シーン切替をまたいで保持される共通設定は、アプリ終了時にまとめて保存する。
-   auto& parameters = assetManager_->GetParameterAssetStore();
-
-   if (editorPendingAction_ == PendingAction::CloseApplication && !parameters.SaveAll()) {
-      editorSaveError_ = parameters.GetLastError();
-      return false;
-   }
-
-   return true;
+   sceneActions_.RequestApplicationClose();
 }
 
 } // namespace GameEngine

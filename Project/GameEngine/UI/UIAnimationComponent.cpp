@@ -3,7 +3,6 @@
 #include <span>
 #include "GameEngine/Utility/Logger.h"
 #include "GameEngine/UI/UIAnimationComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Object/Object.h"
 #include <algorithm>
 #include <cmath>
@@ -21,11 +20,6 @@ constexpr float kPressedScale = 0.92f;
 constexpr float kPopScale = 0.88f;
 constexpr std::array<const char*, UIAnimationComponent::kEventCount> kEventNames{
    "show", "hide", "focus", "unfocus", "click", "idle"};
-
-const bool kRegistered = ComponentRegistry::GetInstance().RegisterFactory(
-   UIAnimationComponent::kTypeName,
-   [](Object& object) -> IObjectComponent* { return object.AddComponent<UIAnimationComponent>(); },
-   UIAnimationComponent::kDisplayName, ObjectType::Generic | ObjectType::Sprite | ObjectType::UIText);
 
 float RequireFinite(float value, const char* name) {
    if (!std::isfinite(value)) {

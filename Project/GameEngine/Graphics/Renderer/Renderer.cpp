@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <type_traits>
 #include <cstdint>
 #include <stdexcept>
 #include "GameEngine/Graphics/Renderer/Renderer.h"
@@ -110,15 +111,19 @@ void Renderer::Initialize(GraphicsDevice* device, Window* window, CameraManager*
 
    // シーン遷移は横方向ぼかしと縦方向ぼかし＋暗転合成の2パスに分ける。
    // 同じ構造体を別バッファで保持し、各パス固有の方向と合成フラグを固定する。
-   sceneTransitionHorizontalConstantBuffer_->Map(
-      0, nullptr, reinterpret_cast<void**>(&sceneTransitionHorizontalConstants_));
+   sceneTransitionHorizontalConstants_ =
+      static_cast<std::remove_reference_t<decltype(sceneTransitionHorizontalConstants_)>>(
+         ResourceHelper::MapUploadBuffer(device_->GetDevice(), sceneTransitionHorizontalConstantBuffer_.Get(),
+            "Renderer sceneTransitionHorizontalConstantBuffer_"));
    sceneTransitionHorizontalConstants_->blurDirection[0] = 1.0f;
    sceneTransitionHorizontalConstants_->blurDirection[1] = 0.0f;
    sceneTransitionHorizontalConstants_->applyComposite = 0;
 
    sceneTransitionConstantBuffer_ =
       ResourceHelper::CreateBufferResource(device_->GetDevice(), sizeof(SceneTransitionConstants));
-   sceneTransitionConstantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&sceneTransitionConstants_));
+   sceneTransitionConstants_ =
+      static_cast<std::remove_reference_t<decltype(sceneTransitionConstants_)>>(ResourceHelper::MapUploadBuffer(
+         device_->GetDevice(), sceneTransitionConstantBuffer_.Get(), "Renderer sceneTransitionConstantBuffer_"));
    sceneTransitionConstants_->blurDirection[0] = 0.0f;
    sceneTransitionConstants_->blurDirection[1] = 1.0f;
    sceneTransitionConstants_->applyComposite = 1;
@@ -128,7 +133,8 @@ void Renderer::Initialize(GraphicsDevice* device, Window* window, CameraManager*
    for (size_t index = 0; index < backgroundBlurConstantBuffers_.size(); ++index) {
       auto& buffer = backgroundBlurConstantBuffers_[index];
       buffer = ResourceHelper::CreateBufferResource(device_->GetDevice(), sizeof(SceneTransitionConstants));
-      buffer->Map(0, nullptr, reinterpret_cast<void**>(&backgroundBlurConstants_[index]));
+      backgroundBlurConstants_[index] = static_cast<std::remove_reference_t<decltype(backgroundBlurConstants_[index])>>(
+         ResourceHelper::MapUploadBuffer(device_->GetDevice(), buffer.Get(), "Renderer buffer"));
       auto& constants = *backgroundBlurConstants_[index];
       constants = {};
       constants.blurDirection[index] = 1.0f;
@@ -205,9 +211,6 @@ void Renderer::BeginFrame() {
    textRenderer_->BeginFrame();
 
    // エディターの遅延操作を反映した最新状態をGPUレイアウトへ詰める。
-   if (lightManager_) {
-      lightManager_->UpdateStructureBuffer();
-   }
 
    // 以降の登録処理と即時描画は、最終バックバッファではなくHDR中間面へ積む。
    offscreenRenderTarget_->PreDraw(true);

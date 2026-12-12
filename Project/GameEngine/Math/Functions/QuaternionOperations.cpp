@@ -68,42 +68,6 @@ Quaternion MatrixToQuaternion(const Matrix4x4& m) {
    return q.Normalize();
 }
 
-Quaternion Slerp(const Quaternion& q0, const Quaternion& q1, float t) {
-   t = std::clamp(t, 0.0f, 1.0f);
-
-   float dot = q0.Dot(q1);
-
-   Quaternion Q0 = q0;
-   Quaternion Q1 = q1;
-
-   // --- 1. dot を [-1, 1] に必ずクランプ ---
-   dot = std::clamp(dot, -1.0f, 1.0f);
-
-   // --- 2. 反転補正（最短経路） ---
-   if (dot < 0.0f) {
-      Q1 = -Q1;
-      dot = -dot;
-   }
-
-   // --- 3. 非常に近い場合は線形補間へフォールバック ---
-   const float epsilon = 1e-6f;
-
-   if (1.0f - dot < epsilon) {
-      // 線形補間
-      Quaternion result = Q0 * (1.0f - t) + Q1 * t;
-      return result.Normalize();
-   }
-
-   // --- 4. 通常の Slerp ---
-   float theta = std::acos(dot);
-   float sinTheta = std::sin(theta);
-
-   float s0 = std::sin((1 - t) * theta) / sinTheta;
-   float s1 = std::sin(t * theta) / sinTheta;
-
-   Quaternion result = Q0 * s0 + Q1 * s1;
-   return result.Normalize();
-}
 
 Quaternion Vector3ToQuaternion(const Vector3& eulerAngles) {
    return eulerAngles.ToQuaternion().Normalize();

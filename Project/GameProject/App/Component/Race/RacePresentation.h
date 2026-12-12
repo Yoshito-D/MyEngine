@@ -31,6 +31,10 @@ public:
    /// @brief 導入の決定入力と操作案内に使うプレイヤースロットを返す。
    /// @return 車両入力が設定された場合はそのスロット。車両入力を持たない構成ではプライマリースロット。
    std::uint32_t GetPlayerSlot() const;
+   static constexpr const char* kIntroInputMap = "UI";           ///< スキップに使う入力マップ。
+   static constexpr const char* kIntroSkipAction = "UI.Confirm"; ///< スキップに使うアクション。
+   /// @brief 導入フレームの黒帯、暗転、接続中の機器に合わせた案内を反映する。
+   void ShowIntroOverlay(const StageIntroSequence::Frame& frame, const StageIntroSettings& settings) const;
 
    /// @brief 速度演出とカメラ切り替えをシーン本来の状態へ戻す。
    void RestoreEffects();

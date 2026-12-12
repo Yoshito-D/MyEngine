@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Object/Component/Base/ComponentContainer.h"
 #include "GameEngine/Object/Object.h"
 #include <algorithm>

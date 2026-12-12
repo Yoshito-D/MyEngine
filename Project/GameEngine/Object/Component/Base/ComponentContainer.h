@@ -1,7 +1,6 @@
 #pragma once
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include <memory>
 #include <optional>
 #include <vector>

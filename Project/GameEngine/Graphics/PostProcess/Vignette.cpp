@@ -18,8 +18,8 @@ void Vignette::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
 }
 
 void Vignette::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(VignetteCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(VignetteCB), "Vignette constants", constantBufferData_);
 }
 
 void Vignette::UpdateConstantBuffer() {

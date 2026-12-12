@@ -26,8 +26,13 @@ struct ComponentDisplayName {
 };
 
 #ifdef USE_IMGUI
+/// @brief 現在のエディター言語に対応する引数の文字列を返す。所有権は呼び出し側に残る。
 const char* LocalizeEditorText(const char* japanese, const char* english);
+
+/// @brief コンポーネントの登録型名を表示名に変換する。型名が空またはnullptrなら空文字列を返す。
 std::string LocalizeObjectComponentTypeName(const char* typeName);
+
+/// @brief 表示言語が変わっても型名を固定の ImGui 識別子として使える見出しを返す。
 std::string MakeObjectComponentHeaderLabel(const char* typeName);
 #endif
 

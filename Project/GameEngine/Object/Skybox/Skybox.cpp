@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <type_traits>
 #include "GameEngine/Object/Skybox/Skybox.h"
 #include "GameEngine/Object/Component/Rendering/SkyboxComponent.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
@@ -18,7 +19,8 @@ void Skybox::Create(GraphicsDevice* device) {
    mesh_.CreateSkybox();
 
    transformResource_ = ResourceHelper::CreateBufferResource(device->GetDevice(), sizeof(SkyboxTransformData));
-   transformResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformData_));
+   transformData_ = static_cast<std::remove_reference_t<decltype(transformData_)>>(
+      ResourceHelper::MapUploadBuffer(device->GetDevice(), transformResource_.Get(), "Skybox transformResource_"));
 
    // 最初の UpdateTransform より前に参照されても未初期化値を GPU へ送らないよう、単位行列で初期化する。
    transformData_->wVP = MakeIdentity4x4();
@@ -26,7 +28,8 @@ void Skybox::Create(GraphicsDevice* device) {
    transformData_->worldInverseTranspose = MakeIdentity4x4();
 
    materialResource_ = ResourceHelper::CreateBufferResource(device->GetDevice(), sizeof(SkyboxMaterialData));
-   materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
+   materialData_ = static_cast<std::remove_reference_t<decltype(materialData_)>>(
+      ResourceHelper::MapUploadBuffer(device->GetDevice(), materialResource_.Get(), "Skybox materialResource_"));
    const auto* skyboxComponent = GetComponent<SkyboxComponent>();
    materialData_->color = skyboxComponent ? skyboxComponent->GetColor() : Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 }

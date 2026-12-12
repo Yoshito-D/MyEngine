@@ -1,13 +1,9 @@
 #include "GameProject/App/Component/Vehicle/VehicleEffectController.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
-#include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Component/Effects/ParticleEmitterComponent.h"
-#include "GameEngine/Object/Component/Effects/TrailComponent.h"
-#include "GameEngine/Object/Component/Rendering/MeshComponent.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Utility/JsonValue.h"
 #include "GameEngine/Utility/Logger.h"
-#include "GameProject/App/Component/Gravity/GravityBody.h"
 #include "GameProject/App/Component/Vehicle/VehicleGroundMover.h"
 #include <algorithm>
 #include <array>
@@ -36,6 +32,7 @@ enum class ContactUse {
 };
 
 struct EffectDefinition {
+   VehicleEffectRole role;
    const char* name;
    Playback playback;
    bool VehicleEventChanges::* event = nullptr;
@@ -44,28 +41,56 @@ struct EffectDefinition {
 };
 
 constexpr EffectDefinition kEffects[] = {
-   {.name = "DriftDust", .playback = Playback::Continuous, .usesDrift = true},
-   {.name = "TurboReady", .playback = Playback::EmissionOnly},
-   {.name = "TurboBurst", .playback = Playback::Event, .event = &VehicleEventChanges::miniTurbo},
-   {.name = "TurboFlame", .playback = Playback::TurboFlame},
-   {.name = "Landing",
+   {.role = VehicleEffectRole::DriftDust, .name = "DriftDust", .playback = Playback::Continuous, .usesDrift = true},
+   {.role = VehicleEffectRole::TurboReady, .name = "TurboReady", .playback = Playback::EmissionOnly},
+   {.role = VehicleEffectRole::TurboBurst,
+      .name = "TurboBurst",
+      .playback = Playback::Event,
+      .event = &VehicleEventChanges::miniTurbo},
+   {.role = VehicleEffectRole::TurboFlame, .name = "TurboFlame", .playback = Playback::TurboFlame},
+   {.role = VehicleEffectRole::Landing,
+      .name = "Landing",
       .playback = Playback::Event,
       .event = &VehicleEventChanges::landed,
       .contact = ContactUse::WhenAvailable},
-   {.name = "LandingFailure", .playback = Playback::LandingFailure},
-   {.name = "Jump", .playback = Playback::Event, .event = &VehicleEventChanges::tookOff},
-   {.name = "LandingDebris",
+   {.role = VehicleEffectRole::LandingFailure, .name = "LandingFailure", .playback = Playback::LandingFailure},
+   {.role = VehicleEffectRole::LandingExplosion,
+      .name = "LandingExplosion",
+      .playback = Playback::Event,
+      .event = &VehicleEventChanges::failedLanding,
+      .contact = ContactUse::Required},
+   {.role = VehicleEffectRole::Jump,
+      .name = "Jump",
+      .playback = Playback::Event,
+      .event = &VehicleEventChanges::tookOff},
+   {.role = VehicleEffectRole::LandingDebris,
+      .name = "LandingDebris",
       .playback = Playback::Event,
       .event = &VehicleEventChanges::landed,
       .contact = ContactUse::Required},
-   {.name = "JumpDebris",
+   {.role = VehicleEffectRole::JumpDebris,
+      .name = "JumpDebris",
       .playback = Playback::Event,
       .event = &VehicleEventChanges::tookOff,
       .contact = ContactUse::Required},
-   {.name = "DriveDust", .playback = Playback::Continuous},
-   {.name = "DriveDebris", .playback = Playback::Continuous},
-   {.name = "FlightSmoke", .playback = Playback::External},
+   {.role = VehicleEffectRole::DriveDust, .name = "DriveDust", .playback = Playback::Continuous},
+   {.role = VehicleEffectRole::DriveDebris, .name = "DriveDebris", .playback = Playback::Continuous},
+   {.role = VehicleEffectRole::FlightSmoke, .name = "FlightSmoke", .playback = Playback::External},
 };
+
+// 添字と役割のずれや通知の指定漏れを、プレイ中に別の演出が出る前に検出する。
+static_assert(std::size(kEffects) == static_cast<size_t>(VehicleEffectRole::Count));
+static_assert([] {
+   for (size_t index = 0; index < std::size(kEffects); ++index) {
+      const auto& effect = kEffects[index];
+
+      if (static_cast<size_t>(effect.role) != index || (effect.playback == Playback::Event && !effect.event)) {
+         return false;
+      }
+   }
+
+   return true;
+}());
 
 constexpr auto kRoleNames = [] {
    std::array<const char*, std::size(kEffects)> names{};
@@ -73,12 +98,8 @@ constexpr auto kRoleNames = [] {
    return names;
 }();
 
-constexpr float kContactEffectLift = 0.08f;            ///< 地表との交差を抑える発生点の持ち上げ量（m）。
-constexpr float kDriveEffectsMinSpeed = 1.0f;          ///< 停止付近での放出を抑える最低走行速度（m/s）。
-constexpr float kFlightTrailMinSpeed = 0.5f;           ///< ほぼ停止しているときのトレイル放出を抑える速度（m/s）。
-constexpr float kFlightTrailLengthTime = 0.085f;       ///< 速度に掛けてトレイルの目標長を求める時間（秒）。
-constexpr float kFlightTrailMaxLength = 3.0f;          ///< 飛行中のトレイルの最大長（m）。
-constexpr float kFlightSmokeDiameterTravelTime = 1.0f; ///< 放出のしきい値として球の直径を進む基準時間（秒）。
+constexpr float kContactEffectLift = 0.08f;   ///< 地表との交差を抑える発生点の持ち上げ量（m）。
+constexpr float kDriveEffectsMinSpeed = 1.0f; ///< 停止付近での放出を抑える最低走行速度（m/s）。
 
 GameEngine::Quaternion AlignUpToNormal(const GameEngine::Vector3& normal) {
    const GameEngine::Vector3 localUp{0.0f, 1.0f, 0.0f};
@@ -93,13 +114,76 @@ GameEngine::Quaternion AlignUpToNormal(const GameEngine::Vector3& normal) {
    const auto axis = localUp.Cross(surfaceNormal);
    return GameEngine::Quaternion{axis.x, axis.y, axis.z, 1.0f + dot}.Normalize();
 }
+
+void UpdateTurboFlame(GameEngine::ParticleEmitterComponent& emitter, std::int32_t slot, bool grounded, bool miniTurbo) {
+   if (!grounded) {
+      // 空中へ移った時点で既存粒子も消し、車体に追従して見え続けるのを防ぐ。
+      emitter.EnableEmission(slot, false);
+
+      if (emitter.IsPlaying(slot) || emitter.HasLivingParticles(slot)) {
+         emitter.Stop(slot);
+      }
+   } else if (miniTurbo) {
+      emitter.EnableEmission(slot, true);
+      emitter.Play(slot);
+   }
 }
+
+void UpdateFailureSmoke(
+   GameEngine::ParticleEmitterComponent& emitter, std::int32_t slot, bool accelerationBlocked, bool failedLanding) {
+   if (!emitter.IsEnabled()) return;
+
+   const bool playing = emitter.IsPlaying(slot);
+
+   if (accelerationBlocked && (failedLanding || !playing)) {
+      // 故障を示す煙の発生元は車体に追従させ、地面に残る着地の土煙と区別する。
+      emitter.EnableEmission(slot, true);
+      emitter.Play(slot);
+      return;
+   }
+
+   if (!playing) return;
+
+   if (!accelerationBlocked) {
+      // 加速が戻ったら新規放出を止め、残った煙が消えてからループを停止する。
+      emitter.EnableEmission(slot, false);
+
+      if (!emitter.HasLivingParticles(slot)) {
+         emitter.Stop(slot);
+         return;
+      }
+   }
+
+   emitter.Resume(slot);
+}
+
+void PlayEventEffect(GameEngine::ParticleEmitterComponent& emitter, std::int32_t slot, const EffectDefinition& effect,
+   const VehicleEventSnapshot& snapshot, const GameEngine::Vector3& scale) {
+   if (effect.contact != ContactUse::None) {
+      const bool isTakeoff = effect.event == &VehicleEventChanges::tookOff;
+      const bool hasContact = isTakeoff ? snapshot.hasTakeoffContact : snapshot.hasLandingContact;
+
+      // 岩は専用の陰影入りテクスチャを使い、接触点が確定したときだけ地表から放出する。
+      if (!hasContact && effect.contact == ContactUse::Required) return;
+
+      if (hasContact) {
+         // 車体中心ではなく、踏み切り・着地の確定済み接触点と法線へ演出を配置する。
+         const auto& point = isTakeoff ? snapshot.takeoffPoint : snapshot.landingPoint;
+         const auto& normal = isTakeoff ? snapshot.takeoffNormal : snapshot.landingNormal;
+         emitter.SetSlotWorldTransform(slot, point + normal * kContactEffectLift, AlignUpToNormal(normal), scale);
+      }
+   }
+
+   // 接触点を使わない砂埃は上昇する車体を発生元とし、放出済みの粒子は空中へ残す。
+   emitter.Play(slot);
+}
+} // namespace
 
 void VehicleEffectController::OnSceneLoaded(GameEngine::SceneWorld&) {
    OnEnable();
 
    if (HasOwner()) {
-      UpdateFlightSmoke(GetOwner().GetComponent<GameEngine::ParticleEmitterComponent>(), false);
+      flightEffects_.StopSmoke(GetOwner().GetComponent<GameEngine::ParticleEmitterComponent>());
    }
 }
 
@@ -114,8 +198,7 @@ void VehicleEffectController::OnDisable() {
    if (!HasOwner()) return;
 
    auto* emitter = GetOwner().GetComponent<GameEngine::ParticleEmitterComponent>();
-   UpdateFlightTrail(false);
-   UpdateFlightSmoke(emitter, false);
+   flightEffects_.Update(GetOwner(), emitter, bindings_, false, useFlightTrail_);
 
    if (!emitter) return;
 
@@ -139,8 +222,7 @@ void VehicleEffectController::Update(float) {
    const auto* events = GetOwner().GetComponent<VehicleEvents>();
    const bool isAirborne = events && events->IsEnabled() && events->GetSnapshot().isAirborne;
    auto* emitter = GetOwner().GetComponent<GameEngine::ParticleEmitterComponent>();
-   UpdateFlightTrail(isAirborne && useFlightTrail_);
-   UpdateFlightSmoke(emitter, isAirborne && !useFlightTrail_);
+   flightEffects_.Update(GetOwner(), emitter, bindings_, isAirborne, useFlightTrail_);
 
    if (!emitter || !events) return;
 
@@ -150,7 +232,6 @@ void VehicleEffectController::Update(float) {
    const bool driveEffectsActive = snapshot.isGrounded && std::abs(snapshot.groundSpeed) > kDriveEffectsMinSpeed;
    const auto* groundMover = GetOwner().GetComponent<VehicleGroundMover>();
    const bool accelerationBlocked = groundMover && groundMover->IsEnabled() && groundMover->IsAccelerationBlocked();
-   const bool failedLanding = changes.landed && snapshot.landingResult == LandingResult::Failure;
 
    for (const auto& binding : bindings_) {
       const auto* slot = emitter->DescribeSlot(binding.slot);
@@ -179,179 +260,22 @@ void VehicleEffectController::Update(float) {
             emitter->EnableEmission(binding.slot, snapshot.miniTurboReady && !snapshot.isAirborne);
             break;
          case Playback::TurboFlame:
-            if (!snapshot.isGrounded) {
-               // 空中へ移った時点で既存粒子も消し、車体に追従して見え続けるのを防ぐ。
-               emitter->EnableEmission(binding.slot, false);
-
-               if (emitter->IsPlaying(binding.slot) || emitter->HasLivingParticles(binding.slot)) {
-                  emitter->Stop(binding.slot);
-               }
-            } else if (changes.miniTurbo) {
-               emitter->EnableEmission(binding.slot, true);
-               emitter->Play(binding.slot);
-            }
+            UpdateTurboFlame(*emitter, binding.slot, snapshot.isGrounded, changes.miniTurbo);
             break;
-         case Playback::LandingFailure: {
-            if (!emitter->IsEnabled()) {
-               break;
-            }
-
-            const bool playing = emitter->IsPlaying(binding.slot);
-
-            if (accelerationBlocked && (failedLanding || !playing)) {
-               // 故障を示す煙の発生元は車体に追従させ、地面に残る着地の土煙と区別する。
-               emitter->EnableEmission(binding.slot, true);
-               emitter->Play(binding.slot);
-            } else if (playing) {
-               if (!accelerationBlocked) {
-                  // 加速が戻ったら新規放出を止め、残った煙が消えてからループを停止する。
-                  emitter->EnableEmission(binding.slot, false);
-
-                  if (!emitter->HasLivingParticles(binding.slot)) {
-                     emitter->Stop(binding.slot);
-                     break;
-                  }
-               }
-
-               emitter->Resume(binding.slot);
-            }
+         case Playback::LandingFailure:
+            UpdateFailureSmoke(*emitter, binding.slot, accelerationBlocked, changes.failedLanding);
             break;
-         }
-         case Playback::Event: {
-            if (!(changes.*effect.event)) {
-               break;
+         case Playback::Event:
+            if (changes.*effect.event) {
+               PlayEventEffect(*emitter, binding.slot, effect, snapshot, slot->attachConfig.scaleOffset);
             }
 
-            if (effect.contact != ContactUse::None) {
-               const bool isTakeoff = effect.event == &VehicleEventChanges::tookOff;
-               const bool hasContact = isTakeoff ? snapshot.hasTakeoffContact : snapshot.hasLandingContact;
-
-               // 岩は専用の陰影入りテクスチャを使い、接触点が確定したときだけ地表から放出する。
-               if (!hasContact && effect.contact == ContactUse::Required) {
-                  break;
-               }
-
-               if (hasContact) {
-                  // 車体中心ではなく、踏み切り・着地の確定済み接触点と法線へ演出を配置する。
-                  const auto& point = isTakeoff ? snapshot.takeoffPoint : snapshot.landingPoint;
-                  const auto& normal = isTakeoff ? snapshot.takeoffNormal : snapshot.landingNormal;
-                  emitter->SetSlotWorldTransform(binding.slot, point + normal * kContactEffectLift,
-                     AlignUpToNormal(normal), slot->attachConfig.scaleOffset);
-               }
-            }
-
-            // 接触点を使わない砂埃は上昇する車体を発生元とし、放出済みの粒子は空中へ残す。
-            emitter->Play(binding.slot);
             break;
-         }
       }
    }
 
    wasDriftDustActive_ = driftDustActive;
    wasDriveEffectsActive_ = driveEffectsActive;
-}
-
-void VehicleEffectController::UpdateFlightTrail(bool isAirborne) {
-   auto* trail = GetOwner().GetComponent<GameEngine::TrailComponent>();
-
-   if (!trail) return;
-
-   const auto* body = GetOwner().GetComponent<GravityBody>();
-
-   if (!isAirborne || !body || !body->IsEnabled()) {
-      trail->SetEmitting(false);
-      return;
-   }
-
-   // 速度のしきい値はワールド空間で評価する。
-   const auto velocity = body->GetVelocity();
-   const float speedSquared = velocity.LengthSquared();
-
-   if (!std::isfinite(speedSquared) || speedSquared < kFlightTrailMinSpeed * kFlightTrailMinSpeed) {
-      trail->SetEmitting(false);
-      return;
-   }
-
-   const float targetLength = std::min(std::sqrt(speedSquared) * kFlightTrailLengthTime, kFlightTrailMaxLength);
-   trail->SetTargetLength(targetLength);
-   trail->SetEmitting(true);
-}
-
-void VehicleEffectController::UpdateFlightSmoke(GameEngine::ParticleEmitterComponent* emitter, bool isAirborne) {
-   if (!emitter) {
-      activeFlightSmokeSlots_.clear();
-      return;
-   }
-
-   const auto pose = isAirborne && emitter->IsEnabled() ? CalculateFlightSmokePose() : std::nullopt;
-
-   // 低速時や着地時も新規放出だけを止め、残った煙は寿命まで表示する。
-   std::erase_if(activeFlightSmokeSlots_, [&](std::int32_t slot) {
-      const VehicleEffectBinding binding{VehicleEffectRole::FlightSmoke, slot};
-      if (pose && std::find(bindings_.begin(), bindings_.end(), binding) != bindings_.end()) return false;
-
-      emitter->EnableEmission(slot, false);
-      return true;
-   });
-
-   if (!pose) return;
-
-   for (const auto& binding : bindings_) {
-      if (binding.role != VehicleEffectRole::FlightSmoke || !emitter->DescribeSlot(binding.slot)) continue;
-
-      emitter->ApplySlotEmitterPose(binding.slot, *pose);
-      const bool wasActive = std::find(activeFlightSmokeSlots_.begin(), activeFlightSmokeSlots_.end(), binding.slot) !=
-                             activeFlightSmokeSlots_.end();
-
-      if (!wasActive || !emitter->IsPlaying(binding.slot)) {
-         emitter->EnableEmission(binding.slot, true);
-         emitter->Play(binding.slot);
-      }
-      if (!wasActive) {
-         activeFlightSmokeSlots_.push_back(binding.slot);
-      }
-   }
-}
-
-std::optional<GameEngine::Transform> VehicleEffectController::CalculateFlightSmokePose() {
-   const auto* body = GetOwner().GetComponent<GravityBody>();
-   const auto* transform = GetOwner().GetComponent<GameEngine::TransformComponent>();
-   const auto* mesh = GetOwner().GetComponent<GameEngine::MeshComponent>();
-   const auto model = mesh ? mesh->GetModelAssetHandle() : nullptr;
-   if (!body || !body->IsEnabled() || !transform || !model) return std::nullopt;
-
-   // 描画と同じ変換を使い、タイヤを含む全メッシュの境界をワールド空間へ移す。
-   auto modelWorld = transform->HasWorldMatrixOverride() ? transform->GetWorldMatrixOverride()
-                                                         : GameEngine::MakeAffineMatrix(transform->GetLocalPose());
-   if (!model->HasSkinningData()) {
-      modelWorld = model->GetRootNode().localMatrix * modelWorld;
-   }
-   modelWorld = transform->ComposeWorldMatrix(modelWorld);
-
-   const auto& bounds = model->GetLocalBounds();
-   const auto center = (bounds.min + bounds.max) * 0.5f;
-   const auto halfSize = (bounds.max - bounds.min) * 0.5f;
-   const auto x = GameEngine::TransformNormal({halfSize.x, 0.0f, 0.0f}, modelWorld);
-   const auto y = GameEngine::TransformNormal({0.0f, halfSize.y, 0.0f}, modelWorld);
-   const auto z = GameEngine::TransformNormal({0.0f, 0.0f, halfSize.z}, modelWorld);
-
-   // 非一様な拡縮でも全頂点を囲めるよう、対称な8隅のうち4隅から最長の半径を求める。
-   const float radiusSquared = std::max({(x + y + z).LengthSquared(), (x + y - z).LengthSquared(),
-      (x - y + z).LengthSquared(), (x - y - z).LengthSquared()});
-   if (!std::isfinite(radiusSquared) || radiusSquared <= 0.0f) return std::nullopt;
-
-   const auto velocity = body->GetVelocity();
-   const float speedSquared = velocity.LengthSquared();
-   const float radius = std::sqrt(radiusSquared);
-   const float minSpeed = 2.0f * radius / kFlightSmokeDiameterTravelTime;
-   if (!std::isfinite(speedSquared) || speedSquared <= minSpeed * minSpeed) return std::nullopt;
-
-   const auto direction = velocity / std::sqrt(speedSquared);
-   GameEngine::Transform pose;
-   pose.translation = GameEngine::TransformCoordinate(center, modelWorld) - direction * radius;
-   const auto up = GameEngine::TransformNormal({0.0f, 1.0f, 0.0f}, modelWorld);
-   pose.SetRotationQuaternion(GameEngine::LookRotation(direction, up));
-   return pose;
 }
 
 nlohmann::json VehicleEffectController::Serialize() const {
@@ -386,7 +310,8 @@ void VehicleEffectController::ApplySharedParameters(const nlohmann::json& data) 
       for (const auto& entry : *entries) {
          if (!entry.is_object() || !entry.contains("role") || !entry.at("role").is_string() ||
              !entry.contains("slot") || !entry.at("slot").is_number_integer()) {
-            Logger::Fail("VehicleEffectController.bindings: expected a role and integer slot", Logger::LogChannel::Game);
+            Logger::Fail(
+               "VehicleEffectController.bindings: expected a role and integer slot", Logger::LogChannel::Game);
          }
 
          const auto roleName = entry.at("role").get<std::string>();

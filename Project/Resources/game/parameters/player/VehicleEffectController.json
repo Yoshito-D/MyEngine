@@ -103,6 +103,14 @@
          {
             "role": "FlightSmoke",
             "slot": 25
+         },
+         {
+            "role": "LandingExplosion",
+            "slot": 27
+         },
+         {
+            "role": "LandingExplosion",
+            "slot": 28
          }
       ]
    }

@@ -5,7 +5,6 @@
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Object/Component/Rendering/MeshComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Graphics/Resources/Mesh.h"
 #include "GameEngine/Graphics/Resources/PrimitiveMeshFactory.h"
 #include "GameEngine/Framework/EngineContext.h"
@@ -22,10 +21,6 @@
 #endif
 
 namespace {
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::MeshComponent::kTypeName,
-   [](GameEngine::Object& o) -> GameEngine::IObjectComponent* { return o.AddComponent<GameEngine::MeshComponent>(); },
-   GameEngine::MeshComponent::kDisplayName, GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite);
 
 using SourceType = GameEngine::MeshComponent::SourceType;
 using PlaneOrientation = GameEngine::MeshComponent::PlaneOrientation;

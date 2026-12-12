@@ -6,7 +6,6 @@
 #include <cstdint>
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Assets/Font/FontManager.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Object/Object.h"
 #include <algorithm>
@@ -19,12 +18,6 @@
 namespace {
 // シーン JSON の型名からコンポーネントを生成できるよう、起動時にファクトリーを登録する。
 // 対象を UIText に限定し、互換性のないオブジェクトへエディターから追加されることを防ぐ。
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::UITextComponent::kTypeName,
-   [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
-      return object.AddComponent<GameEngine::UITextComponent>();
-   },
-   GameEngine::UITextComponent::kDisplayName, GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
 
 const char* ToAnchorName(GameEngine::UIAnchor anchor) {
    // 列挙値そのものではなく意味のある文字列で保存し、JSONの可読性と値追加時の互換性を保つ。

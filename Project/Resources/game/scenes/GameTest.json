@@ -448,6 +448,12 @@
                },
                "enabled": true,
                "typeName": "PauseMenuComponent"
+            },
+            {
+               "data": {},
+               "enabled": true,
+               "parameterAssetId": "game/parameters/MenuAudioSource.json",
+               "typeName": "AudioSourceComponent"
             }
          ],
          "id": "Object:PauseMenu",
@@ -766,6 +772,8 @@
                         ]
                      },
                      "goalFocusSeconds": 1.5,
+                     "skipFontId": "851Gkktt",
+                     "skipFontSize": 24,
                      "goalFocusStartPose": {
                         "farClip": 10000.0,
                         "fov": 0.7853981852531433,

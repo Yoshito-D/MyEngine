@@ -4,10 +4,13 @@
 #include "GameProject/App/Component/UI/MenuSelectionAnimationComponent.h"
 #include "GameProject/App/Component/UI/PauseMenuComponent.h"
 #include "GameEngine/Framework/EngineContext.h"
+#include "GameEngine/Math/Functions/EasingFunctions.h"
 #include "GameEngine/Object/Component/Audio/AudioSourceComponent.h"
+#include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Scene/SceneWorld.h"
+#include "GameEngine/Utility/JsonValue.h"
 #include "GameEngine/Utility/Logger.h"
 #include <Windows.h>
 #include <cstddef>
@@ -23,6 +26,8 @@ TitleStartComponent::TitleStartComponent() {
 }
 
 void TitleStartComponent::ConfigureStates() {
+   stateMachine_.AddState(State::Intro,
+      {.onUpdate = [this](float seconds) { UpdateIntro(seconds); }, .onExit = [this]() { RestoreTitleText(); }});
    stateMachine_.AddState(State::Main, {.onUpdate = [this](float) { UpdateMainMenu(); }});
    stateMachine_.AddState(State::StartSelection, {.onUpdate = [this](float) { UpdateStartSelection(); }});
    // 演出中にSelectで表示状態を戻さず、完了を確認してから次のメニューへ切り替える。
@@ -57,6 +62,7 @@ void TitleStartComponent::ConfigureStates() {
       }
    }});
    stateMachine_.AddState(State::Exiting, {.onEnter = [this]() { ExitApplication(); }});
+   stateMachine_.SetTransitionRule(State::Intro, {State::Main});
    stateMachine_.SetTransitionRule(State::Main, {State::OpeningStartMenu, State::OpeningSettings, State::Quitting});
    stateMachine_.SetTransitionRule(State::StartSelection, {State::Main, State::StartingScene});
    stateMachine_.SetTransitionRule(State::OpeningStartMenu, {State::StartSelection});
@@ -66,7 +72,7 @@ void TitleStartComponent::ConfigureStates() {
    stateMachine_.SetTransitionRule(State::StartingScene, {State::StartSelection});
    stateMachine_.SetTransitionRule(State::Exiting, {});
    stateMachine_.SetTransitionCallback([this](State previous, State next) {
-      // 初期Startでは表示を変更せず、メニュー間の移動時だけ表示演出を開始する。
+      // タイトル名の登場後もメニュー間の移動時と同じ表示演出を使う。
       if (next == State::Main || next == State::StartSelection) {
          if (previous != State::Settings && previous != State::OpeningSettings) {
             navigation_.Select(-1);
@@ -81,7 +87,8 @@ void TitleStartComponent::OnSceneLoaded(GameEngine::SceneWorld&) {
    stateMachine_.Stop();
    navigation_.Select(-1);
    navigation_.ResetInput();
-   stateMachine_.Start(State::Main);
+   introElapsed_ = 0.0f;
+   stateMachine_.Start(introDuration_ > 0.0f ? State::Intro : State::Main);
 }
 
 void TitleStartComponent::OnDetach() {
@@ -100,6 +107,47 @@ void TitleStartComponent::Update(float deltaTime) {
    stateMachine_.Update(deltaTime);
    // 同じ決定入力を遷移先でも消費せず、入場処理だけをこのフレームに反映する。
    stateMachine_.ResolveRequests();
+}
+
+void TitleStartComponent::UpdateIntro(float deltaTime) {
+   auto* text = GetTitleText();
+   auto* transform = text ? text->GetOwner().GetComponent<GameEngine::TransformComponent>() : nullptr;
+
+   if (!transform) {
+      Logger::Error("Title intro requires UIText and Transform: " + titleTextId_, Logger::LogChannel::Game);
+      stateMachine_.RequestState(State::Main);
+      return;
+   }
+
+   // 編集中の配置は変えず、再生開始時のサイズと不透明度を基準にする。
+   auto pose = transform->GetLocalPose();
+
+   if (!titleScale_) {
+      titleScale_ = GameEngine::Vector2{pose.scale.x, pose.scale.y};
+      titleOpacity_ = text->GetStyle().color.w;
+   }
+
+   // シーン読み込みを含む最初のフレームで演出が終わらないよう、暗転が明けてから進める。
+   if (GameEngine::EngineContext::IsSceneTransitioning()) {
+      text->SetOpacity(0.0f);
+      return;
+   }
+
+   introElapsed_ += deltaTime;
+   const auto& confirm = GameEngine::EngineContext::GetInputActionState("UI", "UI.Confirm", 0);
+
+   // 決定で演出を省略しても、同じ入力で「はじめる」を選ばない。
+   if (introElapsed_ >= introDuration_ || confirm.triggered) {
+      stateMachine_.RequestState(State::Main);
+      return;
+   }
+
+   const float progress = introElapsed_ / introDuration_;
+   const auto scale = *titleScale_ * GameEngine::Easing::EaseOutBack(introStartScale_, 1.0f, progress);
+   pose.scale.x = scale.x;
+   pose.scale.y = scale.y;
+   transform->ApplyLocalPose(pose);
+   text->SetOpacity(GameEngine::Easing::EaseOutCubic(0.0f, *titleOpacity_, progress));
 }
 
 void TitleStartComponent::UpdateMainMenu() {
@@ -173,8 +221,16 @@ void TitleStartComponent::RestoreTitleText() {
 
    if (auto* text = GetTitleText()) {
       text->SetOpacity(*titleOpacity_);
+
+      if (auto* transform = text->GetOwner().GetComponent<GameEngine::TransformComponent>(); titleScale_ && transform) {
+         auto pose = transform->GetLocalPose();
+         pose.scale.x = titleScale_->x;
+         pose.scale.y = titleScale_->y;
+         transform->ApplyLocalPose(pose);
+      }
    }
 
+   titleScale_.reset();
    titleOpacity_.reset();
 }
 
@@ -244,7 +300,8 @@ void TitleStartComponent::ExitApplication() {
 }
 
 nlohmann::json TitleStartComponent::Serialize() const {
-   nlohmann::json data{{"titleTextId", titleTextId_}};
+   nlohmann::json data{
+      {"titleTextId", titleTextId_}, {"introDuration", introDuration_}, {"introStartScale", introStartScale_}};
 
    for (size_t index = 0; index < startScenes_.size(); ++index) {
       data[kStartMenu[index].sceneKey] = startScenes_[index];
@@ -255,6 +312,17 @@ nlohmann::json TitleStartComponent::Serialize() const {
 
 void TitleStartComponent::Deserialize(const nlohmann::json& data) {
    if (!data.is_object()) return;
+
+   const float duration = GameEngine::JsonValue::ReadFloat(data, "introDuration", introDuration_);
+   const float startScale = GameEngine::JsonValue::ReadFloat(data, "introStartScale", introStartScale_);
+
+   if (duration < 0.0f || startScale < 0.0f || startScale > 1.0f) {
+      Logger::Fail(
+         "TitleStartComponent requires introDuration >= 0 and introStartScale in [0, 1]", Logger::LogChannel::Game);
+   }
+
+   introDuration_ = duration;
+   introStartScale_ = startScale;
 
    for (size_t index = 0; index < startScenes_.size(); ++index) {
       const auto scene = data.find(kStartMenu[index].sceneKey);
@@ -323,11 +391,14 @@ void TitleStartComponent::DrawInspector() {
    }
 
    GameEngine::EditorUI::ObjectReference("Title Text", titleTextId_, "UITextComponent");
+   ImGui::DragFloat("Intro Duration", &introDuration_, 0.01f, 0.0f, 3.0f, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
+   ImGui::SliderFloat("Intro Start Scale", &introStartScale_, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
    const auto state = stateMachine_.GetCurrentState();
    const bool startMenu = state == State::StartSelection || state == State::StartingScene;
    const bool requested = state == State::StartingScene || state == State::Exiting;
    const bool settings = state == State::OpeningSettings || state == State::Settings;
-   ImGui::Text("Menu: %s", startMenu ? "Start Selection" : (settings ? "Settings" : "Main"));
+   const char* menu = startMenu ? "Start Selection" : (settings ? "Settings" : "Main");
+   ImGui::Text("Menu: %s", state == State::Intro ? "Intro" : menu);
    ImGui::Text("Selected Option: %d", navigation_.GetSelectedIndex());
    ImGui::Text("Start Requested: %s", requested ? "true" : "false");
 }

@@ -5,7 +5,6 @@
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Object/Component/Audio/AudioSourceComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Object/Object.h"
 #include <cmath>
@@ -21,14 +20,6 @@
 namespace {
 constexpr GameEngine::NamedValue<GameEngine::AudioBus> kSoundBuses[] = {
    {"SE", GameEngine::AudioBus::Se}, {"UI", GameEngine::AudioBus::Ui}};
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::AudioSourceComponent::kTypeName,
-   [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
-      return object.AddComponent<GameEngine::AudioSourceComponent>();
-   },
-   GameEngine::AudioSourceComponent::kDisplayName,
-   GameEngine::ObjectType::Generic | GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite |
-      GameEngine::ObjectType::UIText);
 }
 
 namespace GameEngine {

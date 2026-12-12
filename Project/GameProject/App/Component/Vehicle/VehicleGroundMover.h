@@ -4,8 +4,6 @@
 #include "GameEngine/Editor/IEditorInspectable.h"
 #endif
 
-#include <cmath>
-#include <algorithm>
 #include "GameEngine/Math/Functions/MathConstants.h"
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
@@ -22,7 +20,8 @@ namespace App {
 /// - 姿勢候補を返し、最終適用はVehicleMoverに委ねる
 class VehicleGroundMover final : public GameEngine::IObjectComponent
 #ifdef USE_IMGUI
-   , public GameEngine::IEditorInspectable
+   ,
+                                 public GameEngine::IEditorInspectable
 #endif
 {
 public:
@@ -94,7 +93,7 @@ public:
    /// @brief 保存・編集用の設定値。実行状態や所有ポインターを含まない。
    struct Settings {
 
-      /// @brief 自動前進速度（m/s）
+      /// @brief 自動前進速度（m/s）。これを下回ったときのみ減速演出を発火する。
       float autoSpeed = 16.0f;
 
       /// @brief ステアリング角速度（rad/s）
@@ -106,20 +105,14 @@ public:
    };
 
    /// @brief 表示・編集用の設定値をコピーする。
-   Settings DescribeSettings() const;
+   Settings DescribeSettings() const { return settings_; }
 
    /// @brief 関連する設定を検証して一括適用する。保存値とInspectorもこの境界を通す。
    void Configure(const Settings& requested);
 
 private:
-   void ReadParameters(const nlohmann::json& data);
+   Settings settings_; ///< 通常走行速度とステアリングの設定。
 
-   float autoSpeed = 16.0f; ///< 通常走行速度。これを下回ったときのみ減速演出を発火する。
-   float steerSpeed = 120.0f * GameEngine::MathConstants::kDegreesToRadians; ///< ステアリング角速度（rad/s）。
-   float speedRecovery = 1.0f;                                               ///< スピード回復速度（1/s）。
-   float maxSpeed = 40.0f;                                                   ///< 外部加速を含めた前進速度の上限（m/s）
-
-private:
    /// @brief 指定秒数だけ加速を禁止し、保留中の正の加速を破棄する
    void BlockAcceleration(float seconds);
 

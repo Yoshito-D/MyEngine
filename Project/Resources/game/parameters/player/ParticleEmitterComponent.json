@@ -761,6 +761,62 @@
             "jsonPath": "resources/game/particles/space_debris.json",
             "loop": true,
             "playOnceAndDestroy": false
+         },
+         {
+            "attachConfig": {
+               "boneName": "",
+               "followPosition": false,
+               "followRotation": false,
+               "followScale": false,
+               "positionOffset": [
+                  0,
+                  0,
+                  0
+               ],
+               "rotationOffset": [
+                  0,
+                  0,
+                  0
+               ],
+               "scaleOffset": [
+                  1,
+                  1,
+                  1
+               ],
+               "simulationSpace": "World"
+            },
+            "autoPlay": false,
+            "jsonPath": "resources/game/particles/landing_explosion.json",
+            "loop": false,
+            "playOnceAndDestroy": false
+         },
+         {
+            "attachConfig": {
+               "boneName": "",
+               "followPosition": false,
+               "followRotation": false,
+               "followScale": false,
+               "positionOffset": [
+                  0,
+                  0,
+                  0
+               ],
+               "rotationOffset": [
+                  0,
+                  0,
+                  0
+               ],
+               "scaleOffset": [
+                  1,
+                  1,
+                  1
+               ],
+               "simulationSpace": "World"
+            },
+            "autoPlay": false,
+            "jsonPath": "resources/game/particles/landing_sparks.json",
+            "loop": false,
+            "playOnceAndDestroy": false
          }
       ]
    }

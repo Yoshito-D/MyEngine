@@ -70,6 +70,10 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
    if (!asset && !primitiveMesh) return;
 
    const std::vector<MeshData>* modelMeshes = asset ? &asset->GetMeshData() : nullptr;
+   const auto meshIndex = modelData.meshIndex;
+   if (!modelData.contract || meshIndex >= (modelMeshes ? modelMeshes->size() : 1)) {
+      Logger::Fail("Invalid model draw request for " + model->GetObjectName());
+   }
    Camera* camera = modelData.camera;
 
    // LightDataBufferを取得
@@ -120,14 +124,8 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
       cmdList->SetComputeRootSignature(skinningComputeRootSignature->GetRootSignature());
       cmdList->SetPipelineState(skinningComputePipeline->pipelineState.Get());
 
-      for (size_t i = 0; modelMeshes && i < modelMeshes->size(); ++i) {
-         if (modelData.meshIndex != i) {
-            continue;
-         }
-
-         skinCluster->DispatchSkinning(
-            cmdList, i, {*skinningInfoSlot, *paletteSlot, *inputVerticesSlot, *influencesSlot, *outputVerticesSlot});
-      }
+      skinCluster->DispatchSkinning(cmdList, meshIndex,
+         {*skinningInfoSlot, *paletteSlot, *inputVerticesSlot, *influencesSlot, *outputVerticesSlot});
    }
 
    // 各描画は自身のスロットを解決する。ルートシグネチャは異なる可能性があるため、使用する全リソースを
@@ -143,7 +141,7 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
          return false;
       }
 
-      const std::string name = material->GetPipelineName().empty() ? "Object3D" : material->GetPipelineName();
+      const auto& name = modelData.pipelineName;
       auto report = [&](const std::string& reason) {
          const std::string key = model->GetObjectName() + ":" + std::to_string(slot) + ":" + name + ":" + reason;
 
@@ -152,19 +150,14 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
                             ", pipeline=" + name + ": " + reason);
          }
       };
-      const auto* contract = pipelineManager_->GetModelPipeline(name);
-
-      if (!contract) {
-         Logger::Fail("Unavailable model pipeline " + name + " for " + model->GetObjectName());
-      }
+      const auto* contract = modelData.contract;
 
       if (contract->parameters.empty() && !material->GetParameters().empty()) {
          report("parameters supplied to a pipeline without a parameter schema; draw skipped");
          return false;
       }
 
-      const BlendMode blend =
-         pipelineManager_->ResolveModelBlendMode(name, material->GetBlendMode().value_or(modelData.blendMode));
+      const BlendMode blend = modelData.blendMode;
       const std::string variant =
          meshComponent->IsReverseFaces() ? PipelineManager::MakeReversedFacePipelineName(name) : name;
       auto* pipeline = pipelineManager_->GetPipeline(variant, blend);
@@ -174,9 +167,7 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
          return false;
       }
 
-      D3D12_GPU_DESCRIPTOR_HANDLE texture = modelData.textures.empty()
-                                               ? D3D12_GPU_DESCRIPTOR_HANDLE{}
-                                               : modelData.textures[slot < modelData.textures.size() ? slot : 0];
+      auto texture = modelData.textureSrvHandle;
 
       if (!materialComponent->GetTextureName(slot).empty()) {
          auto* overrideTexture = materialComponent->GetTexture(slot);
@@ -272,30 +263,22 @@ void ModelRenderer::DrawModel(const ModelDrawData& modelData, Material* defaultM
    }
 
    // スロットは既存のサブメッシュ順を維持し、未設定スロットはスロット0を継承する。
-   for (size_t i = 0; modelMeshes && i < modelMeshes->size(); ++i) {
-      if (modelData.meshIndex != i) {
-         continue;
-      }
+   if (!bindMaterial(meshIndex)) return;
 
-      if (!bindMaterial(i)) {
-         continue;
-      }
-
-      // 頂点バッファとプリミティブトポロジを設定
-      // Compute出力があるメッシュだけ動的頂点を使い、未対応メッシュは元の頂点へ個別に戻す。
-      if (useSkinning && skinCluster->HasComputeSkinningResources(i)) {
-         const D3D12_VERTEX_BUFFER_VIEW* skinnedVertexBufferView = skinCluster->GetSkinnedVertexBufferView(i);
-         cmdList->IASetVertexBuffers(0, 1, skinnedVertexBufferView);
-      } else {
-         cmdList->IASetVertexBuffers(0, 1, &asset->GetVertexBufferView(i));
-      }
-
-      cmdList->IASetIndexBuffer(&asset->GetIndexBufferView(i));
-      cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-      // 描画
-      cmdList->DrawIndexedInstanced(static_cast<UINT>((*modelMeshes)[i].indices.size()), 1, 0, 0, 0);
+   // 頂点バッファとプリミティブトポロジを設定
+   // Compute出力があるメッシュだけ動的頂点を使い、未対応メッシュは元の頂点へ個別に戻す。
+   if (useSkinning && skinCluster->HasComputeSkinningResources(meshIndex)) {
+      const D3D12_VERTEX_BUFFER_VIEW* skinnedVertexBufferView = skinCluster->GetSkinnedVertexBufferView(meshIndex);
+      cmdList->IASetVertexBuffers(0, 1, skinnedVertexBufferView);
+   } else {
+      cmdList->IASetVertexBuffers(0, 1, &asset->GetVertexBufferView(meshIndex));
    }
+
+   cmdList->IASetIndexBuffer(&asset->GetIndexBufferView(meshIndex));
+   cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+   // 描画
+   cmdList->DrawIndexedInstanced(static_cast<UINT>((*modelMeshes)[meshIndex].indices.size()), 1, 0, 0, 0);
 }
 
 } // namespace GameEngine

@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <type_traits>
 #include "GameEngine/Graphics/Resources/Mesh.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 #include "GameEngine/Window/Window.h"
@@ -17,13 +18,15 @@ void AllocateMesh(ID3D12Device& device, uint32_t vertexCount, uint32_t indexCoun
    vertexView.BufferLocation = vertexResource->GetGPUVirtualAddress();
    vertexView.SizeInBytes = sizeof(Mesh::VertexData) * vertexCount;
    vertexView.StrideInBytes = sizeof(Mesh::VertexData);
-   vertexResource->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
+   vertexData = static_cast<std::remove_reference_t<decltype(vertexData)>>(
+      ResourceHelper::MapUploadBuffer(&device, vertexResource.Get(), "Mesh vertexResource"));
 
    indexResource = ResourceHelper::CreateBufferResource(&device, sizeof(uint32_t) * indexCount);
    indexView.BufferLocation = indexResource->GetGPUVirtualAddress();
    indexView.SizeInBytes = sizeof(uint32_t) * indexCount;
    indexView.Format = DXGI_FORMAT_R32_UINT;
-   indexResource->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
+   indexData = static_cast<std::remove_reference_t<decltype(indexData)>>(
+      ResourceHelper::MapUploadBuffer(&device, indexResource.Get(), "Mesh indexResource"));
 }
 
 struct PlaneAxes {
@@ -104,7 +107,8 @@ void Mesh::CreateSprite(float width, float height, PlaneOrientation orientation)
    vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
    vertexBufferView_.SizeInBytes = sizeof(VertexData) * 4;
    vertexBufferView_.StrideInBytes = sizeof(VertexData);
-   vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
+   vertexData_ = static_cast<std::remove_reference_t<decltype(vertexData_)>>(
+      ResourceHelper::MapUploadBuffer(&device_, vertexResource_.Get(), "Mesh vertexResource_"));
 
    Vector3 n = PlaneNormal(orientation);
 
@@ -151,7 +155,8 @@ void Mesh::CreateSprite(float width, float height, PlaneOrientation orientation)
    indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
 
    uint32_t* indexData_ = nullptr;
-   indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
+   indexData_ = static_cast<std::remove_reference_t<decltype(indexData_)>>(
+      ResourceHelper::MapUploadBuffer(&device_, indexResource_.Get(), "Mesh indexResource_"));
    indexData_[0] = 0;
    indexData_[1] = 1;
    indexData_[2] = 2;
@@ -167,7 +172,8 @@ void Mesh::CreateParticleQuad(float width, float height, PlaneOrientation orient
    vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
    vertexBufferView_.SizeInBytes = sizeof(VertexData) * 4;
    vertexBufferView_.StrideInBytes = sizeof(VertexData);
-   vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
+   vertexData_ = static_cast<std::remove_reference_t<decltype(vertexData_)>>(
+      ResourceHelper::MapUploadBuffer(&device_, vertexResource_.Get(), "Mesh vertexResource_"));
 
    // ビルボード回転時の支点を炎の根元などへ置けるよう、中心配置したQuad全体を
    // originYに応じて移動する。幅方向の原点は常に中央に保つ。
@@ -215,7 +221,8 @@ void Mesh::CreateParticleQuad(float width, float height, PlaneOrientation orient
    indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
 
    uint32_t* indexData_ = nullptr;
-   indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
+   indexData_ = static_cast<std::remove_reference_t<decltype(indexData_)>>(
+      ResourceHelper::MapUploadBuffer(&device_, indexResource_.Get(), "Mesh indexResource_"));
    indexData_[0] = 0;
    indexData_[1] = 1;
    indexData_[2] = 2;

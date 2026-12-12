@@ -18,8 +18,8 @@ void ShockWave::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
 }
 
 void ShockWave::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(ShockWaveCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(ShockWaveCB), "ShockWave constants", constantBufferData_);
 }
 
 void ShockWave::UpdateConstantBuffer() {

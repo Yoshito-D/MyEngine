@@ -41,13 +41,6 @@ void ModelCommandFactory::Submit(
       return;
    }
 
-   // 実行時にTextureオブジェクトへ再アクセスしないよう、登録時にメッシュ順のSRVを値として保持する。
-   std::vector<D3D12_GPU_DESCRIPTOR_HANDLE> handles;
-   handles.reserve(request.textures.size());
-
-   for (const auto* texture : request.textures) {
-      handles.push_back(texture->GetTextureSrvHandleGpu());
-   }
 
    request.model.UpdateMatrix(&request.camera);
    const BlendMode requestedBlend = request.blendMode.value_or(context.defaultBlendMode);
@@ -59,10 +52,16 @@ void ModelCommandFactory::Submit(
    for (size_t slot = 0; slot < count; ++slot) {
       const auto* value = material ? material->GetMaterial(slot) : nullptr;
       const std::string name = value && !value->GetPipelineName().empty() ? value->GetPipelineName() : "Object3D";
-      const std::string effectiveName = pipelines.GetModelPipeline(name) ? name : "Object3D";
-      const BlendMode blend = pipelines.ResolveModelBlendMode(
-         effectiveName, value ? value->GetBlendMode().value_or(requestedBlend) : requestedBlend);
-      ModelDrawData data{&request.model, slot, handles, context.environmentTexture, &request.camera, blend};
+      const auto* contract = pipelines.GetModelPipeline(name);
+      if (!contract) {
+         Logger::Fail("Unavailable model pipeline " + name + " for " + request.model.GetObjectName() + " slot " +
+                      std::to_string(slot));
+      }
+      const BlendMode blend =
+         pipelines.ResolveModelBlendMode(name, value ? value->GetBlendMode().value_or(requestedBlend) : requestedBlend);
+      const auto handle = request.textures[slot < request.textures.size() ? slot : 0]->GetTextureSrvHandleGpu();
+      ModelDrawData data{
+         &request.model, slot, handle, name, contract, context.environmentTexture, &request.camera, blend};
       context.queue.Enqueue(DrawCommand(ChooseRenderPass(blend, request.applyPostProcess), std::move(data)));
    }
 }

@@ -12,8 +12,8 @@
       "motionRelativeToEmitter": true,
       "timeScale": 1,
       "startLifetime": {
-         "min": 0.4,
-         "max": 0.85,
+         "min": 0.32,
+         "max": 0.54,
          "randomize": true
       },
       "startSpeedMode": 1,
@@ -37,14 +37,14 @@
       },
       "startSize": {
          "min": [
-            0.46,
-            0.46,
-            0.46
+            0.78,
+            0.78,
+            0.78
          ],
          "max": [
-            0.46,
-            0.46,
-            0.46
+            0.78,
+            0.78,
+            0.78
          ],
          "randomize": false
       },
@@ -79,13 +79,13 @@
       "bursts": [
          {
             "time": 0,
-            "count": 26,
+            "count": 42,
             "cycles": 1,
             "interval": 1
          },
          {
             "time": 0.035,
-            "count": 8,
+            "count": 14,
             "cycles": 1,
             "interval": 1
          }
@@ -97,7 +97,7 @@
       "emitFrom": 2,
       "radius": 0.65,
       "arc": 6.283185307,
-      "circleOutwardVelocity": 12,
+      "circleOutwardVelocity": 21,
       "boxSize": [
          0.1,
          0.02,
@@ -122,10 +122,10 @@
    "colorOverLifetimeModule": {
       "enabled": true,
       "startColor": [
-         0.65,
-         0.57,
-         0.45,
-         0.38
+         0.77,
+         0.66,
+         0.51,
+         0.65
       ],
       "endColor": [
          0.74,
@@ -137,14 +137,14 @@
    "sizeOverLifetimeModule": {
       "enabled": true,
       "startSize": [
-         0.46,
-         0.46,
-         0.46
+         0.78,
+         0.78,
+         0.78
       ],
       "endSize": [
-         1.9,
-         1.9,
-         1.9
+         2.1,
+         2.1,
+         2.1
       ],
       "sizeMultiplier": {
          "min": 0.65,
@@ -182,8 +182,8 @@
          "randomize": false
       },
       "drag": {
-         "min": 1.7,
-         "max": 1.7,
+         "min": 3.8,
+         "max": 3.8,
          "randomize": false
       },
       "attractorEnabled": false
@@ -233,7 +233,7 @@
       "toonSteps": 0,
       "softParticles": true,
       "softParticleDistance": 0.1,
-      "edgeSoftness": 0.72,
+      "edgeSoftness": 0.6,
       "distortionStrength": 0,
       "distortionBlend": 1,
       "distortionUseTextureFlow": false

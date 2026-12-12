@@ -16,6 +16,7 @@ class TrailComponent;
 class Texture;
 class Camera;
 class RenderQueue;
+struct ModelPipelineDefinition;
 
 /// @brief コマンドを実行する描画段階。Countはキューの配列サイズに使用する。
 enum class RenderPass : std::uint32_t {
@@ -38,7 +39,9 @@ enum class DrawSortPriority : std::int32_t {
 struct ModelDrawData {
    Model* model = nullptr;                                    ///< 描画対象への非所有参照。
    size_t meshIndex = 0;                                      ///< 生成器で分割済みのサブメッシュ番号。
-   std::vector<D3D12_GPU_DESCRIPTOR_HANDLE> textures;         ///< メッシュ順に対応するSRVハンドルの所有配列。
+   D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandle{};            ///< このサブメッシュで使用するテクスチャー。
+   std::string pipelineName;                                  ///< 登録時に検証されたパイプライン名。
+   const ModelPipelineDefinition* contract = nullptr;         ///< フレーム中はパイプライン管理側が所有する定義。
    D3D12_GPU_DESCRIPTOR_HANDLE environmentTextureSrvHandle{}; ///< 環境テクスチャSRV。ptrが0なら未指定。
    Camera* camera = nullptr;                                  ///< 描画時のカメラへの非所有参照。
    BlendMode blendMode = BlendMode::kBlendModeNormal;         ///< スロットとパイプラインの設定から解決済みのブレンド。

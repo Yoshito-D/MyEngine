@@ -67,6 +67,10 @@ public:
    /// @brief 最初のプレイフレームで入力取得前に惑星・ゴール・案内を初期化し、最初の課題を開始する。
    void PrepareGameplayFrame() override;
 
+   /// @brief 描画直前の車体とカメラの位置に合わせて案内の不透明度を反映する。
+   /// @param context このフレームのカメラと描画先。編集中は保存された不透明度を保つ。
+   void PrepareDraw(const GameEngine::SceneDrawContext& context) override;
+
    /// @brief このチュートリアル自身の走行停止とジャンプ制限を解除する。
    void OnDisable() override;
 
@@ -145,17 +149,7 @@ private:
    std::string playerObjectId_ = "Model:Player";                   ///< 操作対象の安定Entity ID。
    std::string targetPlanetObjectId_ = "Model:Planet_2";           ///< 練習開始時に出現させる惑星。
    std::string goalObjectId_ = "Model:Goal";                       ///< 目標惑星の地表へ配置するゴール。
-   std::string headingObjectId_ = "UIText:TutorialHeading";        ///< 練習する動作の見出し。
-   std::string feedbackObjectId_ = "UIText:TutorialFeedback";      ///< 操作結果を即座に表示するUI。
-   std::string promptObjectId_ = "UIText:TutorialPrompt";          ///< 操作の入力一覧。
-   std::string nextPromptObjectId_ = "UIText:TutorialNextPrompt"; ///< 説明を進める長押し案内。
-   std::string nextMeterTrackObjectId_ = "Sprite:TutorialNextMeterTrack"; ///< 長押しメーターの全体。
-   std::string nextMeterFillObjectId_ = "Sprite:TutorialNextMeterFill";   ///< 長押しメーターの進捗部分。
-   std::string backdropObjectId_ = "Sprite:TutorialBackdrop";      ///< 案内全体の背景。
-   /// @brief 背景の外枠を上から時計回りに参照する。
-   std::array<std::string, kFrameFlowSides.size()> backdropFrameObjectIds_{
-      "Sprite:TutorialBackdropFrameTop", "Sprite:TutorialBackdropFrameRight",
-      "Sprite:TutorialBackdropFrameBottom", "Sprite:TutorialBackdropFrameLeft"};
+   TutorialGuideIds guideIds_;                                     ///< 案内の構成要素に対応する安定ID。
    std::string nextScene_ = "GameTest";                            ///< クリア表示後の自動遷移先。
    float completionDelay_ = 2.5f;                                  ///< クリア表示から自動遷移までの待機時間（秒）。
    float nextHoldDuration_ = 0.8f;                                 ///< 次へ進むために決定を保持する時間（秒）。

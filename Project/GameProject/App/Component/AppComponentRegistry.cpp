@@ -1,4 +1,5 @@
 #include "GameEngine/Object/Component/Base/ComponentRegistry.h"
+#include "GameProject/App/Component/AppComponentRegistry.h"
 #include "GameProject/App/Component/Rendering/PlayerShadowComponent.h"
 #include "GameEngine/Object/Object.h"
 
@@ -42,65 +43,50 @@
 #include "GameProject/App/Component/Vehicle/VehicleMover.h"
 #include "GameProject/App/Component/Vehicle/VehicleSpeedPostEffectController.h"
 
-namespace {
-
-template <typename T>
-bool RegisterAppComponent(
-   GameEngine::ObjectTypeMask supportedObjectTypes = GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model)) {
-   // 各コンポーネントが公開する型名・表示名を共通のファクトリー形式へ束ねる。
+namespace App {
+void RegisterAppComponents(GameEngine::ComponentRegistry& registry) {
    // デフォルトを Model に限定し、対応型を明示していないゲームプレイ機能が不適切な UI 等へ付くのを防ぐ。
-   return GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-      T::kTypeName,
-      [](GameEngine::Object& object) -> GameEngine::IObjectComponent* { return object.AddComponent<T>(); },
-      T::kDisplayName, supportedObjectTypes);
-}
-
-// 静的初期化でゲーム固有型を登録し、シーン復元時に型名だけから生成できるようにする。
-const bool kRegisteredAppComponents[] = {
    // UI 専用機能や管理オブジェクトは個別の型マスクを指定し、エディターの追加候補と JSON 復元を同じ制約に揃える。
-   RegisterAppComponent<App::CameraGravityBridge>(),
-   RegisterAppComponent<App::CameraModeSwitcher>(),
-   RegisterAppComponent<App::ScreenSpaceBasis>(),
-   RegisterAppComponent<App::CharacterJump>(),
-   RegisterAppComponent<App::CharacterLanding>(),
-   RegisterAppComponent<App::CharacterWalker>(),
-   RegisterAppComponent<App::GravityAttractorLink>(),
-   RegisterAppComponent<App::GravityBody>(),
-   RegisterAppComponent<App::MotionStop>(),
-   RegisterAppComponent<App::MeshNormalGravityAttractor>(),
-   RegisterAppComponent<App::PlanetSwitcher>(),
-   RegisterAppComponent<App::SphericalGravityAttractor>(),
-   RegisterAppComponent<App::PlanetDistanceColorComponent>(),
-   RegisterAppComponent<App::GamepadGuideTextComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText)),
-   RegisterAppComponent<App::RaceManagerComponent>(GameEngine::ObjectType::Generic | GameEngine::ObjectType::Model),
-   RegisterAppComponent<App::RaceGateComponent>(
-      GameEngine::ObjectType::Generic | GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite),
-   RegisterAppComponent<App::RaceCountdownTextComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText)),
-   RegisterAppComponent<App::RaceGoalDirectionHUDComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model)),
-   RegisterAppComponent<App::RaceGoalDirectionWorldComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model)),
-   RegisterAppComponent<App::RaceMinimapHUDComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Generic)),
-   RegisterAppComponent<App::RaceResultUIComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText)),
-   RegisterAppComponent<App::RaceTimeTextComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText)),
-   RegisterAppComponent<App::VehicleSpeedGaugeUIComponent>(
-      GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Sprite)),
-   RegisterAppComponent<App::TitleStartComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText)),
-   RegisterAppComponent<App::MenuSelectionAnimationComponent>(
-      GameEngine::ObjectType::Generic | GameEngine::ObjectType::UIText),
-   RegisterAppComponent<App::PauseMenuComponent>(GameEngine::ObjectType::Generic | GameEngine::ObjectType::UIText),
-   RegisterAppComponent<App::TutorialProgressComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText)),
-   RegisterAppComponent<App::VehicleAirController>(),
-   RegisterAppComponent<App::VehicleAudioController>(),
-   RegisterAppComponent<App::VehicleController>(),
-   RegisterAppComponent<App::PlayerShadowComponent>(),
-   RegisterAppComponent<App::VehicleDrift>(),
-   RegisterAppComponent<App::VehicleEffectController>(),
-   RegisterAppComponent<App::VehicleEvents>(),
-   RegisterAppComponent<App::VehicleGroundMover>(),
-   RegisterAppComponent<App::VehicleInputComponent>(),
-   RegisterAppComponent<App::VehicleLandingAligner>(),
-   RegisterAppComponent<App::VehicleLandingBoost>(),
-   RegisterAppComponent<App::VehicleMover>(),
-   RegisterAppComponent<App::VehicleSpeedPostEffectController>(),
-};
-
-} // namespace
+   registry.Register<CameraGravityBridge>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<CameraModeSwitcher>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<ScreenSpaceBasis>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<CharacterJump>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<CharacterLanding>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<CharacterWalker>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<GravityAttractorLink>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<GravityBody>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<MotionStop>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<MeshNormalGravityAttractor>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<PlanetSwitcher>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<SphericalGravityAttractor>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<PlanetDistanceColorComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<GamepadGuideTextComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
+   registry.Register<RaceManagerComponent>(GameEngine::ObjectType::Generic | GameEngine::ObjectType::Model);
+   registry.Register<RaceGateComponent>(
+      GameEngine::ObjectType::Generic | GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite);
+   registry.Register<RaceCountdownTextComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
+   registry.Register<RaceGoalDirectionHUDComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<RaceGoalDirectionWorldComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<RaceMinimapHUDComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Generic));
+   registry.Register<RaceResultUIComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
+   registry.Register<RaceTimeTextComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
+   registry.Register<VehicleSpeedGaugeUIComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Sprite));
+   registry.Register<TitleStartComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
+   registry.Register<MenuSelectionAnimationComponent>(GameEngine::ObjectType::Generic | GameEngine::ObjectType::UIText);
+   registry.Register<PauseMenuComponent>(GameEngine::ObjectType::Generic | GameEngine::ObjectType::UIText);
+   registry.Register<TutorialProgressComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
+   registry.Register<VehicleAirController>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleAudioController>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleController>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<PlayerShadowComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleDrift>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleEffectController>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleEvents>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleGroundMover>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleInputComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleLandingAligner>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleLandingBoost>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleMover>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+   registry.Register<VehicleSpeedPostEffectController>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
+}
+} // namespace App

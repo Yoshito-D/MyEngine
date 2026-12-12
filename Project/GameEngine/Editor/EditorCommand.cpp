@@ -18,6 +18,7 @@ bool EditorCommandStack::Execute(std::unique_ptr<IEditorCommand> command, Editor
 void EditorCommandStack::RecordApplied(std::unique_ptr<IEditorCommand> command) {
    // 新しい分岐を確定した時点で以前のRedo履歴は到達不能になる。
    undoStack_.push_back(std::move(command));
+   if (undoStack_.size() > kMaxHistory) undoStack_.pop_front();
    redoStack_.clear();
 }
 

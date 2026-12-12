@@ -740,8 +740,10 @@
     <ClCompile Include="GameProject\App\Component\Camera\CameraGravityBridge.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\CameraModeSwitcher.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\GravityFollowCamera.cpp" />
+    <ClCompile Include="GameProject\App\Component\Camera\GravityFollowCameraParameters.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\PlanetLeashCamera.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\PlayerRearFollowCamera.cpp" />
+    <ClCompile Include="GameProject\App\Component\Camera\RearFollow\PlayerRearFollowCameraParameters.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraTransition.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraGravityUp.cpp" />
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraDirectionTracker.cpp" />
@@ -781,6 +783,7 @@
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleController.cpp" />
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleDrift.cpp" />
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleEffectController.cpp" />
+    <ClCompile Include="GameProject\App\Component\Vehicle\VehicleFlightEffects.cpp" />
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleEvents.cpp" />
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleGroundMover.cpp" />
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleInputComponent.cpp" />
@@ -788,6 +791,7 @@
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleLandingBoost.cpp" />
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleMover.cpp" />
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleSpeedPostEffectController.cpp" />
+    <ClCompile Include="GameProject\App\Component\Vehicle\VehicleSpeedPostEffectParameters.cpp" />
     <ClCompile Include="GameProject\Game.cpp" />
     <ClCompile Include="GameEngine\Editor\ImGui\ImGuiHelper.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
@@ -861,6 +865,7 @@
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\IRenderPass.h" />
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\OpaquePass.h" />
     <ClInclude Include="GameProject\App\Component\Rendering\PlayerShadowPass.h" />
+    <ClInclude Include="GameProject\App\Component\Rendering\ProjectedBounds.h" />
     <ClInclude Include="GameProject\App\Component\Race\UI\SphereMapRenderer.h" />
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\PostEffectPass.h" />
     <ClInclude Include="GameEngine\Graphics\Renderer\Pass\TransparentPass.h" />
@@ -1048,6 +1053,7 @@
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraDebugView.h" />
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraTypes.h" />
     <ClInclude Include="GameProject\App\Component\Camera\CameraMath.h" />
+    <ClInclude Include="GameProject\App\Component\Camera\CameraSpeedSpring.h" />
     <ClInclude Include="GameProject\App\Component\Character\ScreenSpaceBasis.h" />
     <ClInclude Include="GameProject\App\Component\Character\CharacterJump.h" />
     <ClInclude Include="GameProject\App\Component\Character\CharacterLanding.h" />
@@ -1079,6 +1085,8 @@
     <ClInclude Include="GameProject\App\Component\Vehicle\VehicleController.h" />
     <ClInclude Include="GameProject\App\Component\Vehicle\VehicleDrift.h" />
     <ClInclude Include="GameProject\App\Component\Vehicle\VehicleEffectController.h" />
+    <ClInclude Include="GameProject\App\Component\Vehicle\VehicleFlightEffects.h" />
+    <ClInclude Include="GameProject\App\Component\Vehicle\VehicleEffectBinding.h" />
     <ClInclude Include="GameProject\App\Component\Vehicle\VehicleEvents.h" />
     <ClInclude Include="GameProject\App\Component\Vehicle\VehicleGroundMover.h" />
     <ClInclude Include="GameProject\App\Component\Vehicle\VehicleInputComponent.h" />
@@ -1151,6 +1159,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\Camera\CameraMath.cpp" />
+    <ClCompile Include="GameProject\App\Component\Camera\CameraSpeedSpring.cpp" />
     <ClCompile Include="GameProject\App\Component\UI\MenuSelectionAnimationComponent.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -1204,7 +1213,7 @@
   <PropertyGroup>
     <ShaderSourceDirectory>$(ProjectDir)Resources\engine\shaders</ShaderSourceDirectory>
     <GameShaderSourceDirectory>$(ProjectDir)Resources\game\shaders</GameShaderSourceDirectory>
-    <ShaderOutputDirectory>$(ShaderSourceDirectory)\Compiled</ShaderOutputDirectory>
+    <ShaderOutputDirectory>$(IntDir)Shaders</ShaderOutputDirectory>
     <DxcShaderCompilerPath Condition="'$(DxcShaderCompilerPath)' == ''">$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxc.exe</DxcShaderCompilerPath>
     <ShaderCompileOptions Condition="'$(ShaderCompileOptions)' == ''">-E main -Zi -Qembed_debug -Od -Zpr</ShaderCompileOptions>
     <!-- エディタの相対パスはコピー先ではなく編集元へ向け、保存内容が次回ビルドで失われるのを防ぐ。 -->
@@ -1367,7 +1376,7 @@
     </GetFileHash>
     <MakeDir Directories="$(_ShaderOutputRoot)" />
     <WriteLinesToFile File="$(_ShaderCommonState)" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="$(ShaderCompileOptions);@(_ShaderCommonHash->'%(FullPath)|%(FileHash)')" />
-    <WriteLinesToFile File="%(_Shader.StateFile)" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="%(_Shader.FullPath)|%(_Shader.Profile)|%(_Shader.FileHash)" />
+    <WriteLinesToFile File="%(_Shader.StateFile)" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="%(_Shader.Filename)%(_Shader.Extension)|%(_Shader.Profile)|%(_Shader.FileHash)" />
   </Target>
   <!-- Target batching gives each shader its own incremental input/output check. -->
   <Target Name="CompileShaderObjects" DependsOnTargets="PrepareShaderInputs" Inputs="%(_Shader.StateFile);$(_ShaderCommonState)" Outputs="%(_Shader.OutputFile)" Condition="'$(DesignTimeBuild)' != 'true'">
@@ -1481,5 +1490,39 @@
     <ClCompile Include="GameEngine\Scene\SceneObjectStoreSubtree.cpp">
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="GameEngine\Editor\EditorSceneOperations.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\Renderer\EditorSceneActions.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="GameEngine\Editor\Renderer\EditorSceneActions.h" />
+    <ClCompile Include="GameEngine\Editor\ScenePersistence.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="GameEngine\Editor\ScenePersistence.h" />
+    <ClInclude Include="GameEngine\Effects\Particles\ParticlePlayback.h" />
+    <ClCompile Include="GameEngine\Object\Component\Effects\ParticleEmitterInspector.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameEngine\UI\UIInputReader.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="GameEngine\UI\UIInputReader.h" />
+    <ClInclude Include="GameProject\App\Component\AppComponentRegistry.h" />
+    <ClInclude Include="GameProject\App\Component\FloatSetting.h" />
+    <ClCompile Include="GameProject\App\Component\Race\RaceManagerInspector.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="GameProject\App\Component\Race\RaceProgress.h" />
+    <ClCompile Include="GameProject\App\Component\Tutorial\TutorialProgressInspector.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="GameProject\App\GameAudioSettings.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <ClInclude Include="GameProject\App\GameAudioSettings.h" />
   </ItemGroup>
 </Project>

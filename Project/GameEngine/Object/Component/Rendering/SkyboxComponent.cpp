@@ -3,7 +3,6 @@
 #include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameEngine/Object/Component/Rendering/SkyboxComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Graphics/Resources/Texture.h"
 #include "GameEngine/Object/Object.h"
 #include <algorithm>
@@ -17,15 +16,6 @@
 
 namespace {
 // Skybox専用Objectにだけ追加可能なFactoryを静的登録し、JSON復元側が具象コンポーネントへ依存しないようにする。
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::SkyboxComponent::kTypeName,
-   [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
-      if (auto* world = object.GetWorld()) {
-         return object.AddComponent<GameEngine::SkyboxComponent>(*world->GetAssets().GetTextureManager());
-      }
-      return nullptr;
-   },
-   GameEngine::SkyboxComponent::kDisplayName, GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Skybox));
 }
 
 namespace GameEngine {

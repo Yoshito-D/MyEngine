@@ -118,8 +118,13 @@ float4 main(MapVertex input) : SV_Target0 {
       const float radius = sqrt(radialSquared);
       const float core = 1.0f - smoothstep(0.24f, 0.38f, radius);
       const float glow = exp(-3.8f * radialSquared) * (1.0f - smoothstep(0.66f, 1.0f, radius));
+      // ゴールの輪は地図の縁でも欠けないよう、光点の描画範囲に収める。
+      static const float kRingRadius = 0.78f;
+      static const float kRingHalfWidth = 0.10f;
+      const float edge = abs(radius - kRingRadius) - kRingHalfWidth;
+      const float ring = 1.0f - smoothstep(-0.05f, 0.05f, edge);
       const float3 light = lerp(input.tint.rgb, float3(1.0f, 1.0f, 1.0f), core * 0.45f);
-      return float4(light, saturate((glow * 0.88f + core) * input.axisX.w) * input.tint.a);
+      return float4(light, saturate((glow * 0.88f + core + ring) * input.axisX.w) * input.tint.a);
    }
 
    // 透視カメラからの視線と球面との交点を両側で求め、裏面も薄く透けて見えるようにする。

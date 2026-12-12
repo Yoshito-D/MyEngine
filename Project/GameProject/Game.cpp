@@ -1,14 +1,16 @@
 #include "GameProject/Game.h"
+#include "GameProject/App/Component/AppComponentRegistry.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameProject/App/Component/Rendering/PlayerShadowPass.h"
 #include "GameProject/App/Component/Race/UI/SphereMapRenderer.h"
 #include "GameEngine/UI/UISystem.h"
 #include "GameEngine/Utility/Logger.h"
-#include "GameProject/App/Component/UI/PauseMenuComponent.h"
+#include "GameProject/App/GameAudioSettings.h"
 
 void Game::Initialize() {
    // ランタイムの操作はキーボードとゲームパッドで受け付ける。
-   InitializeEngine(L"GALAXY RACING", false, {"Resources/game/config/input_actions.json", "Saved/input_actions.json"});
+   InitializeEngine(L"GALAXY RACING", false, {"Resources/game/config/input_actions.json", "Saved/input_actions.json"},
+      App::RegisterAppComponents);
    Logger::GameInfo("GALAXY RACING initialization started");
 
    if (!GetRenderer().LoadPipelineDefinitions("Resources/game/pipelines")) {
@@ -18,8 +20,6 @@ void Game::Initialize() {
    // ゲーム固有の影は、不透明描画の後に登録してからシーンを読み込む。
    auto shadowPass = std::make_unique<App::PlayerShadowPass>();
    App::PlayerShadowSettings shadowSettings;
-   shadowSettings.opacity = 0.7f;
-   shadowSettings.receiverRange = 10.0f;
 
    if (!shadowPass->Initialize(GameEngine::EngineContext::GetGraphicsDevice(), shadowSettings)) {
       Logger::Fail("Cannot initialize the player shadow render pass", Logger::LogChannel::Game);
@@ -29,7 +29,7 @@ void Game::Initialize() {
    GetRenderer().AddPass(std::make_unique<App::SphereMapRenderer>());
 
    // シーンの音声を開始する前に、前回保存したユーザー音量を復元する。
-   App::PauseMenuComponent::LoadAudioSettings(GetAudioService());
+   App::GameAudioSettings::Load(GetAudioService());
 
    if (!sceneCatalog_.Load()) {
       Logger::Fail(sceneCatalog_.GetLastError(), Logger::LogChannel::Game);

@@ -50,7 +50,7 @@ Quaternion VehicleLandingAligner::CalcBlendedRotation() const {
    // Slerp（球面線形補間）はクォータニオンの大円上を等角速度で補間するため、
    // 姿勢変化が一定速度で見える自然な補正になる。
    float t = 1.0f - std::clamp(alignTimer_ / alignTime, 0.0f, 1.0f);
-   return Slerp(alignStart_, alignTarget_, t);
+   return GameEngine::Quaternion::Slerp(alignStart_, alignTarget_, t);
 }
 
 // ---------------------------------------------------------------

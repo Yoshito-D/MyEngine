@@ -1,7 +1,6 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameEngine/Object/Component/UI/TypewriterComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/UI/Text/Utf8Decoder.h"
 #include "GameEngine/Object/Object.h"
@@ -13,14 +12,6 @@
 #include "GameEngine/Editor/ImGui/ImGuiHelper.h"
 #endif
 
-namespace {
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::TypewriterComponent::kTypeName,
-   [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
-      return object.AddComponent<GameEngine::TypewriterComponent>();
-   },
-   GameEngine::TypewriterComponent::kDisplayName, GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
-}
 
 namespace GameEngine {
 

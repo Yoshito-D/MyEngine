@@ -501,6 +501,8 @@
             },
             {
                "data": {
+                  "introDuration": 0.56,
+                  "introStartScale": 0.58,
                   "stageScene": "GameTest",
                   "titleTextId": "UIText:TitleText",
                   "tutorialScene": "Tutorial"
