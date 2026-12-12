@@ -1,6 +1,5 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Object/Component/Base/ObjectNameComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Object/Object.h"
 
 #ifdef USE_IMGUI
@@ -10,14 +9,6 @@
 #include <cstring>
 #endif
 
-namespace {
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::ObjectNameComponent::kTypeName,
-   [](GameEngine::Object& o) -> GameEngine::IObjectComponent* {
-      return o.AddComponent<GameEngine::ObjectNameComponent>();
-   },
-   GameEngine::ObjectNameComponent::kDisplayName);
-}
 
 namespace GameEngine {
 

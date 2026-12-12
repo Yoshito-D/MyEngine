@@ -25,8 +25,8 @@ void Pixelation::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
 }
 
 void Pixelation::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(PixelationCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(PixelationCB), "Pixelation constants", constantBufferData_);
 }
 
 void Pixelation::UpdateConstantBuffer() {

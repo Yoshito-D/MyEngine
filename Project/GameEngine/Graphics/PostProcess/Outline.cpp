@@ -74,8 +74,8 @@ void Outline::SetIntensity(float intensity) {
 
 /// @brief CPUから直接更新するOutline定数バッファを作成し、永続Mapする。
 void Outline::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(OutlineCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(OutlineCB), "Outline constants", constantBufferData_);
 }
 
 /// @brief CPU保持パラメーターと現在の出力解像度をHLSLのOutlineParamsへ転送する。

@@ -1,19 +1,11 @@
-#include "GameEngine/Utility/JsonValue.h"
 #include "GameProject/App/Component/Camera/GravityFollowCamera.h"
 #include "GameEngine/Scene/Camera/Core/CameraState.h"
 #include "GameEngine/Scene/Camera/Core/VirtualCamera.h"
-#include "GameEngine/Math/Functions/MathConstants.h"
 #include "GameEngine/Math/Functions/MatrixOperations.h"
 #include "GameEngine/Math/Functions/VectorOperations.h"
 #include "GameProject/App/Component/Camera/CameraMath.h"
 #include <algorithm>
 #include <cmath>
-
-#ifdef USE_IMGUI
-#include "imgui.h"
-#include "GameEngine/Editor/ImGui/ImGuiHelper.h"
-#include "GameEngine/Object/Component/Base/IObjectComponent.h"
-#endif
 
 using namespace GameEngine;
 
@@ -27,7 +19,6 @@ const bool kRegistered =
 
       return camera.AddComponent<GravityFollowCamera>();
    });
-
 
 // =============================================================================
 // プライベートメソッド実装
@@ -59,7 +50,7 @@ Vector3 GravityFollowCamera::SmoothGravityUp(float deltaTime) {
    Vector3 oldUp = currentGravityUp_;
 
    // 角速度制限付きで目標 Up へ追従（180°近傍でも破綻しない）
-   float maxRadiansDelta = gravityUpLerpSpeed * std::max(0.0f, deltaTime);
+   float maxRadiansDelta = settings_.gravityUpLerpSpeed * std::max(0.0f, deltaTime);
    currentGravityUp_ = CameraMath::RotateTowardsUnit(oldUp, targetUp, maxRadiansDelta);
 
    // ─────────────────────────────────────────────────────────────
@@ -189,45 +180,21 @@ void GravityFollowCamera::ApplyLookAt(CameraState& state, const Vector3& eye, co
 ///          速度が下がると fovLerpSpeed に従って徐々に通常 FOV に戻る。
 void GravityFollowCamera::UpdateAccelerationEffect(CameraState& state, float deltaTime) {
    // 速度がどれだけ「加速帯域」に入っているかを [0,1] で算出
-   float speedRange = speedBoostMax - speedBoostThreshold;
+   float speedRange = settings_.speedBoostMax - settings_.speedBoostThreshold;
    float boostAlpha = 0.0f;
 
    if (speedRange > 1e-4f) {
-      boostAlpha = std::clamp((playerSpeed_ - speedBoostThreshold) / speedRange, 0.0f, 1.0f);
+      boostAlpha = std::clamp((playerSpeed_ - settings_.speedBoostThreshold) / speedRange, 0.0f, 1.0f);
    }
 
-   // ─────────────────────────────────────────────────────────────
-   // インパルス方式Spring による加速キック
-   //
-   // 【旧設計の問題点】
-   //   目標値 = speedDelta として Spring に追従させると、翌フレームでは
-   //   speedDelta が 0 に戻るため Spring が即座に逆向きに引き戻され、
-   //   ミニターボ解放直後の演出がほぼ 1 フレームで消えてしまっていた。
-   //
-   // 【インパルス方式の考え方】
-   //   Spring の目標は「常に 0（自然長）」に固定する。
-   //   加速が検出されたフレームだけ Spring の速度（velocity）へ直接
-   //   インパルス（瞬間的な蹴り）を与える。
-   //   以降は Spring の復元力と減衰だけで自然に 0 へ収束するため、
-   //   ミニターボ特有の「瞬間的に広がって徐々に戻る」演出が得られる。
-   // ─────────────────────────────────────────────────────────────
-   float speedDelta = 0.0f;
+   const float speedDelta = speedSpring_.SampleKickDelta(playerSpeed_, autoSpeed_);
 
-   if (!isSpeedInitialized_) {
-      previousPlayerSpeed_ = playerSpeed_;
-      isSpeedInitialized_ = true;
-   } else {
-      speedDelta = playerSpeed_ - previousPlayerSpeed_;
-      previousPlayerSpeed_ = playerSpeed_;
-   }
-
-   // 減速時は自動前進速度を下回った場合だけ逆方向にキックし、ブースト後の自然回復中は発火しない。
-   if (speedDelta > 0.0f || (speedDelta < 0.0f && playerSpeed_ < autoSpeed_)) {
+   if (speedDelta != 0.0f) {
       // ミニターボ相当の急激な速度変化を追加で扱う。
       constexpr float kTurboKickPerSpeedDelta = 0.2f;
       const float magnitude = std::abs(speedDelta);
       const float turboAlpha = std::clamp(magnitude * kTurboKickPerSpeedDelta, 0.0f, 1.0f);
-      const float signedStiffness = speedDelta > 0.0f ? springStiffness : -springStiffness;
+      const float signedStiffness = speedDelta > 0.0f ? settings_.springStiffness : -settings_.springStiffness;
 
       struct Impulse {
          float perSpeedDelta;
@@ -237,8 +204,9 @@ void GravityFollowCamera::UpdateAccelerationEffect(CameraState& state, float del
       };
 
       const Impulse impulses[] = {
-         {accelToFovKick, turboFovKickMax, fovBoostMax, springFovVelocity_},
-         {accelToDistanceKick, turboDistanceKickMax, distanceBoostMax, springDistanceVelocity_},
+         {settings_.accelToFovKick, settings_.turboFovKickMax, settings_.fovBoostMax, speedSpring_.fovVelocity},
+         {settings_.accelToDistanceKick, settings_.turboDistanceKickMax, settings_.distanceBoostMax,
+            speedSpring_.distanceVelocity},
       };
 
       // Springがすぐに伸びるよう、キック量にばね係数を掛けた値を速度へ直接加算する。
@@ -248,13 +216,11 @@ void GravityFollowCamera::UpdateAccelerationEffect(CameraState& state, float del
       }
    }
 
-   // 目標は常に 0（自然長）。Spring の復元力と減衰で収束させる。
-   CameraMath::StepSpring1D(0.0f, springStiffness, springDamping, deltaTime, springFovOffset_, springFovVelocity_);
-   CameraMath::StepSpring1D(0.0f, springStiffness, springDamping, deltaTime, springDistanceOffset_, springDistanceVelocity_);
+   speedSpring_.Step(settings_.springStiffness, settings_.springDamping, deltaTime);
 
    // 目標 FOV = 通常FOV + 速度比例ブースト + Springキック
-   float baseFov = CameraMath::ClampCameraFov(fovDefault);
-   float targetFov = baseFov + std::max(0.0f, fovBoostMax) * boostAlpha + springFovOffset_;
+   float baseFov = CameraMath::ClampCameraFov(settings_.fovDefault);
+   float targetFov = baseFov + std::max(0.0f, settings_.fovBoostMax) * boostAlpha + speedSpring_.fovOffset;
    targetFov = CameraMath::ClampCameraFov(targetFov);
 
    // 最終FOVは指数平滑で追従
@@ -262,7 +228,7 @@ void GravityFollowCamera::UpdateAccelerationEffect(CameraState& state, float del
       currentFov_ = baseFov;
    }
 
-   float t = CameraMath::ExpSmoothingFactor(fovLerpSpeed, deltaTime);
+   float t = CameraMath::ExpSmoothingFactor(settings_.fovLerpSpeed, deltaTime);
    currentFov_ = currentFov_ + (targetFov - currentFov_) * t;
    currentFov_ = CameraMath::ClampCameraFov(currentFov_);
 
@@ -288,7 +254,7 @@ Vector3 GravityFollowCamera::SmoothEye(const Vector3& targetEye, float deltaTime
 
    if (baseLen > 1e-6f) {
       Vector3 backDir = targetOffset * (1.0f / baseLen);
-      targetOffset = targetOffset + backDir * springDistanceOffset_;
+      targetOffset = targetOffset + backDir * speedSpring_.distanceOffset;
    }
 
    if (!isEyeInitialized_) {
@@ -301,7 +267,7 @@ Vector3 GravityFollowCamera::SmoothEye(const Vector3& targetEye, float deltaTime
    // ピボット相対オフセットを補間する
    // → ピボットが動いてもオフセットの方向・長さが滑らかに変化するだけで
    //    補間パスがピボットを挟んで対側へ渡ることはない
-   float t = CameraMath::ExpSmoothingFactor(positionLerpSpeed, deltaTime);
+   float t = CameraMath::ExpSmoothingFactor(settings_.positionLerpSpeed, deltaTime);
    currentEyeOffset_ = Vector3::Lerp(currentEyeOffset_, targetOffset, t);
 
    // ワールド座標に戻して返す
@@ -356,7 +322,7 @@ void GravityFollowCamera::ProcessInput(const Vector2& mouseDelta, int32_t wheelD
 
          if (upLen > 1e-6f) {
             up = up * (1.0f / upLen);
-            flatForward_ = RotateAroundUnitAxis(flatForward_, up, mouseDelta.x * rotateSpeed);
+            flatForward_ = RotateAroundUnitAxis(flatForward_, up, mouseDelta.x * settings_.rotateSpeed);
             float len = flatForward_.Length();
 
             if (len > 1e-6f) {
@@ -366,13 +332,13 @@ void GravityFollowCamera::ProcessInput(const Vector2& mouseDelta, int32_t wheelD
       }
 
       // ピッチ = 上下入力で更新。過度な反転（真上・真下）を防ぐためにクランプする
-      pitch_ -= mouseDelta.y * rotateSpeed;
+      pitch_ -= mouseDelta.y * settings_.rotateSpeed;
       pitch_ = std::clamp(pitch_, 0.1f, 1.4f);
    }
 
    // ホイール入力でカメラ距離を更新（近すぎないようにクランプ）
    if (wheelDelta != 0) {
-      distance_ -= wheelDelta * scrollSpeed;
+      distance_ -= wheelDelta * settings_.scrollSpeed;
       distance_ = std::max(1.0f, distance_);
    }
 }
@@ -385,196 +351,6 @@ Vector3 GravityFollowCamera::GetCameraRight() const {
    return cachedRight_;
 }
 
-nlohmann::json GravityFollowCamera::Serialize() const {
-   return nlohmann::json{{"rotateSpeed", rotateSpeed}, {"scrollSpeed", scrollSpeed},
-      {"gravityUpLerpSpeed", gravityUpLerpSpeed}, {"fovDefault", fovDefault}, {"fovBoostMax", fovBoostMax},
-      {"fovLerpSpeed", fovLerpSpeed}, {"speedBoostThreshold", speedBoostThreshold}, {"speedBoostMax", speedBoostMax},
-      {"distanceBoostMax", distanceBoostMax}, {"springStiffness", springStiffness}, {"springDamping", springDamping},
-      {"accelToFovKick", accelToFovKick}, {"accelToDistanceKick", accelToDistanceKick},
-      {"turboFovKickMax", turboFovKickMax}, {"turboDistanceKickMax", turboDistanceKickMax},
-      {"positionLerpSpeed", positionLerpSpeed}, {"pitch", pitch_}, {"distance", distance_},
-      {"flatForward", GameEngine::JsonValue::WriteVector3(flatForward_)},
-      {"gravityUp", GameEngine::JsonValue::WriteVector3(gravityUp_)},
-      {"currentGravityUp", GameEngine::JsonValue::WriteVector3(currentGravityUp_)},
-      {"pivotTarget", GameEngine::JsonValue::WriteVector3(pivotTarget_)}, {"playerSpeed", playerSpeed_},
-      {"autoSpeed", autoSpeed_}, {"currentFov", currentFov_}, {"springFovOffset", springFovOffset_},
-      {"springFovVelocity", springFovVelocity_}, {"springDistanceOffset", springDistanceOffset_},
-      {"springDistanceVelocity", springDistanceVelocity_}, {"previousPlayerSpeed", previousPlayerSpeed_},
-      {"isSpeedInitialized", isSpeedInitialized_},
-      {"currentEyeOffset", GameEngine::JsonValue::WriteVector3(currentEyeOffset_)},
-      {"isEyeInitialized", isEyeInitialized_}, {"cachedRight", GameEngine::JsonValue::WriteVector3(cachedRight_)},
-      {"cachedUp", GameEngine::JsonValue::WriteVector3(cachedUp_)}};
-}
-
-nlohmann::json GravityFollowCamera::GetSharedParameters() const {
-   return ExtractSharedParameters({"flatForward", "gravityUp", "currentGravityUp", "pivotTarget", "playerSpeed",
-      "autoSpeed", "currentFov", "springFovOffset", "springFovVelocity", "springDistanceOffset",
-      "springDistanceVelocity", "previousPlayerSpeed", "isSpeedInitialized", "currentEyeOffset", "isEyeInitialized",
-      "cachedRight", "cachedUp", "pitch"});
-}
-
-void GravityFollowCamera::Deserialize(const nlohmann::json& data) {
-   ReadParameters(data, true);
-}
-
-void GravityFollowCamera::ApplySharedParameters(const nlohmann::json& data) {
-   ReadParameters(data, false);
-}
-
-void GravityFollowCamera::ReadParameters(const nlohmann::json& data, [[maybe_unused]] bool initializeRuntime) {
-   if (!data.is_object()) return;
-
-   rotateSpeed = GameEngine::JsonValue::ReadFloat(data, "rotateSpeed", rotateSpeed);
-   scrollSpeed = GameEngine::JsonValue::ReadFloat(data, "scrollSpeed", scrollSpeed);
-   gravityUpLerpSpeed = GameEngine::JsonValue::ReadFloat(data, "gravityUpLerpSpeed", gravityUpLerpSpeed);
-   fovDefault = CameraMath::ClampCameraFov(GameEngine::JsonValue::ReadFloat(data, "fovDefault", fovDefault));
-   fovBoostMax = std::max(0.0f, GameEngine::JsonValue::ReadFloat(data, "fovBoostMax", fovBoostMax));
-   fovLerpSpeed = GameEngine::JsonValue::ReadFloat(data, "fovLerpSpeed", fovLerpSpeed);
-   speedBoostThreshold = GameEngine::JsonValue::ReadFloat(data, "speedBoostThreshold", speedBoostThreshold);
-   speedBoostMax = GameEngine::JsonValue::ReadFloat(data, "speedBoostMax", speedBoostMax);
-   distanceBoostMax = GameEngine::JsonValue::ReadFloat(data, "distanceBoostMax", distanceBoostMax);
-   springStiffness = GameEngine::JsonValue::ReadFloat(data, "springStiffness", springStiffness);
-   springDamping = GameEngine::JsonValue::ReadFloat(data, "springDamping", springDamping);
-   accelToFovKick = GameEngine::JsonValue::ReadFloat(data, "accelToFovKick", accelToFovKick);
-   accelToDistanceKick = GameEngine::JsonValue::ReadFloat(data, "accelToDistanceKick", accelToDistanceKick);
-   turboFovKickMax = GameEngine::JsonValue::ReadFloat(data, "turboFovKickMax", turboFovKickMax);
-   turboDistanceKickMax = GameEngine::JsonValue::ReadFloat(data, "turboDistanceKickMax", turboDistanceKickMax);
-   positionLerpSpeed = GameEngine::JsonValue::ReadFloat(data, "positionLerpSpeed", positionLerpSpeed);
-   pitch_ = std::clamp(GameEngine::JsonValue::ReadFloat(data, "pitch", pitch_), 0.1f, 1.4f);
-   SetDistance(GameEngine::JsonValue::ReadFloat(data, "distance", distance_));
-
-   if (data.contains("flatForward")) {
-      flatForward_ = GameEngine::JsonValue::ReadVector3(data.at("flatForward"));
-   }
-
-   if (data.contains("gravityUp")) {
-      gravityUp_ = GameEngine::JsonValue::ReadVector3(data.at("gravityUp"));
-   }
-
-   if (data.contains("currentGravityUp")) {
-      currentGravityUp_ = GameEngine::JsonValue::ReadVector3(data.at("currentGravityUp"));
-   }
-
-   if (data.contains("pivotTarget")) {
-      pivotTarget_ = GameEngine::JsonValue::ReadVector3(data.at("pivotTarget"));
-   }
-
-   playerSpeed_ = GameEngine::JsonValue::ReadFloat(data, "playerSpeed", playerSpeed_);
-   autoSpeed_ = GameEngine::JsonValue::ReadFloat(data, "autoSpeed", autoSpeed_);
-   currentFov_ = GameEngine::JsonValue::ReadFloat(data, "currentFov", currentFov_);
-   springFovOffset_ = GameEngine::JsonValue::ReadFloat(data, "springFovOffset", springFovOffset_);
-   springFovVelocity_ = GameEngine::JsonValue::ReadFloat(data, "springFovVelocity", springFovVelocity_);
-   springDistanceOffset_ = GameEngine::JsonValue::ReadFloat(data, "springDistanceOffset", springDistanceOffset_);
-   springDistanceVelocity_ = GameEngine::JsonValue::ReadFloat(data, "springDistanceVelocity", springDistanceVelocity_);
-   previousPlayerSpeed_ = GameEngine::JsonValue::ReadFloat(data, "previousPlayerSpeed", previousPlayerSpeed_);
-   isSpeedInitialized_ = GameEngine::JsonValue::ReadBool(data, "isSpeedInitialized", isSpeedInitialized_);
-
-   if (data.contains("currentEyeOffset")) {
-      currentEyeOffset_ = GameEngine::JsonValue::ReadVector3(data.at("currentEyeOffset"));
-   }
-
-   isEyeInitialized_ = GameEngine::JsonValue::ReadBool(data, "isEyeInitialized", isEyeInitialized_);
-
-   if (data.contains("cachedRight")) {
-      cachedRight_ = GameEngine::JsonValue::ReadVector3(data.at("cachedRight"));
-   }
-
-   if (data.contains("cachedUp")) {
-      cachedUp_ = GameEngine::JsonValue::ReadVector3(data.at("cachedUp"));
-   }
-
-   if (initializeRuntime) {
-      // 保存時の一時的な FOV/spring 状態をゲーム開始時へ持ち越すと、
-      // 初回の速度差や大きな dt と合わさって画角が負へ飛ぶため設定値から再開する。
-      currentFov_ = CameraMath::ClampCameraFov(fovDefault);
-      springFovOffset_ = 0.0f;
-      springFovVelocity_ = 0.0f;
-      springDistanceOffset_ = 0.0f;
-      springDistanceVelocity_ = 0.0f;
-      previousPlayerSpeed_ = playerSpeed_;
-      isSpeedInitialized_ = false;
-      driftDistanceScale_ = 1.0f;
-      driftCameraHeightOffset_ = 0.0f;
-      driftLookTargetHeightOffset_ = 0.0f;
-
-      if (auto* owner = GetOwnerCamera()) {
-         CameraState state = owner->GetState();
-         state.fov = currentFov_;
-         owner->SetState(state);
-      }
-   }
-
-   Configure(DescribeSettings());
-}
-
-#ifdef USE_IMGUI
-void GravityFollowCamera::DrawInspector() {
-   auto tr = GameEngine::LocalizeEditorText;
-   bool enabled = IsEnabled();
-
-   if (ImGui::Checkbox(tr("有効", "Enabled"), &enabled)) {
-      SetEnabled(enabled);
-   }
-
-   ImGui::DragFloat(tr("距離 (m)", "Distance (m)"), &distance_, 0.1f, 0.5f, 200.0f);
-   float rotateSpeedDeg = rotateSpeed * MathConstants::kRadiansToDegrees;
-
-   if (ImGui::DragFloat(
-          tr("回転速度 (deg/pixel)", "Rotate Speed (deg/pixel)"), &rotateSpeedDeg, 0.01f, 0.0f, 6.0f, "%.2f")) {
-      rotateSpeed = rotateSpeedDeg * MathConstants::kDegreesToRadians;
-   }
-
-   ImGui::DragFloat(
-      tr("スクロール速度 (m/wheel)", "Scroll Speed (m/wheel)"), &scrollSpeed, 0.0001f, 0.0f, 0.1f, "%.4f");
-   GameEngine::ImGuiHelper::DragRadiansAsDegrees(tr("GravityUp補間 (deg/s)", "GravityUp Lerp (deg/s)"),
-      gravityUpLerpSpeed, 0.1f * GameEngine::MathConstants::kRadiansToDegrees,
-      0.1f * GameEngine::MathConstants::kRadiansToDegrees, 30.0f * GameEngine::MathConstants::kRadiansToDegrees);
-   GameEngine::ImGuiHelper::DragRadiansAsDegrees(tr("FOV デフォルト (deg)", "FOV Default (deg)"), fovDefault,
-      0.001f * GameEngine::MathConstants::kRadiansToDegrees, 0.1f * GameEngine::MathConstants::kRadiansToDegrees,
-      1.5f * GameEngine::MathConstants::kRadiansToDegrees);
-   GameEngine::ImGuiHelper::DragRadiansAsDegrees(tr("FOV ブースト最大 (deg)", "FOV Boost Max (deg)"), fovBoostMax,
-      0.001f * GameEngine::MathConstants::kRadiansToDegrees, 0.0f, 0.5f * GameEngine::MathConstants::kRadiansToDegrees);
-   ImGui::DragFloat(tr("FOV 補間速度 (1/s)", "FOV Lerp Speed (1/s)"), &fovLerpSpeed, 0.1f, 0.1f, 20.0f);
-   ImGui::DragFloat(tr("距離ブースト (m)", "Distance Boost (m)"), &distanceBoostMax, 0.05f, 0.0f, 10.0f);
-   ImGui::DragFloat(tr("ばね剛性 (1/s²)", "Spring Stiffness (1/s²)"), &springStiffness, 1.0f, 1.0f, 300.0f);
-   ImGui::DragFloat(tr("ばね減衰 (1/s)", "Spring Damping (1/s)"), &springDamping, 0.5f, 0.0f, 100.0f);
-   GameEngine::ImGuiHelper::DragRadiansAsDegrees(tr("速度差→FOVキック (deg·s/m)", "Speed Delta to FOV Kick (deg·s/m)"),
-      accelToFovKick, 0.0001f * GameEngine::MathConstants::kRadiansToDegrees, 0.0f,
-      0.02f * GameEngine::MathConstants::kRadiansToDegrees);
-   ImGui::DragFloat(
-      tr("速度差→距離キック (s)", "Speed Delta to Distance Kick (s)"), &accelToDistanceKick, 0.001f, 0.0f, 0.5f, "%.3f");
-   GameEngine::ImGuiHelper::DragRadiansAsDegrees(tr("ターボFOVキック (deg)", "Turbo FOV Kick (deg)"), turboFovKickMax,
-      0.001f * GameEngine::MathConstants::kRadiansToDegrees, 0.0f, 0.3f * GameEngine::MathConstants::kRadiansToDegrees);
-   ImGui::DragFloat(tr("ターボ距離キック (m)", "Turbo Dist Kick (m)"), &turboDistanceKickMax, 0.05f, 0.0f, 8.0f);
-   ImGui::DragFloat(tr("速度しきい値 (m/s)", "Speed Threshold (m/s)"), &speedBoostThreshold, 0.5f, 0.0f, 100.0f);
-   ImGui::DragFloat(tr("速度ブースト最大 (m/s)", "Speed Boost Max (m/s)"), &speedBoostMax, 0.5f, 0.0f, 200.0f);
-   ImGui::DragFloat(tr("位置補間 (1/s)", "Position Lerp (1/s)"), &positionLerpSpeed, 0.5f, 1.0f, 100.0f);
-
-   float pitchDeg = pitch_ * MathConstants::kRadiansToDegrees;
-
-   if (ImGui::SliderFloat(tr("ピッチ (deg)", "Pitch (deg)"), &pitchDeg, 5.0f, 80.0f)) {
-      pitch_ = pitchDeg * MathConstants::kDegreesToRadians;
-   }
-
-   ImGui::Separator();
-   ImGui::Text(
-      "%s: (%.2f, %.2f, %.2f)", tr("目標GravityUp", "Target GravityUp"), gravityUp_.x, gravityUp_.y, gravityUp_.z);
-   ImGui::Text("%s: (%.2f, %.2f, %.2f)", tr("現在GravityUp", "Current GravityUp"), currentGravityUp_.x,
-      currentGravityUp_.y, currentGravityUp_.z);
-   ImGui::Text(
-      "%s: (%.2f, %.2f, %.2f)", tr("ピボット目標", "Pivot Target"), pivotTarget_.x, pivotTarget_.y, pivotTarget_.z);
-   ImGui::Text(
-      "%s: (%.2f, %.2f, %.2f)", tr("水平前方向", "Flat Forward"), flatForward_.x, flatForward_.y, flatForward_.z);
-   ImGui::Text("%s: %.2f  %s: %.3f", tr("プレイヤー速度", "Player Speed"), playerSpeed_,
-      tr("現在FOV (deg)", "Current FOV (deg)"), currentFov_ * GameEngine::MathConstants::kRadiansToDegrees);
-   Configure(DescribeSettings());
-}
-#endif
-
-} // namespace App
-
-namespace App {
-
 void GravityFollowCamera::ApplyVehicleFollowInput(const VehicleCameraFollowInput& input) {
    gravityUp_ = input.gravityUp;
    pivotTarget_ = input.target;
@@ -586,113 +362,6 @@ void GravityFollowCamera::ApplyVehicleEffectInput(const VehicleCameraEffectInput
    driftDistanceScale_ = std::clamp(std::isfinite(input.distanceScale) ? input.distanceScale : 1.0f, 0.5f, 1.0f);
    driftCameraHeightOffset_ = std::isfinite(input.cameraHeightOffset) ? input.cameraHeightOffset : 0.0f;
    driftLookTargetHeightOffset_ = std::isfinite(input.lookTargetHeightOffset) ? input.lookTargetHeightOffset : 0.0f;
-}
-
-GravityFollowCamera::Settings GravityFollowCamera::DescribeSettings() const {
-   Settings settings;
-   settings.rotateSpeed = rotateSpeed;
-   settings.scrollSpeed = scrollSpeed;
-   settings.gravityUpLerpSpeed = gravityUpLerpSpeed;
-   settings.fovDefault = fovDefault;
-   settings.fovBoostMax = fovBoostMax;
-   settings.fovLerpSpeed = fovLerpSpeed;
-   settings.speedBoostThreshold = speedBoostThreshold;
-   settings.speedBoostMax = speedBoostMax;
-   settings.distanceBoostMax = distanceBoostMax;
-   settings.springStiffness = springStiffness;
-   settings.springDamping = springDamping;
-   settings.accelToFovKick = accelToFovKick;
-   settings.accelToDistanceKick = accelToDistanceKick;
-   settings.turboFovKickMax = turboFovKickMax;
-   settings.turboDistanceKickMax = turboDistanceKickMax;
-   settings.positionLerpSpeed = positionLerpSpeed;
-   return settings;
-}
-
-void GravityFollowCamera::Configure(const Settings& requested) {
-   auto settings = requested;
-   [[maybe_unused]] const Settings defaults;
-
-   if (!std::isfinite(settings.rotateSpeed)) {
-      settings.rotateSpeed = defaults.rotateSpeed;
-   }
-
-   if (!std::isfinite(settings.scrollSpeed)) {
-      settings.scrollSpeed = defaults.scrollSpeed;
-   }
-
-   if (!std::isfinite(settings.gravityUpLerpSpeed)) {
-      settings.gravityUpLerpSpeed = defaults.gravityUpLerpSpeed;
-   }
-
-   if (!std::isfinite(settings.fovDefault)) {
-      settings.fovDefault = defaults.fovDefault;
-   }
-
-   if (!std::isfinite(settings.fovBoostMax)) {
-      settings.fovBoostMax = defaults.fovBoostMax;
-   }
-
-   if (!std::isfinite(settings.fovLerpSpeed)) {
-      settings.fovLerpSpeed = defaults.fovLerpSpeed;
-   }
-
-   if (!std::isfinite(settings.speedBoostThreshold)) {
-      settings.speedBoostThreshold = defaults.speedBoostThreshold;
-   }
-
-   if (!std::isfinite(settings.speedBoostMax)) {
-      settings.speedBoostMax = defaults.speedBoostMax;
-   }
-
-   if (!std::isfinite(settings.distanceBoostMax)) {
-      settings.distanceBoostMax = defaults.distanceBoostMax;
-   }
-
-   if (!std::isfinite(settings.springStiffness)) {
-      settings.springStiffness = defaults.springStiffness;
-   }
-
-   if (!std::isfinite(settings.springDamping)) {
-      settings.springDamping = defaults.springDamping;
-   }
-
-   if (!std::isfinite(settings.accelToFovKick)) {
-      settings.accelToFovKick = defaults.accelToFovKick;
-   }
-
-   if (!std::isfinite(settings.accelToDistanceKick)) {
-      settings.accelToDistanceKick = defaults.accelToDistanceKick;
-   }
-
-   if (!std::isfinite(settings.turboFovKickMax)) {
-      settings.turboFovKickMax = defaults.turboFovKickMax;
-   }
-
-   if (!std::isfinite(settings.turboDistanceKickMax)) {
-      settings.turboDistanceKickMax = defaults.turboDistanceKickMax;
-   }
-
-   if (!std::isfinite(settings.positionLerpSpeed)) {
-      settings.positionLerpSpeed = defaults.positionLerpSpeed;
-   }
-
-   rotateSpeed = settings.rotateSpeed;
-   scrollSpeed = settings.scrollSpeed;
-   gravityUpLerpSpeed = settings.gravityUpLerpSpeed;
-   fovDefault = settings.fovDefault;
-   fovBoostMax = settings.fovBoostMax;
-   fovLerpSpeed = settings.fovLerpSpeed;
-   speedBoostThreshold = settings.speedBoostThreshold;
-   speedBoostMax = settings.speedBoostMax;
-   distanceBoostMax = settings.distanceBoostMax;
-   springStiffness = settings.springStiffness;
-   springDamping = settings.springDamping;
-   accelToFovKick = settings.accelToFovKick;
-   accelToDistanceKick = settings.accelToDistanceKick;
-   turboFovKickMax = settings.turboFovKickMax;
-   turboDistanceKickMax = settings.turboDistanceKickMax;
-   positionLerpSpeed = settings.positionLerpSpeed;
 }
 
 } // namespace App

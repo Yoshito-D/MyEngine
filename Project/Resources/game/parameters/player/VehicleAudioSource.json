@@ -33,8 +33,17 @@
             "bus": "SE",
             "clipAssetId": "game/sounds/se/vehicle/landing.mp3",
             "loop": false,
-            "name": "landing",
+            "name": "takeoff",
             "pitch": 1,
+            "playOnStart": false,
+            "volume": 1
+         },
+         {
+            "bus": "SE",
+            "clipAssetId": "game/sounds/se/vehicle/landing.mp3",
+            "loop": false,
+            "name": "landing",
+            "pitch": 0.78,
             "playOnStart": false,
             "volume": 1
          },
@@ -43,7 +52,7 @@
             "clipAssetId": "game/sounds/se/vehicle/miss.mp3",
             "loop": false,
             "name": "miss",
-            "pitch": 1,
+            "pitch": 0.88,
             "playOnStart": false,
             "volume": 1
          }

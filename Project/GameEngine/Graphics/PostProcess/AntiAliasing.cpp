@@ -2,7 +2,6 @@
 #include "GameEngine/Graphics/PostProcess/AntiAliasing.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
 
-
 namespace GameEngine {
 
 /// @brief 輝度ベースのアンチエイリアシングに必要なGPU定数を初期化する。
@@ -30,8 +29,8 @@ void AntiAliasing::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
 
 /// @brief CPUから直接更新するアンチエイリアシング定数バッファを作成し、永続Mapする。
 void AntiAliasing::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(AntiAliasingCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(AntiAliasingCB), "AntiAliasing constants", constantBufferData_);
 }
 
 /// @brief 現在のエッジ判定・平滑化パラメーターをHLSLのAntiAliasingParamsへ転送する。
@@ -44,7 +43,6 @@ void AntiAliasing::UpdateConstantBuffer() {
    constantBufferData_->subpixelBlending = subpixelBlending_;
    constantBufferData_->edgeSearchSteps = edgeSearchSteps_;
 }
-
 
 }
 

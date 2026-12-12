@@ -1,7 +1,6 @@
 #include "GameEngine/pch.h"
 #include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Framework/EngineContext.h"
 
@@ -11,16 +10,6 @@
 #include <imgui.h>
 #endif
 
-namespace {
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::TransformComponent::kTypeName,
-   [](GameEngine::Object& o) -> GameEngine::IObjectComponent* {
-      return o.AddComponent<GameEngine::TransformComponent>();
-   },
-   GameEngine::TransformComponent::kDisplayName,
-   GameEngine::ObjectType::Generic | GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite |
-      GameEngine::ObjectType::UIText);
-}
 
 
 

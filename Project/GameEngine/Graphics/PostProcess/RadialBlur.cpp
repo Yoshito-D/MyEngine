@@ -26,8 +26,8 @@ void RadialBlur::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
 }
 
 void RadialBlur::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(RadialBlurCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(RadialBlurCB), "RadialBlur constants", constantBufferData_);
 }
 
 void RadialBlur::UpdateConstantBuffer() {

@@ -25,12 +25,6 @@ public:
    static constexpr const char* kTypeName = "PauseMenuComponent";
    static constexpr GameEngine::ComponentDisplayName kDisplayName{"ポーズメニュー", "Pause Menu"};
 
-   /// @brief 全体・BGM・SE音量を読み込む。ファイルがない場合や不正な場合は現在の音量を保つ。
-   /// @details ポーズ画面を持たないタイトルの音声にも反映するため、シーン読込前に呼び出す。
-   /// @param audio 読み込んだ0～1の音量を適用する音声サービス。
-   /// @note 初回起動では既定値を使い、既存ファイルの読み込みに失敗した場合はログを記録して例外にする。
-   static void LoadAudioSettings(GameEngine::Audio& audio);
-
    /// @brief 共通の音量設定を開く。表示要求が受理された場合はtrueを返す。
    bool OpenSettings();
 
@@ -67,12 +61,8 @@ public:
 #endif
 
 private:
-   /// @brief 全体・BGM・SEの設定音量を一時ファイル経由で保存する。BGMの一時的な減衰率は保存しない。
-   /// @param audio 設定した0～1の音量を取得する音声サービス。
-   /// @return 保存先の置換まで成功した場合はtrue。失敗時は既存のファイルを保持する。
-   static bool SaveAudioSettings(const GameEngine::Audio& audio);
-
    void SavePendingAudioSettings();
+   bool settingsWereVisible_ = false;
 
    bool IsPresentationActive() const;
    bool CreatePauseScreen();
@@ -85,7 +75,7 @@ private:
    void SetDefaultFocus(const char* key);
    void UpdateSelectionVisuals(const std::string& screenId, std::span<const char* const> keys, float deltaTime);
    void UpdateSelectionSound(const std::string& screenId);
-   void PlayUISound(const char* clipAssetId);
+   void PlayUISound(const char* slot);
 
    GameEngine::SceneWorld* world_ = nullptr;
    std::string pauseScreenId_;

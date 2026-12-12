@@ -68,6 +68,11 @@ public:
    /// @return 保存に成功した場合はtrue
    bool Save();
 
+   /// @brief 編集状態を退避して再生用の参照を初期化する。失敗時は編集を続ける。
+   /// @param snapshot 再生停止時に復元するシーンの出力先。
+   /// @return 再生の準備が完了した場合はtrue。
+   bool PreparePlay(nlohmann::json& snapshot);
+
    /// @brief World全体の完全スナップショットを構築する
    /// @return 保存可能なシーンJSON
    nlohmann::json SerializeToJson();

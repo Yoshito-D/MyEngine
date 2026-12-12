@@ -37,14 +37,14 @@
       },
       "startSize": {
          "min": [
-            0.44,
-            0.44,
-            0.44
+            0.26,
+            0.26,
+            0.26
          ],
          "max": [
-            0.44,
-            0.44,
-            0.44
+            0.26,
+            0.26,
+            0.26
          ],
          "randomize": false
       },
@@ -79,13 +79,13 @@
       "bursts": [
          {
             "time": 0,
-            "count": 14,
+            "count": 11,
             "cycles": 1,
             "interval": 1
          },
          {
             "time": 0.035,
-            "count": 6,
+            "count": 4,
             "cycles": 1,
             "interval": 1
          }
@@ -97,7 +97,7 @@
       "emitFrom": 2,
       "radius": 0.8,
       "arc": 6.283185307,
-      "circleOutwardVelocity": 8,
+      "circleOutwardVelocity": 10.5,
       "boxSize": [
          0.1,
          0.02,
@@ -137,18 +137,18 @@
    "sizeOverLifetimeModule": {
       "enabled": true,
       "startSize": [
-         0.44,
-         0.44,
-         0.44
+         0.26,
+         0.26,
+         0.26
       ],
       "endSize": [
-         0.18,
-         0.18,
-         0.18
+         0.1,
+         0.1,
+         0.1
       ],
       "sizeMultiplier": {
          "min": 0.8,
-         "max": 1.7,
+         "max": 1.48,
          "randomize": true
       }
    },

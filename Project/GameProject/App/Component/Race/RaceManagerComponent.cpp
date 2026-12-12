@@ -1,5 +1,5 @@
 #include "GameProject/App/Component/Race/RaceManagerComponent.h"
-#include "GameEngine/Editor/ParameterAssetEditor.h"
+
 #include <cstdint>
 
 #include "GameEngine/Utility/JsonValue.h"
@@ -16,38 +16,8 @@
 #include <format>
 #include <utility>
 
-#ifdef USE_IMGUI
-#include "GameEngine/Editor/EditorReferenceWidgets.h"
-#include "GameEngine/Editor/ImGui/ImGuiHelper.h"
-#include "GameEngine/Editor/ImGui/ImGuiManager.h"
-#endif
-
 namespace {
-using RaceState = App::RaceManagerComponent::State;
-using StartMode = App::RaceManagerComponent::StartMode;
 
-struct StartPresentation {
-   StartMode mode;
-   const char* name;
-   RaceState preview;
-   RaceState initial;
-   bool showBanner;
-};
-
-constexpr StartPresentation kStartModes[] = {
-   {StartMode::Immediate, "Immediate", RaceState::Waiting, RaceState::Running, false},
-   {StartMode::Countdown, "Countdown", RaceState::Countdown, RaceState::Countdown, true},
-   {StartMode::Gate, "Gate", RaceState::Waiting, RaceState::Waiting, true},
-};
-
-const StartPresentation& GetStartPresentation(StartMode mode) {
-   const auto entry = std::ranges::find(kStartModes, mode, &StartPresentation::mode);
-   return entry != std::end(kStartModes) ? *entry : kStartModes[static_cast<size_t>(StartMode::Gate)];
-}
-
-constexpr std::array<const char*, 4> kCameraBlendEasingNames = {"Linear", "EaseIn", "EaseOut", "EaseInOut"};
-constexpr const char* kIntroInputMap = "UI";
-constexpr const char* kIntroSkipAction = "UI.Confirm";
 
 float ReadRaceDuration(const nlohmann::json& data, const char* key, float current) {
    const float seconds = GameEngine::JsonValue::ReadFloat(data, key, current);
@@ -61,6 +31,11 @@ float ReadRaceDuration(const nlohmann::json& data, const char* key, float curren
 }
 
 namespace App {
+
+const RaceManagerComponent::StartPresentation& RaceManagerComponent::GetStartPresentation(StartMode mode) {
+   const auto entry = std::ranges::find(kStartModes, mode, &StartPresentation::mode);
+   return entry != std::end(kStartModes) ? *entry : kStartModes[static_cast<size_t>(StartMode::Gate)];
+}
 
 RaceManagerComponent::RaceManagerComponent() {
    ConfigureStates();
@@ -109,7 +84,7 @@ void RaceManagerComponent::ConfigureStates() {
    stateMachine_.AddState(State::Running, {.onEnter = [this]() { EnterRunning(); },
                                              .onUpdate =
                                                 [this](float seconds) {
-                                                   elapsedTime_ += seconds;
+                                                   progress_.Advance(seconds);
                                                    startBannerRemaining_ =
                                                       std::max(startBannerRemaining_ - seconds, 0.0f);
                                                 }});
@@ -159,21 +134,13 @@ void RaceManagerComponent::UpdateIntro(float deltaTime) {
    // 車両入力はロック中なので、通知は物理入力の押下とUIの決定アクションから受け取る。
    using GameEngine::EngineContext;
    const auto playerSlot = presentation_.GetPlayerSlot();
-   const auto& confirm = EngineContext::GetInputActionState(kIntroInputMap, kIntroSkipAction, playerSlot);
+   const auto& confirm = EngineContext::GetInputActionState(
+      RacePresentation::kIntroInputMap, RacePresentation::kIntroSkipAction, playerSlot);
    auto* brain = EngineContext::GetActiveBrain();
    const auto frame = presentation_.UpdateIntro(brain, deltaTime, EngineContext::HasInputTrigger(playerSlot),
       confirm.triggered, EngineContext::IsSceneTransitioning());
 
-   constexpr std::uint32_t kIntroSkipFontSize = 24; ///< スキップ案内の文字サイズ（基準UIのピクセル）。
-   GameEngine::TextStyle style;
-   style.fontId = "851Gkktt";
-   style.fontSize = kIntroSkipFontSize;
-   style.color.w = frame.skipHintOpacity;
-   auto caption = frame.skipHintOpacity > 0.0f
-                     ? EngineContext::GetInputActionPrompt(kIntroInputMap, kIntroSkipAction, playerSlot)
-                     : GameEngine::InputPrompt{};
-   EngineContext::SetCameraTransition(frame.opacity, frame.letterboxProgress,
-      GameEngine::FormatInputPrompt(std::move(caption), "スキップ"), style);
+   presentation_.ShowIntroOverlay(frame, introSettings_);
 
    if (frame.switchToCountdown && useCountdownCameraPose_) {
       presentation_.ApplyCountdownCameraPose(
@@ -235,68 +202,56 @@ void RaceManagerComponent::OnDisable() {
 }
 
 void RaceManagerComponent::NotifyStart() {
-   gateEvents_.start = true;
+   progress_.Events().start = true;
 }
 
 void RaceManagerComponent::NotifyCheckpoint(size_t checkpointIndex) {
-   gateEvents_.checkpoints.push_back(checkpointIndex);
+   progress_.Events().checkpoints.push_back(checkpointIndex);
 }
 
 void RaceManagerComponent::NotifyFinish() {
-   gateEvents_.finish = true;
+   progress_.Events().finish = true;
 }
 
 void RaceManagerComponent::ApplyGateEvents(State previousState) {
-   if (previousState == State::Waiting && (gateEvents_.start || gateEvents_.startFinish)) {
-      showStartBannerOnEntry_ = true;
-      stateMachine_.RequestState(State::Running);
-   } else if (previousState == State::Running) {
-      // 同じフレームに重なったゲートはコース順に受理し、シーン内の並びに依存させない。
-      std::sort(gateEvents_.checkpoints.begin(), gateEvents_.checkpoints.end());
-      for (const auto index : gateEvents_.checkpoints) {
-         if (index == nextCheckpointIndex_ && index < checkpointCount_) {
-            ++nextCheckpointIndex_;
-            Logger::GameInfo(std::format("Race {} checkpoint {}/{}", recordKey_, nextCheckpointIndex_, checkpointCount_));
-         }
-      }
-      startGateExited_ = startGateExited_ || gateEvents_.startExit;
-      if ((gateEvents_.finish || (gateEvents_.startFinish && startGateExited_)) && CanFinish()) {
-         stateMachine_.RequestState(State::Finished);
-      }
+   const auto before = progress_.NextCheckpoint();
+   const auto next = progress_.Consume(previousState, checkpointCount_);
+   for (size_t index = before; index < progress_.NextCheckpoint(); ++index) {
+      Logger::GameInfo(std::format("Race {} checkpoint {}/{}", recordKey_, index + 1, checkpointCount_));
    }
-   gateEvents_ = {};
+   if (next == previousState) return;
+   if (next == State::Running) showStartBannerOnEntry_ = true;
+   stateMachine_.RequestState(next);
 }
 
 void RaceManagerComponent::EnterFinished() {
    startBannerRemaining_ = 0.0f;
    finishElapsed_ = 0.0f;
-   recordUpdateFailed_ = elapsedTime_ != 0.0f && !records_.AddBestTime(elapsedTime_, recordFile_, recordKey_);
+   recordUpdateFailed_ =
+      progress_.Elapsed() != 0.0f && !records_.AddBestTime(progress_.Elapsed(), recordFile_, recordKey_);
 
    if (lockPlayerOnFinish_) {
       presentation_.SetPlayerLocked(true);
    }
 
    presentation_.ShowFinish(finishCameraId_);
-   Logger::GameInfo(std::format("Race finished: {} ({:.3f} s)", recordKey_, elapsedTime_));
+   Logger::GameInfo(std::format("Race finished: {} ({:.3f} s)", recordKey_, progress_.Elapsed()));
 }
 
 void RaceManagerComponent::NotifyStartFinish() {
-   gateEvents_.startFinish = true;
+   progress_.Events().startFinish = true;
 }
 
 void RaceManagerComponent::NotifyStartGateExit() {
-   gateEvents_.startExit = true;
+   progress_.Events().startExit = true;
 }
 
 void RaceManagerComponent::Restart() {
    // 再開始は通常の遷移規則と分け、新しいセッションとして任意の開始方式へ戻す。
    stateMachine_.Stop();
-   elapsedTime_ = 0.0f;
+   progress_ = {};
    countdownRemaining_ = countdownSeconds_;
    startBannerRemaining_ = 0.0f;
-   nextCheckpointIndex_ = 0;
-   startGateExited_ = false;
-   gateEvents_ = {};
    finishElapsed_ = 0.0f;
    autoSceneChange_.reset();
    recordUpdateFailed_ = false;
@@ -489,11 +444,8 @@ void RaceManagerComponent::EnterRunning() {
    // カウントダウン時間は走行記録へ含めず、開始時点を0秒として計測し直す。
    presentation_.SetCameraMotionPaused(
       GameEngine::EngineContext::GetActiveBrain(), false, startCameraBlendSeconds_, startCameraBlendEasing_);
-   elapsedTime_ = 0.0f;
+   progress_ = {};
    startBannerRemaining_ = showStartBannerOnEntry_ ? startTextDuration_ : 0.0f;
-   nextCheckpointIndex_ = 0;
-   startGateExited_ = false;
-   gateEvents_ = {};
    presentation_.SetPlayerLocked(false);
    Logger::GameInfo("Race timer started: " + recordKey_);
 }
@@ -510,157 +462,8 @@ void RaceManagerComponent::StopRaceAudio() {
    }
 }
 
-bool RaceManagerComponent::CanFinish() const {
-   return nextCheckpointIndex_ >= checkpointCount_;
-}
 
-#ifdef USE_IMGUI
-void RaceManagerComponent::DrawInspector() {
-   const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
 
-   if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
-   std::array<const char*, std::size(kStartModes)> modeLabels{};
-   std::ranges::transform(kStartModes, modeLabels.begin(), &StartPresentation::name);
-   std::int32_t mode = static_cast<std::int32_t>(startMode_);
-
-   if (ImGui::Combo("Start Mode", &mode, modeLabels.data(), static_cast<int>(modeLabels.size()))) {
-      startMode_ = kStartModes[mode].mode;
-   }
-
-   ImGui::DragFloat("Countdown Seconds", &countdownSeconds_, 0.1f, 0.0f, 60.0f);
-   DrawIntroInspector();
-   ImGui::DragFloat("Start Camera Blend Seconds", &startCameraBlendSeconds_, 0.05f, 0.0f, 10.0f);
-   auto easingIndex = static_cast<std::int32_t>(startCameraBlendEasing_);
-
-   if (ImGui::Combo("Start Camera Blend Easing", &easingIndex, kCameraBlendEasingNames.data(),
-          static_cast<std::int32_t>(kCameraBlendEasingNames.size()))) {
-      startCameraBlendEasing_ = static_cast<GameEngine::CinemachineBrain::BlendEasing>(easingIndex);
-   }
-
-   ImGui::Checkbox("Use Countdown Camera Pose", &useCountdownCameraPose_);
-
-   if (ImGui::Button("Capture Current Camera for Countdown")) {
-      if (const auto* brain = GameEngine::EngineContext::GetActiveBrain()) {
-         // 追従カメラのビュー行列指定もTRSへ正規化し、見えている姿勢を保存する。
-         const auto state = GameEngine::CameraState::Lerp(brain->GetCurrentState(), brain->GetCurrentState(), 0.0f);
-         countdownCameraPosition_ = state.transform.translation;
-         countdownCameraRotation_ = state.transform.GetActiveEuler();
-         countdownCameraFov_ = state.fov;
-         useCountdownCameraPose_ = true;
-      }
-   }
-
-   if (useCountdownCameraPose_) {
-      ImGui::DragFloat3("Countdown Camera Position", &countdownCameraPosition_.x, 0.1f);
-      auto rotationDegrees = countdownCameraRotation_ * GameEngine::MathConstants::kRadiansToDegrees;
-
-      if (ImGui::DragFloat3("Countdown Camera Rotation (deg)", &rotationDegrees.x, 0.1f)) {
-         countdownCameraRotation_ = rotationDegrees * GameEngine::MathConstants::kDegreesToRadians;
-      }
-
-      ImGui::SliderAngle("Countdown Camera FOV (deg)", &countdownCameraFov_, 1.0f, 179.0f);
-      ImGui::TextWrapped("Save the scene to keep the countdown camera pose and start blend time.");
-   }
-
-   ImGui::DragFloat("Start Text Duration", &startTextDuration_, 0.05f, 0.0f, 60.0f);
-   std::int32_t count = static_cast<std::int32_t>(std::min(checkpointCount_, size_t{100000}));
-
-   if (ImGui::InputInt("Checkpoint Count", &count)) {
-      checkpointCount_ = static_cast<size_t>(std::max(count, 0));
-   }
-
-   GameEngine::EditorUI::ObjectReference("Player", playerObjectId_, "TransformComponent");
-   GameEngine::EditorUI::CameraReference("Finish Camera", finishCameraId_);
-   GameEngine::EditorUI::SceneReference("Restart Scene", restartScene_);
-   GameEngine::EditorUI::SceneReference("Next Scene", nextScene_);
-   GameEngine::ImGuiHelper::DrawInputString("Record Key", recordKey_);
-   GameEngine::ImGuiHelper::DrawInputString("Record File", recordFile_);
-   ImGui::Checkbox("Lock Player During Countdown", &lockPlayerDuringCountdown_);
-   ImGui::Checkbox("Lock Player On Finish", &lockPlayerOnFinish_);
-   ImGui::DragFloat("Finish Delay", &finishDelay_, 0.1f, 0.0f, 60.0f);
-   static const char* stateNames[] = {"Waiting", "Intro", "Countdown", "Running", "Finished"};
-   ImGui::Text("State: %s", stateNames[static_cast<std::int32_t>(GetState())]);
-   ImGui::Text("Time: %.3f", elapsedTime_);
-   ImGui::Text("Checkpoint: %zu / %zu", nextCheckpointIndex_, checkpointCount_);
-
-   for (size_t index = 0; index < records_.GetBestTimes().size(); ++index) {
-      ImGui::Text("Best %zu: %.3f", index + 1, records_.GetBestTimes()[index]);
-   }
-
-   if (ImGui::Button("Restart State")) {
-      Restart();
-   }
-}
-
-void RaceManagerComponent::DrawIntroInspector() {
-   if (!ImGui::TreeNode(GameEngine::LocalizeEditorText("ステージ紹介", "Stage Intro"))) return;
-
-   ImGui::Checkbox(GameEngine::LocalizeEditorText("ステージ紹介を再生", "Enable Stage Intro"), &introSettings_.enabled);
-   GameEngine::EditorUI::CameraReference(
-      GameEngine::LocalizeEditorText("導入専用カメラ", "Intro Camera"), introSettings_.cameraId);
-   ImGui::DragFloat(GameEngine::LocalizeEditorText("ゴール紹介の移動時間（秒）", "Goal Focus Move Seconds"),
-      &introSettings_.goalFocusSeconds, 0.1f, 0.0f, 120.0f);
-   ImGui::DragFloat(GameEngine::LocalizeEditorText("移動時間（秒）", "Move Seconds"), &introSettings_.moveSeconds, 0.1f,
-      0.0f, 120.0f);
-   ImGui::DragFloat(GameEngine::LocalizeEditorText("暗転時間（秒）", "Fade Out Seconds"),
-      &introSettings_.fadeOutSeconds, 0.05f, 0.0f, 10.0f);
-   ImGui::DragFloat(GameEngine::LocalizeEditorText("明転時間（秒）", "Fade In Seconds"), &introSettings_.fadeInSeconds,
-      0.05f, 0.0f, 10.0f);
-
-   auto drawPose = [](const char* id, const char* captureLabel, std::optional<GameEngine::CameraState>& pose) {
-      ImGui::PushID(id);
-
-      if (ImGui::Button(captureLabel)) {
-         if (const auto* brain = GameEngine::EngineContext::GetActiveBrain()) {
-            // ビュー行列指定のカメラもTRSへ揃え、画面で確認した構図をそのまま保存する。
-            pose = GameEngine::CameraState::Lerp(brain->GetCurrentState(), brain->GetCurrentState(), 0.0f);
-         }
-      }
-
-      if (pose) {
-         ImGui::DragFloat3(GameEngine::LocalizeEditorText("位置", "Position"), &pose->transform.translation.x, 1.0f);
-         auto degrees = pose->transform.GetActiveEuler() * GameEngine::MathConstants::kRadiansToDegrees;
-
-         if (ImGui::DragFloat3(GameEngine::LocalizeEditorText("回転（度）", "Rotation (deg)"), &degrees.x, 0.1f)) {
-            pose->transform.SetRotationEuler(degrees * GameEngine::MathConstants::kDegreesToRadians);
-         }
-
-         ImGui::SliderAngle(GameEngine::LocalizeEditorText("画角（度）", "FOV (deg)"), &pose->fov, 1.0f, 179.0f);
-      } else {
-         ImGui::TextUnformatted(GameEngine::LocalizeEditorText("構図が未保存です。", "Pose has not been captured."));
-      }
-
-      ImGui::PopID();
-   };
-
-   ImGui::Separator();
-   ImGui::TextUnformatted(GameEngine::LocalizeEditorText("1. ゴール紹介（横移動）", "1. Goal Focus (Sideways Pass)"));
-   drawPose("GoalFocusStartPose",
-      GameEngine::LocalizeEditorText(
-         "現在のカメラをゴール紹介の始点として保存", "Capture Current Camera for Goal Focus Start"),
-      introSettings_.goalFocusStartPose);
-   drawPose("GoalFocusEndPose",
-      GameEngine::LocalizeEditorText(
-         "現在のカメラをゴール紹介の終点として保存", "Capture Current Camera for Goal Focus End"),
-      introSettings_.goalFocusEndPose);
-   ImGui::Separator();
-   ImGui::TextUnformatted(GameEngine::LocalizeEditorText("2. ゴールからスタートへ移動", "2. Goal to Start"));
-   drawPose("GoalPose",
-      GameEngine::LocalizeEditorText("現在のカメラを移動始点として保存", "Capture Current Camera for Move Start"),
-      introSettings_.goalPose);
-   drawPose("StartPose",
-      GameEngine::LocalizeEditorText("現在のカメラを移動終点として保存", "Capture Current Camera for Move End"),
-      introSettings_.startPose);
-
-   if (introSettings_.enabled && !introSettings_.IsValid()) {
-      ImGui::TextWrapped(GameEngine::LocalizeEditorText(
-         "ゴール紹介と俯瞰移動、それぞれの始点・終点を保存してください。未設定時は導入を省略します。",
-         "Capture both endpoints for the goal focus and overview shots. Invalid settings skip the intro."));
-   }
-
-   ImGui::TreePop();
-}
-#endif
 
 } // namespace App

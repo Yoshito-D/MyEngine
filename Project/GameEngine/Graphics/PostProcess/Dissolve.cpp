@@ -105,8 +105,8 @@ void Dissolve::SetMaskTextureName(const std::string& textureName) {
 
 /// @brief CPUから直接更新するディゾルブ定数バッファを作成し、永続Mapする。
 void Dissolve::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(DissolveCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(DissolveCB), "Dissolve constants", constantBufferData_);
 }
 
 /// @brief 現在のパラメーターをHLSLのDissolveCBと同じ並びでGPUバッファへ転送する。

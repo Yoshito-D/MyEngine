@@ -219,7 +219,8 @@ private:
    void ReadParameters(const nlohmann::json& data, bool initializeRuntime);
 
    struct EmitterSlot : SlotConfiguration {
-      /// @brief 全スロットが終了したとき（IsFinished() が true になったとき）に呼ばれる。
+      bool completionReported = false;
+      /// @brief このスロットの自然終了時に一度だけ呼ばれる。
       std::function<void(std::int32_t)> onFinished;
       std::unique_ptr<ParticleSystem> particleSystem; ///< 描画・更新するParticleSystemへの参照。
    };
@@ -227,6 +228,7 @@ private:
    EmitterSlot* GetSlot(std::int32_t slotIndex);
    const EmitterSlot* GetSlot(std::int32_t slotIndex) const;
    bool LoadSlot(EmitterSlot& slot);
+   static void ApplySlotSettings(EmitterSlot& slot);
    static SlotConfiguration ValidateConfiguration(SlotConfiguration configuration);
 
    // ── コールバック（全スロット終了時） ──────────────

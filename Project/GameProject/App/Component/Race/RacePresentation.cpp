@@ -1,4 +1,5 @@
 #include "GameProject/App/Component/Race/RacePresentation.h"
+#include "GameEngine/Framework/EngineContext.h"
 #include <cstdint>
 
 #include "GameProject/App/Component/Camera/CameraModeSwitcher.h"
@@ -12,6 +13,21 @@
 #include "GameEngine/Scene/SceneWorld.h"
 
 namespace App {
+void RacePresentation::ShowIntroOverlay(
+   const StageIntroSequence::Frame& frame, const StageIntroSettings& settings) const {
+   using GameEngine::EngineContext;
+   const auto playerSlot = GetPlayerSlot();
+   GameEngine::TextStyle style;
+   style.fontId = settings.skipFontId;
+   style.fontSize = settings.skipFontSize;
+   style.color.w = frame.skipHintOpacity;
+   auto caption = frame.skipHintOpacity > 0.0f
+                     ? EngineContext::GetInputActionPrompt(kIntroInputMap, kIntroSkipAction, playerSlot)
+                     : GameEngine::InputPrompt{};
+   EngineContext::SetCameraTransition(
+      frame.opacity, frame.letterboxProgress, GameEngine::FormatInputPrompt(std::move(caption), "スキップ"), style);
+}
+
 void RacePresentation::Resolve(GameEngine::SceneWorld& sceneWorld, const std::string& playerObjectId) {
    const bool wasLocked = playerLocked_;
    if (world_ != &sceneWorld || playerObjectId_ != playerObjectId) {

@@ -26,10 +26,10 @@ namespace App {
 /// @details 外部入力と追従設定を管理し、各計算クラスを所有して依存順に更新する。
 ///          設定値は一括検証して適用し、実行中の設定への直接アクセスを許可しない。
 class PlayerRearFollowCamera : public GameEngine::ICinemachineComponent,
-                               public IVehicleCamera,
-                               private RearCameraSettings
+                               public IVehicleCamera
 #ifdef USE_IMGUI
-   , public GameEngine::IEditorInspectable
+   ,
+                               public GameEngine::IEditorInspectable
 #endif
 {
 public:
@@ -43,7 +43,7 @@ public:
    std::int32_t GetExecutionOrder() const override { return kExecutionOrder; }
 
    /// @brief 編集用の設定値をコピーする。
-   RearCameraSettings DescribeSettings() const { return *this; }
+   RearCameraSettings DescribeSettings() const { return settings_; }
 
    /// @brief 関連する追従設定を検証して一括適用する。
    void Configure(const RearCameraSettings& requested);
@@ -111,7 +111,7 @@ public:
    void ClearLandingPrediction() { input_.landingPredictionValid = false; }
 
    /// @brief 着地予測を探索する最大秒数を返す
-   float GetPreLandingPredictionHorizon() const { return preLandingPredictionSeconds; }
+   float GetPreLandingPredictionHorizon() const { return settings_.preLandingPredictionSeconds; }
 
    /// @brief 通常走行速度（autoSpeed）を設定する
    /// @details これを下回った場合のみ減速演出を発火させる
@@ -158,10 +158,10 @@ private:
    // 既定の実行順序（0）より先に追従状態を確定し、後続のBody補正の入力にする。
    static constexpr std::int32_t kExecutionOrder = -1000;
 
-   void ReadParameters(const nlohmann::json& data, bool initializeRuntime);
-
    /// @brief 外部公開形式と補間履歴の初期化を橋渡しする。
    void ResetRuntimeState();
+
+   RearCameraSettings settings_; ///< 各計算部品で共有する検証済みの追従設定。
    RearCameraTransition transition_;
    RearCameraGravityUp gravity_;
    RearCameraPlanetGuide planet_;

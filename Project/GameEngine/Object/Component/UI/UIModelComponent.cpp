@@ -5,7 +5,6 @@
 #include <cstdint>
 #include "GameEngine/Object/Component/UI/UIModelComponent.h"
 
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Object/Component/Rendering/RenderComponent.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Object.h"
@@ -21,12 +20,6 @@
 
 namespace {
 // 3D Model を UI として扱う付加コンポーネント。通常の Sprite／Text には適用しないため Model に限定する。
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::UIModelComponent::kTypeName,
-   [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
-      return object.AddComponent<GameEngine::UIModelComponent>();
-   },
-   GameEngine::UIModelComponent::kDisplayName, GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
 
 using ProjectionType = GameEngine::UIModelComponent::ProjectionType;
 constexpr GameEngine::NamedValue<ProjectionType> kProjectionTypes[] = {

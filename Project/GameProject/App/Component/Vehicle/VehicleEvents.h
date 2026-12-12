@@ -31,10 +31,11 @@ struct VehicleEventSnapshot {
 
 /// @brief 一つの購読者が前回の観察から新しく受信したイベント。
 struct VehicleEventChanges {
-   bool tookOff = false;    ///< 新しいジャンプを受信したか。
-   bool landed = false;     ///< 新しい着地を受信したか。
-   bool miniTurbo = false;  ///< 新しいミニターボを受信したか。
-   bool driftEnded = false; ///< 新しいドリフト終了を受信したか。
+   bool tookOff = false;       ///< 新しいジャンプを受信したか。
+   bool landed = false;        ///< 新しい着地を受信したか。
+   bool failedLanding = false; ///< 今回受信した着地が失敗だったか。加速禁止が続く間も一度だけ成立する。
+   bool miniTurbo = false;     ///< 新しいミニターボを受信したか。
+   bool driftEnded = false;    ///< 新しいドリフト終了を受信したか。
 };
 
 /// @brief 購読者ごとの既読位置。他の購読者の通知を消費しない。

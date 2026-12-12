@@ -80,7 +80,7 @@ public:
    /// @brief 生成済みバイナリを再帰的に検出し、ファイル名からシェーダーを登録する。
    /// @param shaderDirectory ビルドで配置されたシェーダーバイナリのディレクトリ。
    /// @return すべてのバイナリの読み込みとリフレクション取得に成功した場合はtrue。
-   bool Initialize(const std::wstring& shaderDirectory = L"Resources/engine/shaders");
+   bool Initialize(const std::wstring& shaderDirectory);
 
    /// @brief 頂点シェーダーを取得
    /// @param name シェーダー名

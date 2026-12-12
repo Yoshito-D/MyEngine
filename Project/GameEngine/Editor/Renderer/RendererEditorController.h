@@ -4,6 +4,7 @@
 #ifdef USE_IMGUI
 
 #include "GameEngine/Editor/EditorAssetCommand.h"
+#include "GameEngine/Editor/Renderer/EditorSceneActions.h"
 #include "GameEngine/Editor/ImGui/ImGuiManager.h"
 #include <array>
 #include <cstddef>
@@ -17,7 +18,7 @@ class AssetManager;
 class Window;
 class GraphicsDevice;
 class PostProcessManager;
-class LightManager;
+
 class EditorSceneContext;
 class EditorSceneSession;
 class Object;
@@ -39,7 +40,7 @@ public:
    };
 
    /// @brief エディターのメニューと各編集パネルを描画する。
-   void ShowPanels(LightManager& lights);
+   void ShowPanels();
 
    /// @brief ドッキング中のScene/Gameビューに描画済み画像を渡す。表示した場合はtrue。
    bool DrawFrameOutput(OffscreenRenderTarget& output, PostProcessManager& postProcess, bool playing);
@@ -104,7 +105,7 @@ public:
 private:
    void UpdateEditorState();
    bool DrawPostProcessInspector(PostProcessManager& postProcess);
-   bool DrawLightInspector(LightManager& lights);
+   void DrawLightInspector();
    EditorSceneContext* GetActiveEditorContext() const;
    void DrawAssetEntry(EditorSceneContext& editorContext, const EditorAssetEntry& entry);
    void DrawAssetTree(EditorSceneContext& editorContext);
@@ -117,9 +118,7 @@ private:
    EditorAssetCommandContext MakeAssetCommandContext(EditorSceneContext& context) const;
    const std::string& GetAssetOperationRestriction(EditorAssetOperation operation) const;
    void RequestSceneOpen(const std::string& sceneName, bool reload = false);
-   void ApplyPendingAction(EditorSceneContext& context);
-   bool SavePendingChanges(EditorSceneContext& context);
-   void DrawUnsavedSceneDialog(EditorSceneContext& context);
+
    void HandlePanelShortcuts(EditorSceneContext& context, bool projectPanel);
    void FinishInspectorEdit(EditorSceneContext& context);
    void SelectAsset(EditorSceneContext& context, const std::string& id);
@@ -129,12 +128,7 @@ private:
 
 private:
    static constexpr size_t kSceneNameBufferSize = 128; ///< シーン名入力バッファの容量（終端文字を含む）。
-   enum class PendingAction {
-      OpenScene,
-      ReloadScene,
-      CloseApplication,
-      SaveAfterPlayStop
-   };
+   EditorSceneActions sceneActions_;
 
    EditorSceneSession* session_ = nullptr; ///< 表示中シーンの編集セッションへの非所有参照。
    ImGuiManager imGui_; ///< ImGuiのフレームとプラットフォームウィンドウの所有者。
@@ -172,12 +166,7 @@ private:
    std::string editorSelectedSceneName_;                        ///< シーン一覧で選択中の名前。
    std::string editorReleaseStartSceneName_;                    ///< 製品版の起動シーンとして選択した名前。
    std::string editorSceneCatalogStatus_;                       ///< シーンカタログ操作の結果を表示する文字列。
-   bool editorSceneReloadRequested_ = false;                    ///< シーンファイルの再読み込みを要求しているかどうか。
-   std::filesystem::path editorSceneReloadFilePath_;            ///< 再読み込み要求の対象シーンファイル。
-   std::string editorPendingSceneName_;                         ///< 未保存確認後に読み込む予定のシーン名。
-   PendingAction editorPendingAction_ = PendingAction::OpenScene; ///< 保存確認後に実行する操作。
-   std::string editorSaveError_;                                  ///< 保存または編集シーンの復元に失敗した理由。
-   bool editorUnsavedDialogRequested_ = false;                  ///< 未保存の変更を扱う確認ダイアログの表示要求。
+
    std::filesystem::path editorActiveScenePath_;                ///< 現在編集中のシーンの保存先。
    std::string editorInspectorEntityId_;                        ///< インスペクターの変更履歴を記録する対象Entity ID。
    bool editorInspectorParticle_ = false;                       ///< インスペクターの編集対象がParticleSystemかどうか。

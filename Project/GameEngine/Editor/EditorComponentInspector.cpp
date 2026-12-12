@@ -91,8 +91,9 @@ ComponentInspectorAction DrawObjectComponentInspector(Object& object, bool canSa
             }
 
             if (ImGui::IsItemHovered()) {
-               ImGui::SetTooltip("%s", LocalizeEditorText("プレイ中の値でこのコンポーネントだけを上書き保存",
-                                          "Overwrite only this component with its play mode values"));
+               ImGui::SetTooltip(
+                  "%s", LocalizeEditorText("このコンポーネントの有効状態と個別設定を保存（共通設定は別に保存）",
+                           "Save enabled state and local values. Save shared settings separately."));
             }
          }
       }

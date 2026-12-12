@@ -4,48 +4,19 @@
 #include "GameEngine/Editor/IEditorInspectable.h"
 #endif
 
-#include "GameEngine/Math/Types/Transform.h"
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameProject/App/Component/Vehicle/VehicleEvents.h"
-#include <cstdint>
-#include <optional>
+#include "GameProject/App/Component/Vehicle/VehicleEffectBinding.h"
+#include "GameProject/App/Component/Vehicle/VehicleFlightEffects.h"
 #include <vector>
 
-namespace GameEngine {
-class ParticleEmitterComponent;
-}
-
 namespace App {
-
-/// @brief 車両の通知や状態をパーティクル操作へ対応させる命令の種類。
-enum class VehicleEffectRole {
-   DriftDust,
-   TurboReady,
-   TurboBurst,
-   TurboFlame,
-   Landing,
-   LandingFailure,
-   Jump,
-   LandingDebris,
-   JumpDebris,
-   DriveDust,
-   DriveDebris,
-   FlightSmoke
-};
-
-/// @brief アセット名から独立した、車両演出の命令とエミッタースロットの対応。
-struct VehicleEffectBinding {
-   VehicleEffectRole role = VehicleEffectRole::DriftDust; ///< 実行する演出の役割。
-   std::int32_t slot = 0;                                 ///< 操作対象のエミッタースロット番号。
-
-   /// @brief 同じ役割とスロットの対応か比較する。
-   bool operator==(const VehicleEffectBinding&) const = default;
-};
 
 /// @brief 車両イベントに応じてパーティクルを操作し、飛行中に煙またはトレイルを放出する。
 class VehicleEffectController final : public GameEngine::IObjectComponent
 #ifdef USE_IMGUI
-   , public GameEngine::IEditorInspectable
+   ,
+                                      public GameEngine::IEditorInspectable
 #endif
 {
 public:
@@ -89,16 +60,12 @@ public:
 #endif
 
 private:
-   void UpdateFlightTrail(bool isAirborne);
-   void UpdateFlightSmoke(GameEngine::ParticleEmitterComponent* emitter, bool isAirborne);
-   std::optional<GameEngine::Transform> CalculateFlightSmokePose();
-
+   VehicleFlightEffects flightEffects_;         ///< 車体形状に依存する飛行演出とその放出履歴。
    std::vector<VehicleEffectBinding> bindings_; ///< アセットパスやファイル名を参照しない演出命令。
    VehicleEventCursor eventCursor_;             ///< この演出が独立して保持する通知の既読位置。
    bool wasDriftDustActive_ = false;            ///< 前フレームに接地したドリフトの煙を放出していたか。
    bool wasDriveEffectsActive_ = false;         ///< 前フレームに通常走行の砂埃と小石を放出していたか。
    bool useFlightTrail_ = false;                ///< 飛行煙とトレイルのどちらを使用するかを切り替える。
-   std::vector<std::int32_t> activeFlightSmokeSlots_;             ///< 発生中の飛行煙のスロット番号。
 };
 
 } // namespace App

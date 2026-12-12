@@ -8,6 +8,7 @@
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <string>
+#include <deque>
 #include <vector>
 
 namespace GameEngine {
@@ -94,7 +95,8 @@ public:
    const char* GetRedoName() const;
 
 private:
-   std::vector<std::unique_ptr<IEditorCommand>> undoStack_; ///< 取り消し可能な編集コマンドを所有する履歴。
+   static constexpr size_t kMaxHistory = 128;              ///< 大きなスナップショットを保持する履歴の最大件数。
+   std::deque<std::unique_ptr<IEditorCommand>> undoStack_; ///< 取り消し可能な編集コマンドを所有する履歴。
    /// @brief 取り消し後に再実行できる編集コマンドを所有する履歴。
    std::vector<std::unique_ptr<IEditorCommand>> redoStack_;
 };

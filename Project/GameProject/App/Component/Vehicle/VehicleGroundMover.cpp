@@ -1,5 +1,6 @@
 #include "GameProject/App/Component/Vehicle/VehicleGroundMover.h"
-#include "GameEngine/Editor/ParameterAssetEditor.h"
+#include "GameProject/App/Component/FloatSetting.h"
+#include <algorithm>
 #include "GameProject/App/Component/Gravity/GravityBody.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Object.h"
@@ -8,6 +9,7 @@
 #include <cmath>
 
 #ifdef USE_IMGUI
+#include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameEngine/Editor/ImGui/ImGuiManager.h"
 #include "GameEngine/Editor/ImGui/ImGuiHelper.h"
 #endif
@@ -15,6 +17,15 @@
 using namespace GameEngine;
 
 namespace App {
+namespace {
+using Settings = VehicleGroundMover::Settings;
+constexpr FloatSetting<Settings> kFloatSettings[] = {
+   {"autoSpeed", &Settings::autoSpeed},
+   {"steerSpeed", &Settings::steerSpeed},
+   {"speedRecovery", &Settings::speedRecovery},
+   {"maxSpeed", &Settings::maxSpeed},
+};
+} // namespace
 
 // ---------------------------------------------------------------
 // 公開設定
@@ -70,13 +81,13 @@ void VehicleGroundMover::UpdateSpeed(float deltaTime) {
    // speedRecovery が大きいほど速く収束する。
    // フレームの分け方にかかわらず、同じ経過時間で同じ割合だけ速度を回復する。
    // 禁止中も通常速度を超えた分の減衰は許可するが、速度回復は行わない。
-   if (!IsAccelerationBlocked() || currentSpeed_ > autoSpeed) {
-      const float response = -std::expm1(-speedRecovery * std::max(deltaTime, 0.0f));
-      currentSpeed_ += (autoSpeed - currentSpeed_) * response;
+   if (!IsAccelerationBlocked() || currentSpeed_ > settings_.autoSpeed) {
+      const float response = -std::expm1(-settings_.speedRecovery * std::max(deltaTime, 0.0f));
+      currentSpeed_ += (settings_.autoSpeed - currentSpeed_) * response;
    }
 
    // maxSpeed を超えないように clamp する。これによりブーストやペナルティの極端な値も制限される。
-   currentSpeed_ = std::clamp(currentSpeed_, -maxSpeed, maxSpeed);
+   currentSpeed_ = std::clamp(currentSpeed_, -settings_.maxSpeed, settings_.maxSpeed);
 }
 
 void VehicleGroundMover::ApplyLandingPenalty(float speed, float duration) {
@@ -122,7 +133,7 @@ Vector3 VehicleGroundMover::ApplySteering(
 
    // ステアリング = 重力Up 軸まわりの yaw 回転。
    // steerSpeed (rad/s) × deltaTime で今フレームの回転角(rad)を計算する。
-   float yawAngle = steerInput * steerSpeed * deltaTime;
+   float yawAngle = steerInput * settings_.steerSpeed * deltaTime;
 
    // MakeRotateAxisAngleQuaternion で yawAngle ラジアン分の yaw クォータニオンを作り、
    // 現在の前方ベクトルを回転させる。
@@ -170,16 +181,17 @@ void VehicleGroundMover::DrawInspector() {
 
    if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
 
+   auto settings = DescribeSettings();
    ImGui::Separator();
-   ImGui::DragFloat(tr("自動速度 (m/s)", "Auto Speed (m/s)"), &autoSpeed, 0.1f, 0.0f, 100.0f);
-   float steerSpeedDegrees = ImGuiHelper::RadiansToDegrees(steerSpeed);
+   ImGui::DragFloat(tr("自動速度 (m/s)", "Auto Speed (m/s)"), &settings.autoSpeed, 0.1f, 0.0f, 100.0f);
+   float steerSpeedDegrees = ImGuiHelper::RadiansToDegrees(settings.steerSpeed);
 
    if (ImGui::DragFloat(tr("操舵角速度 (deg/s)", "Steer Speed (deg/s)"), &steerSpeedDegrees, 1.0f, 0.0f, 360.0f)) {
-      steerSpeed = ImGuiHelper::DegreesToRadians(steerSpeedDegrees);
+      settings.steerSpeed = ImGuiHelper::DegreesToRadians(steerSpeedDegrees);
    }
 
-   ImGui::DragFloat(tr("速度回復 (1/s)", "Speed Recovery (1/s)"), &speedRecovery, 0.1f, 0.1f, 20.0f);
-   ImGui::DragFloat(tr("最大速度 (m/s)", "Max Speed (m/s)"), &maxSpeed, 0.1f, 0.0f, 200.0f);
+   ImGui::DragFloat(tr("速度回復 (1/s)", "Speed Recovery (1/s)"), &settings.speedRecovery, 0.1f, 0.1f, 20.0f);
+   ImGui::DragFloat(tr("最大速度 (m/s)", "Max Speed (m/s)"), &settings.maxSpeed, 0.1f, 0.0f, 200.0f);
    ImGui::Spacing();
 
    if (ImGui::Button(tr("速度リセット", "Reset Speed"))) {
@@ -190,93 +202,38 @@ void VehicleGroundMover::DrawInspector() {
    ImGui::Text("%s: %.2f", tr("現在速度", "Current Speed"), currentSpeed_);
    ImGui::Text(
       "%s: (%.2f, %.2f, %.2f)", tr("水平前方向", "Flat Forward"), flatForward_.x, flatForward_.y, flatForward_.z);
-   Configure(DescribeSettings());
+   Configure(settings);
 }
 #endif
 
 nlohmann::json VehicleGroundMover::Serialize() const {
-   nlohmann::json json;
-   json["autoSpeed"] = autoSpeed;
-   json["steerSpeed"] = steerSpeed;
-   json["speedRecovery"] = speedRecovery;
-   json["maxSpeed"] = maxSpeed;
-   return json;
+   return WriteFloatSettings(settings_, kFloatSettings);
 }
 
 nlohmann::json VehicleGroundMover::GetSharedParameters() const {
-   return ExtractSharedParameters({});
+   return Serialize();
 }
 
 void VehicleGroundMover::Deserialize(const nlohmann::json& data) {
-   ReadParameters(data);
+   ApplySharedParameters(data);
 }
 
 void VehicleGroundMover::ApplySharedParameters(const nlohmann::json& data) {
-   ReadParameters(data);
-}
-
-void VehicleGroundMover::ReadParameters(const nlohmann::json& data) {
-   if (data.contains("autoSpeed")) {
-      autoSpeed = data["autoSpeed"];
+   if (!data.is_object()) {
+      Logger::Fail("VehicleGroundMover settings must be a JSON object", Logger::LogChannel::Game);
    }
 
-   if (data.contains("steerSpeed")) {
-      steerSpeed = data["steerSpeed"];
-   }
-
-   if (data.contains("speedRecovery")) {
-      speedRecovery = data["speedRecovery"];
-   }
-
-   if (data.contains("maxSpeed")) {
-      maxSpeed = data["maxSpeed"];
-   }
-
-   Configure(DescribeSettings());
-}
-
-} // namespace App
-
-namespace App {
-
-VehicleGroundMover::Settings VehicleGroundMover::DescribeSettings() const {
-   Settings settings;
-   settings.autoSpeed = autoSpeed;
-   settings.steerSpeed = steerSpeed;
-   settings.speedRecovery = speedRecovery;
-   settings.maxSpeed = maxSpeed;
-   return settings;
+   Configure(ReadFloatSettings(data, settings_, kFloatSettings));
 }
 
 void VehicleGroundMover::Configure(const Settings& requested) {
+   ValidateFloatSettings(kTypeName, requested, kFloatSettings);
    auto settings = requested;
-   [[maybe_unused]] const Settings defaults;
-
-   if (!std::isfinite(settings.autoSpeed)) {
-      settings.autoSpeed = defaults.autoSpeed;
-   }
-
-   if (!std::isfinite(settings.steerSpeed)) {
-      settings.steerSpeed = defaults.steerSpeed;
-   }
-
-   if (!std::isfinite(settings.speedRecovery)) {
-      settings.speedRecovery = defaults.speedRecovery;
-   }
-
-   if (!std::isfinite(settings.maxSpeed)) {
-      settings.maxSpeed = defaults.maxSpeed;
-   }
-
    settings.maxSpeed = std::max(0.0f, settings.maxSpeed);
    settings.autoSpeed = std::clamp(settings.autoSpeed, 0.0f, settings.maxSpeed);
    settings.speedRecovery = std::max(0.0f, settings.speedRecovery);
-   autoSpeed = settings.autoSpeed;
-   steerSpeed = settings.steerSpeed;
-   speedRecovery = settings.speedRecovery;
-   maxSpeed = settings.maxSpeed;
-
-   currentSpeed_ = std::clamp(currentSpeed_, -maxSpeed, maxSpeed);
+   settings_ = settings;
+   currentSpeed_ = std::clamp(currentSpeed_, -settings_.maxSpeed, settings_.maxSpeed);
 }
 
 } // namespace App

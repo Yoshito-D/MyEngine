@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <filesystem>
 #include "GameEngine/Graphics/Renderer/RenderBootstrapper.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Device/OffscreenRenderTarget.h"
@@ -25,7 +26,20 @@ bool RenderBootstrapper::Initialize(const RenderBootstrapContext& context) const
    // 後続パスが参照する描画形式を確定するため、オフスクリーンターゲットを最初に生成する。
    context.offscreenRenderTarget->Initialize(context.device);
 
-   if (!context.shaderManager->Initialize()) {
+   // 作業ディレクトリにかかわらず、実行ファイルと同じ構成のコンパイル済みシェーダーを使う。
+   constexpr DWORD kMaxModulePath = 32768;
+   std::wstring executable(kMaxModulePath, L'\0');
+   const DWORD length = GetModuleFileNameW(nullptr, executable.data(), kMaxModulePath);
+
+   if (!length || length >= kMaxModulePath) {
+      Logger::Error("Cannot resolve shader directory beside executable");
+      return false;
+   }
+
+   executable.resize(length);
+   const auto shaders = std::filesystem::path(executable).parent_path() / "Resources/engine/shaders";
+
+   if (!context.shaderManager->Initialize(shaders.wstring())) {
       Logger::Error("[RenderBootstrapper] Failed to load compiled shaders.");
       return false;
    }

@@ -5,8 +5,6 @@
 #endif
 
 #include <cstdint>
-#include <cmath>
-#include <algorithm>
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
 #include "GameProject/App/Component/Vehicle/VehicleEvents.h"
@@ -16,7 +14,8 @@ namespace App {
 /// @brief 車両速度とミニターボ発動をスピードライン・放射ブラーへ反映するコンポーネント。
 class VehicleSpeedPostEffectController final : public GameEngine::IObjectComponent
 #ifdef USE_IMGUI
-   , public GameEngine::IEditorInspectable
+   ,
+                                               public GameEngine::IEditorInspectable
 #endif
 {
 public:
@@ -89,7 +88,7 @@ public:
       /// @brief 最高速演出時の内側半径。小さいほど中心側まで線が入る
       float activeInnerRadius = 0.4f;
 
-      /// @brief SpeedLine の外側半径
+      /// @brief SpeedLine の線を描き終える外側半径
       float outerRadius = 2.5f;
 
       /// @brief 最大演出時の明るさ
@@ -121,42 +120,22 @@ public:
    };
 
    /// @brief 表示・編集用の設定値をコピーする。
-   Settings DescribeSettings() const;
+   Settings DescribeSettings() const { return settings_; }
 
    /// @brief 関連する設定を検証して一括適用する。保存値とInspectorもこの境界を通す。
    void Configure(const Settings& requested);
 
 private:
-   void ReadParameters(const nlohmann::json& data, bool initializeRuntime);
-
-   float minimumEffectSpeed = 16.0f;         ///< この速度に達すると SpeedLine 演出が出始める。
-   float maximumEffectSpeed = 40.0f;         ///< この速度で SpeedLine 演出量が最大になる。
-   float responseSpeed = 100.0f;             ///< 演出量の追従速度（1/s）。
-   float visibleThreshold = 0.015f;          ///< この演出量未満では SpeedLine を無効化する。
-   float idleInnerRadius = 0.98f;            ///< 最低速度付近の内側半径。ほぼ画面端なので見えない。
-   float activeInnerRadius = 0.4f;           ///< 最高速演出時の内側半径。小さいほど中心側まで線が入る。
-   float outerRadius = 2.5f;                 ///< 線を描き終える外側半径。
-   float maxIntensity = 0.8f;                ///< 最大演出時の明るさ。
-   float idleFlowSpeed = 10.0f;              ///< 最低速度付近の流速。
-   float activeFlowSpeed = 20.0f;            ///< 最大演出時の流速。
-   float lineDensity = 140.0f;               ///< 画面内に生成する放射線の密度
-   float thickness = 0.8f;                   ///< 放射線の太さ
-   float randomSeed = 1.0f;                  ///< 放射線パターンを選ぶ乱数シード
-   float radialBlurMaxStrength = 0.05f;      ///< 最大演出時の放射ブラー強度。
-   std::int32_t radialBlurSampleCount = 16;  ///< 放射ブラーのサンプル数。
-   float radialBlurVisibleThreshold = 0.02f; ///< この演出量未満では RadialBlur を無効化する。
-   float miniTurboRadialBlurStrength = Settings{}.miniTurboRadialBlurStrength; ///< 発動時の追加ブラー強度（無次元）。
-   float miniTurboRadialBlurDuration = Settings{}.miniTurboRadialBlurDuration; ///< 追加ブラーの減衰時間（s）。
-
-private:
+   void ApplyEffects(float miniTurboAmount, bool enabled);
    void ApplyNeutralEffect();
    void ResetEvents();
 
+   Settings settings_;                             ///< 検証済みの速度演出設定。
    GameEngine::SceneWorld* effectWorld_ = nullptr; ///< 画面効果を変更できる現在の所属ワールド。
-   VehicleEventCursor eventCursor_; ///< 他の演出と独立したミニターボ通知の既読位置。
+   VehicleEventCursor eventCursor_;                ///< 他の演出と独立したミニターボ通知の既読位置。
    float miniTurboRadialBlurTimeRemaining_ = 0.0f; ///< 追加ブラーが通常値へ戻るまでの残り時間（s）。
-   float effectAmount_ = 0.0f; ///< 速度に応じて補間した画面演出の現在の適用量。
-   float time_ = 0.0f;         ///< クリップ先頭からの時刻（秒）。
+   float effectAmount_ = 0.0f;                     ///< 速度に応じて補間した画面演出の現在の適用量。
+   float time_ = 0.0f;                             ///< スピードラインの流れに使う演出時刻（s）。
 };
 
 } // namespace App

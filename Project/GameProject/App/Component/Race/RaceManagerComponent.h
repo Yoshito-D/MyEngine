@@ -5,6 +5,8 @@
 #endif
 #include "GameProject/App/Component/Race/RacePresentation.h"
 #include "GameProject/App/Component/Race/RaceRecordStore.h"
+#include "GameProject/App/Component/Race/RaceProgress.h"
+#include <array>
 #include "GameProject/App/Component/UI/IPauseMenuBlocker.h"
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
@@ -38,13 +40,7 @@ public:
    RaceManagerComponent();
 
    /// @brief レース進行状態
-   enum class State {
-      Waiting,
-      Intro,
-      Countdown,
-      Running,
-      Finished,
-   };
+   using State = RaceProgress::State;
 
    /// @brief レース開始方式
    enum class StartMode {
@@ -113,7 +109,7 @@ public:
 
    /// @brief 現在の計測時間を取得する
    /// @return 秒単位の経過時間
-   float GetElapsedTime() const { return elapsedTime_; }
+   float GetElapsedTime() const { return progress_.Elapsed(); }
 
    /// @brief 現在のベストタイムを取得する
    /// @return 記録がない場合は0、記録がある場合は秒単位のタイム
@@ -168,30 +164,35 @@ private:
    void ConfigureStates();
    void ApplyGateEvents(State previousState);
 
-   struct GateEvents {
-      bool start = false;
-      bool finish = false;
-      bool startFinish = false;
-      bool startExit = false;
-      std::vector<size_t> checkpoints;
+   RaceProgress progress_;
+
+   struct StartPresentation {
+      StartMode mode;
+      const char* name;
+      State preview;
+      State initial;
+      bool showBanner;
    };
-   GateEvents gateEvents_;
+
+   static constexpr StartPresentation kStartModes[] = {
+      {StartMode::Immediate, "Immediate", State::Waiting, State::Running, false},
+      {StartMode::Countdown, "Countdown", State::Countdown, State::Countdown, true},
+      {StartMode::Gate, "Gate", State::Waiting, State::Waiting, true},
+   };
+   static constexpr std::array<const char*, 4> kCameraBlendEasingNames = {"Linear", "EaseIn", "EaseOut", "EaseInOut"};
+   static const StartPresentation& GetStartPresentation(StartMode mode);
    void EnterCountdown();
    void EnterRunning();
    void EnterFinished();
    void StopRaceAudio();
    void UpdateIntro(float deltaTime);
    void UpdateFinished(float deltaTime);
-   bool CanFinish() const;
 
-#ifdef USE_IMGUI
-   void DrawIntroInspector();
-#endif
 
    GameEngine::StateMachine<State> stateMachine_;  ///< レース進行と入場・退場処理を管理する。
    State previewState_ = State::Waiting;           ///< 実行開始前と無効化後に表示する進行状態。
    StartMode startMode_ = StartMode::Countdown;    ///< 即時・カウントダウン・ゲート通過の開始方式。
-   float elapsedTime_ = 0.0f;                      ///< 現在の計測時間（秒）。
+
    RaceRecordStore records_;                       ///< レース記録の所有者。
    bool recordUpdateFailed_ = false;               ///< 今回のタイムの記録更新が失敗したか。
    float countdownSeconds_ = 3.0f;                 ///< 開始前カウントダウンの時間（秒）。
@@ -207,8 +208,7 @@ private:
    float startTextDuration_ = 0.8f;                     ///< スタート表示を維持する時間（秒）。
    float startBannerRemaining_ = 0.0f;                  ///< スタート表示の残り時間（秒）。
    size_t checkpointCount_ = 0;                         ///< ゴール成立に必要なチェックポイントの総数。
-   size_t nextCheckpointIndex_ = 0;                     ///< 次に通過する必要があるチェックポイント番号。
-   bool startGateExited_ = false;                       ///< スタート後に共用ゲートの外へ一度出たかどうか。
+
    std::string playerObjectId_;                         ///< 操作対象プレイヤーの安定Entity ID。
    std::string finishCameraId_;                         ///< ゴール後の表示に使う仮想カメラの安定ID。
    std::string restartScene_;                           ///< リトライ時に読み込む登録シーン名。

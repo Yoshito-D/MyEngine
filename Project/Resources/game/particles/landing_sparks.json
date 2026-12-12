@@ -1,0 +1,177 @@
+{
+   "blendMode": 2,
+   "textureName": "particle",
+   "modelAssetId": "",
+   "usePostProcess": true,
+   "mainModule": {
+      "duration": 0.24,
+      "looping": false,
+      "maxParticles": 96,
+      "playOnAwake": false,
+      "simulationSpace": 0,
+      "motionRelativeToEmitter": true,
+      "timeScale": 1,
+      "startLifetime": {
+         "min": 0.26,
+         "max": 0.58,
+         "randomize": true
+      },
+      "startSpeedMode": 0,
+      "startSpeed": {
+         "min": 12,
+         "max": 25,
+         "randomize": true
+      },
+      "startSize": {
+         "min": [
+            0.085,
+            0.135,
+            0.085
+         ],
+         "max": [
+            0.085,
+            0.135,
+            0.085
+         ],
+         "randomize": false
+      },
+      "startColor": {
+         "min": 4294967295,
+         "max": 4294967295,
+         "randomize": false
+      },
+      "gravityModifier": {
+         "min": 0,
+         "max": 0,
+         "randomize": false
+      }
+   },
+   "emissionModule": {
+      "enabled": true,
+      "rateOverTime": 0,
+      "rateOverDistance": 0,
+      "bursts": [
+         {
+            "time": 0,
+            "count": 36,
+            "cycles": 1,
+            "interval": 1
+         },
+         {
+            "time": 0.045,
+            "count": 10,
+            "cycles": 1,
+            "interval": 1
+         }
+      ]
+   },
+   "shapeModule": {
+      "enabled": true,
+      "shapeType": 1,
+      "emitFrom": 0,
+      "radius": 0.34
+   },
+   "colorOverLifetimeModule": {
+      "enabled": true,
+      "startColor": [
+         1,
+         0.61,
+         0.15,
+         1
+      ],
+      "endColor": [
+         1,
+         0.12,
+         0.008,
+         0
+      ]
+   },
+   "sizeOverLifetimeModule": {
+      "enabled": true,
+      "startSize": [
+         0.085,
+         0.135,
+         0.085
+      ],
+      "endSize": [
+         0.025,
+         0.04,
+         0.025
+      ],
+      "sizeMultiplier": {
+         "min": 0.7,
+         "max": 1.35,
+         "randomize": true
+      }
+   },
+   "rotationOverLifetimeModule": {
+      "enabled": false
+   },
+   "forceOverLifetimeModule": {
+      "enabled": true,
+      "force": {
+         "min": [
+            0,
+            -22,
+            0
+         ],
+         "max": [
+            0,
+            -22,
+            0
+         ],
+         "randomize": false
+      },
+      "drag": {
+         "min": 1.6,
+         "max": 3.2,
+         "randomize": true
+      },
+      "attractorEnabled": false
+   },
+   "velocityOverLifetimeModule": {
+      "enabled": false
+   },
+   "limitVelocityModule": {
+      "enabled": false
+   },
+   "noiseModule": {
+      "enabled": false
+   },
+   "rendererModule": {
+      "enabled": true,
+      "billboardType": 4,
+      "rotationSpace": 1,
+      "sortMode": 1,
+      "velocityStretchEnabled": true,
+      "cameraFadeEnabled": true,
+      "cameraFadeNear": 0.12,
+      "cameraFadeFar": 0.6,
+      "speedScale": 0.32,
+      "lengthScale": 1
+   },
+   "particleMeshModule": {
+      "particleMeshType": 0,
+      "meshOriginY": 0.5,
+      "enabled": true
+   },
+   "materialSettings": {
+      "brightness": 3.2,
+      "alphaCutoff": 0.001,
+      "softParticles": true,
+      "softParticleDistance": 0.04,
+      "edgeSoftness": 0
+   },
+   "uvTransformModule": {
+      "enabled": false
+   },
+   "textureSheetAnimationModule": {
+      "enabled": false
+   },
+   "trailModule": {
+      "enabled": false
+   },
+   "subEmitters": {
+      "enabled": false
+   }
+}

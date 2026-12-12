@@ -13,8 +13,8 @@
 #include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Utility/Logger.h"
 #include "GameProject/App/Component/Race/RaceManagerComponent.h"
+#include "GameProject/App/Component/Rendering/ProjectedBounds.h"
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <limits>
 #include <optional>
@@ -35,53 +35,11 @@ const GameEngine::ModelAsset* GetModelAsset(const GameEngine::Object& object) {
    return mesh ? mesh->GetModelAsset() : nullptr;
 }
 
-template <class Visit>
-bool VisitProjectedBounds(const GameEngine::ModelAsset& model, const GameEngine::Matrix4x4& objectToClip,
-   Visit visit) {
-   const auto& box = model.GetLocalBounds();
-   const auto meshToClip = model.HasSkinningData() ? objectToClip : model.GetRootNode().localMatrix * objectToClip;
-   constexpr auto kBoxAxes = std::array{1u, 2u, 4u};
-   std::array<GameEngine::Vector4, 8> corners{};
-   bool valid = false;
-   const auto emit = [&](const GameEngine::Vector4& point) {
-      if (point.w > 0.f && std::isfinite(point.w) && std::isfinite(point.y)) {
-         visit(point);
-         valid = true;
-      }
-   };
-
-   for (std::size_t i = 0; i < corners.size(); ++i) {
-      corners[i] = GameEngine::TransformVectorByMatrix(
-         {(i & kBoxAxes[0]) ? box.max.x : box.min.x, (i & kBoxAxes[1]) ? box.max.y : box.min.y,
-            (i & kBoxAxes[2]) ? box.max.z : box.min.z, 1.f}, meshToClip);
-
-      if (corners[i].z >= 0.f) {
-         emit(corners[i]);
-      }
-   }
-
-   // 近平面をまたぐ場合は交点も調べ、透視除算で画面上の範囲を過小評価しない。
-   for (const auto axis : kBoxAxes) {
-      for (std::size_t i = 0; i < corners.size(); ++i) {
-         if (i & axis) continue;
-
-         const auto& a = corners[i];
-         const auto& b = corners[i | axis];
-
-         if ((a.z < 0.f) != (b.z < 0.f)) {
-            emit(a + (b - a) * (a.z / (a.z - b.z)));
-         }
-      }
-   }
-
-   return valid;
-}
-
 std::optional<float> GetAdditionalHeight(const GameEngine::ModelAsset& vehicle, const GameEngine::ModelAsset& arrow,
    const GameEngine::Matrix4x4& viewProjection, const GameEngine::Matrix4x4& vehicleWorld,
    const GameEngine::Transform& arrowPose, const GameEngine::Vector3& cameraUp) {
    float vehicleTop = -std::numeric_limits<float>::infinity();
-   const bool vehicleVisible = VisitProjectedBounds(vehicle, vehicleWorld * viewProjection,
+   const bool vehicleVisible = App::VisitProjectedBounds(vehicle, vehicleWorld * viewProjection,
       [&](const auto& point) { vehicleTop = std::max(vehicleTop, point.y / point.w); });
    const float targetY = vehicleTop + 2.f * kScreenHeightGapRatio;
 
@@ -89,7 +47,7 @@ std::optional<float> GetAdditionalHeight(const GameEngine::ModelAsset& vehicle, 
 
    // カメラの上へ移動しても奥行きとwは変化しないため、全頂点で必要な高さの最大値を使う。
    float requiredRise = 0.f;
-   const bool arrowVisible = VisitProjectedBounds(arrow, GameEngine::MakeAffineMatrix(arrowPose) * viewProjection,
+   const bool arrowVisible = App::VisitProjectedBounds(arrow, GameEngine::MakeAffineMatrix(arrowPose) * viewProjection,
       [&](const auto& point) { requiredRise = std::max(requiredRise, targetY * point.w - point.y); });
    const float risePerMeter =
       GameEngine::TransformVectorByMatrix({cameraUp.x, cameraUp.y, cameraUp.z, 0.f}, viewProjection).y;

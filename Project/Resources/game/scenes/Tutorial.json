@@ -378,6 +378,12 @@
                },
                "enabled": true,
                "typeName": "PauseMenuComponent"
+            },
+            {
+               "data": {},
+               "enabled": true,
+               "parameterAssetId": "game/parameters/MenuAudioSource.json",
+               "typeName": "AudioSourceComponent"
             }
          ],
          "id": "Object:PauseMenu",

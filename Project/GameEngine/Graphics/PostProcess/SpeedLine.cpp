@@ -58,8 +58,8 @@ void GameEngine::SpeedLine::SetParams(const SpeedLineParams& params) {
 }
 
 void GameEngine::SpeedLine::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(SpeedLineCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(SpeedLineCB), "SpeedLine constants", constantBufferData_);
 }
 
 void GameEngine::SpeedLine::UpdateConstantBuffer() {

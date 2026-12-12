@@ -6,7 +6,6 @@
 #include "GameEngine/Utility/JsonValue.h"
 #include "GameEngine/Object/Component/Rendering/LightComponent.h"
 
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
@@ -24,21 +23,6 @@
 #include <imgui.h>
 #endif
 
-namespace {
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::LightComponent::kTypeName,
-   [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
-      // ライトの位置と向きはEntityのWorld Transformから同期するため、
-      // Inspector追加時にも必ずTransformComponentを先に用意する。
-      if (!object.HasComponent<GameEngine::TransformComponent>()) {
-         object.AddComponent<GameEngine::TransformComponent>();
-      }
-
-      return object.AddComponent<GameEngine::LightComponent>();
-   },
-   GameEngine::LightComponent::kDisplayName, GameEngine::ObjectType::Generic | GameEngine::ObjectType::Model);
-
-}
 
 namespace GameEngine {
 

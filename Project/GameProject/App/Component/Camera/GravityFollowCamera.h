@@ -4,8 +4,7 @@
 #include "GameEngine/Editor/IEditorInspectable.h"
 #endif
 
-#include <cmath>
-#include <algorithm>
+#include "GameProject/App/Component/Camera/CameraSpeedSpring.h"
 #include "GameEngine/Scene/Camera/Core/ICinemachineComponent.h"
 #include "GameProject/App/Component/Camera/IVehicleCamera.h"
 #include <algorithm>
@@ -14,11 +13,13 @@ namespace App {
 
 /// @brief 重力Upを基準に旋回・ズームする追従カメラコンポーネント
 /// @note 惑星切り替え時の急激なロール変化を防ぐため、gravityUp を毎フレーム
-///       nlerp（正規化線形補間）でスムーズに遷移させる。
+///       角速度を制限してスムーズに遷移させる。
 ///       また、プレイヤー速度を受け取り、加速時に FOV を広げて速度感を演出する。
-class GravityFollowCamera : public GameEngine::ICinemachineComponent, public IVehicleCamera
+class GravityFollowCamera : public GameEngine::ICinemachineComponent,
+                            public IVehicleCamera
 #ifdef USE_IMGUI
-   , public GameEngine::IEditorInspectable
+   ,
+                            public GameEngine::IEditorInspectable
 #endif
 {
 public:
@@ -115,13 +116,13 @@ public:
    /// @brief 保存・編集用の設定値。実行状態や所有ポインターを含まない。
    struct Settings {
 
-      /// @brief 入力回転感度
+      /// @brief 入力回転感度（rad/pixel）
       float rotateSpeed = 0.005f;
 
-      /// @brief ホイールズーム感度
+      /// @brief ホイールズーム感度（m/ホイール入力値）
       float scrollSpeed = 1.0f / 120.0f;
 
-      /// @brief 惑星切り替え時の重力Up補間速度（大きいほど速く追従）
+      /// @brief 惑星切り替え時の重力Upの最大角速度（rad/s、大きいほど速く追従）
       float gravityUpLerpSpeed = 5.0f;
 
       /// @brief 通常時の FOV（rad）
@@ -148,10 +149,10 @@ public:
       /// @brief Spring の減衰（大きいほど揺れが早く収束）
       float springDamping = 18.0f;
 
-      /// @brief 速度変化量（加速度）を FOV キックへ変換する係数
+      /// @brief 速度差（m/s）を FOV キックへ変換する係数
       float accelToFovKick = 0.0025f;
 
-      /// @brief 速度変化量（加速度）を距離キックへ変換する係数
+      /// @brief 速度差（m/s）を距離キックへ変換する係数
       float accelToDistanceKick = 0.04f;
 
       /// @brief ミニターボ時に上乗せする FOV キック最大量
@@ -166,32 +167,14 @@ public:
    };
 
    /// @brief 表示・編集用の設定値をコピーする。
-   Settings DescribeSettings() const;
+   Settings DescribeSettings() const { return settings_; }
 
    /// @brief 関連する設定を検証して一括適用する。保存値とInspectorもこの境界を通す。
    void Configure(const Settings& requested);
 
 private:
-   void ReadParameters(const nlohmann::json& data, bool initializeRuntime);
+   Settings settings_; ///< 保存・編集と追従計算で共有する設定。
 
-   float rotateSpeed = 0.005f;        ///< 入力回転感度。
-   float scrollSpeed = 1.0f / 120.0f; ///< ホイールズーム感度。
-   float gravityUpLerpSpeed = 5.0f;   ///< 惑星切り替え時の重力Up補間速度（大きいほど速く追従）。
-   float fovDefault = 0.45f;          ///< 通常時の FOV（rad）。
-   float fovBoostMax = 0.08f;         ///< 加速時に加算される最大 FOV 量（視野を広げて速度感を演出）。
-   float fovLerpSpeed = 4.0f;         ///< FOV が加速ブーストに追従する補間速度。
-   float speedBoostThreshold = 5.0f;  ///< 加速演出を開始するプレイヤー速度の閾値。
-   float speedBoostMax = 25.0f;       ///< 加速演出が最大になるプレイヤー速度。
-   float distanceBoostMax = 2.5f;     ///< 通常加速時にカメラが後退する最大追加距離。
-   float springStiffness = 85.0f;     ///< Spring の剛性（大きいほど目標へ強く引っ張る）。
-   float springDamping = 18.0f;       ///< Spring の減衰（大きいほど揺れが早く収束）。
-   float accelToFovKick = 0.0025f;    ///< 速度変化量（加速度）を FOV キックへ変換する係数。
-   float accelToDistanceKick = 0.04f; ///< 速度変化量（加速度）を距離キックへ変換する係数。
-   float turboFovKickMax = 0.06f;     ///< ミニターボ時に上乗せする FOV キック最大量。
-   float turboDistanceKickMax = 2.0f; ///< ミニターボ時に上乗せする距離キック最大量。
-   float positionLerpSpeed = 12.0f;   ///< カメラ位置（eye）の追従速度。
-
-private:
    /// @brief ピッチ角（ラジアン）
    float pitch_ = 1.0f;
 
@@ -226,19 +209,9 @@ private:
    float autoSpeed_ = 13.0f;
 
    /// @brief 現在の FOV 補間値（加速演出で変動する）
-   float currentFov_ = 0.45f;
+   float currentFov_ = settings_.fovDefault;
 
-   /// @brief Spring による FOV オフセット状態
-   float springFovOffset_ = 0.0f;
-   float springFovVelocity_ = 0.0f; ///< springFovVelocityの継続状態。
-
-   /// @brief Spring による距離オフセット状態
-   float springDistanceOffset_ = 0.0f;
-   float springDistanceVelocity_ = 0.0f; ///< springDistanceVelocityの継続状態。
-
-   /// @brief 速度変化量算出用の前フレーム速度
-   float previousPlayerSpeed_ = 0.0f;
-   bool isSpeedInitialized_ = false; ///< isSpeedInitializedの継続状態。
+   CameraSpeedSpring speedSpring_; ///< 速度差に応じた画角と距離のばね。
 
    /// @brief 補間済みの eye オフセット（ピボット相対）
    ///        絶対座標ではなくピボットからのオフセットを保持することで、
@@ -258,7 +231,7 @@ private:
    // 処理を分担するプライベートメソッド群
    // -----------------------------------------------------------------------
 
-   /// @brief 目標重力Up に向けて currentGravityUp_ を nlerp で補間する
+   /// @brief 目標重力Up に向けて currentGravityUp_ を角速度制限付きで補間する
    /// @param deltaTime フレーム時間
    /// @return 補間後の正規化済み重力Up
    GameEngine::Vector3 SmoothGravityUp(float deltaTime);

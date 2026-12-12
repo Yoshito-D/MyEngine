@@ -26,39 +26,15 @@ float RearCameraSpeedEffects::UpdateAccelerationEffect(const RearCameraInput& in
       boostAlpha = std::clamp((input.playerSpeed - settings.speedBoostThreshold) / speedRange, 0.0f, 1.0f);
    }
 
-   // ─────────────────────────────────────────────────────────────
-   // インパルス方式Spring による加速キック
-   //
-   // 【旧設計の問題点】
-   //   目標値 = speedDelta として Spring に追従させると、翌フレームでは
-   //   speedDelta が 0 に戻るため Spring が即座に逆向きに引き戻され、
-   //   ミニターボ解放直後の演出がほぼ 1 フレームで消えてしまっていた。
-   //
-   // 【インパルス方式の考え方】
-   //   Spring の目標は「常に 0（自然長）」に固定する。
-   //   加速が検出されたフレームだけ Spring の速度（velocity）へ直接
-   //   インパルス（瞬間的な蹴り）を与える。
-   //   以降は Spring の復元力と減衰だけで自然に 0 へ収束するため、
-   //   ミニターボ特有の「瞬間的に広がって徐々に戻る」演出が得られる。
-   // ─────────────────────────────────────────────────────────────
-   float speedDelta = 0.0f;
+   const float speedDelta = state_.spring.SampleKickDelta(input.playerSpeed, input.autoSpeed);
 
-   if (!state_.isSpeedInitialized) {
-      state_.previousPlayerSpeed = input.playerSpeed;
-      state_.isSpeedInitialized = true;
-   } else {
-      speedDelta = input.playerSpeed - state_.previousPlayerSpeed;
-      state_.previousPlayerSpeed = input.playerSpeed;
-   }
-
-   // 減速時は自動前進速度を下回った場合だけFOVを絞り、ブースト後の自然回復中はキックを出さない。
-   if (speedDelta > 0.0f || (speedDelta < 0.0f && input.playerSpeed < input.autoSpeed)) {
+   if (speedDelta != 0.0f) {
       // 同じ速度差へ係数とターボ量を二重加算せず、最大キック量だけで強さを決める。
       const float kickAlpha = std::clamp(std::abs(speedDelta) / kSpeedDeltaForMaxKick, 0.0f, 1.0f);
       const float signedStiffness = speedDelta > 0.0f ? settings.springStiffness : -settings.springStiffness;
       const std::pair<float, float*> impulses[] = {
-         {settings.speedChangeFovKickMax, &state_.springFovVelocity},
-         {settings.speedChangeDistanceKickMax, &state_.springDistanceVelocity},
+         {settings.speedChangeFovKickMax, &state_.spring.fovVelocity},
+         {settings.speedChangeDistanceKickMax, &state_.spring.distanceVelocity},
       };
 
       for (const auto& [maximum, velocity] : impulses) {
@@ -66,17 +42,13 @@ float RearCameraSpeedEffects::UpdateAccelerationEffect(const RearCameraInput& in
       }
    }
 
-   // 目標は常に 0（自然長）。Spring の復元力と減衰で収束させる。
-   StepSpring1D(0.0f, settings.springStiffness, settings.springDamping, deltaTime, state_.springFovOffset,
-      state_.springFovVelocity);
-   StepSpring1D(0.0f, settings.springStiffness, settings.springDamping, deltaTime, state_.springDistanceOffset,
-      state_.springDistanceVelocity);
+   state_.spring.Step(settings.springStiffness, settings.springDamping, deltaTime);
 
    // 通常FOVは直接使い、速度比例ブースト・空中ブースト・Springキックだけを補間する。
    float baseFov = ClampCameraFov(settings.fovDefault);
    float targetFovOffset = std::max(0.0f, settings.fovBoostMax) * boostAlpha +
                            std::max(0.0f, settings.airborneFovOffset) * transition.currentAirborneBlend +
-                           state_.springFovOffset;
+                           state_.spring.fovOffset;
    targetFovOffset = ClampCameraFov(baseFov + targetFovOffset) - baseFov;
 
    // 基準値の編集を遅い演出補間に混ぜず、演出の履歴を保ったまま次の更新で画角へ反映する。
@@ -95,12 +67,7 @@ float RearCameraSpeedEffects::UpdateAccelerationEffect(const RearCameraInput& in
 void RearCameraSpeedEffects::Reset(const RearCameraSettings& settings) {
    state_.currentFov = ClampCameraFov(settings.fovDefault);
    state_.currentFovOffset = 0.0f;
-   state_.springFovOffset = 0.0f;
-   state_.springFovVelocity = 0.0f;
-   state_.springDistanceOffset = 0.0f;
-   state_.springDistanceVelocity = 0.0f;
-   state_.previousPlayerSpeed = 0.0f;
-   state_.isSpeedInitialized = false;
+   state_.spring = {};
 }
 
 } // namespace App

@@ -2,7 +2,6 @@
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Object/Component/Animation/AnimationComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Object/Object.h"
 
@@ -21,14 +20,6 @@
 #include <cstring>
 #endif
 
-namespace {
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::AnimationComponent::kTypeName,
-   [](GameEngine::Object& o) -> GameEngine::IObjectComponent* {
-      return o.AddComponent<GameEngine::AnimationComponent>();
-   },
-   GameEngine::AnimationComponent::kDisplayName, GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
-}
 
 namespace GameEngine {
 

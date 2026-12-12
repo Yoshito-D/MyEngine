@@ -102,15 +102,9 @@ void EditorSceneSession::Detach() {
    manipulatingParticleSystem_ = nullptr;
 }
 
-void EditorSceneSession::BeginPlay() {
+void EditorSceneSession::BeginPlay(const nlohmann::json& data) {
    if (!scene_ || editingContext_) return;
 
-   if (cameraEditor_) {
-      cameraEditor_->FinishEdits();
-   }
-
-   const auto data = context_->SerializeToJson();
-   // 再生中の操作で選択や履歴が書き換わらないよう、編集用Contextを別に保持する。
    context_->Suspend();
    editingContext_ = std::move(context_);
    context_ = std::make_unique<EditorSceneContext>(scene_->GetSceneWorld());
@@ -131,6 +125,7 @@ bool EditorSceneSession::HasUnsavedScene() const {
 }
 
 void EditorSceneSession::Update() {
+   if (EngineContext::IsSceneTransitioning()) return;
    // ゲームのメニューが入力を遮断していても、編集カメラは生入力で操作する。
    struct EditorInputScope {
       EditorInputScope() { EngineContext::SetEditorInputAccess(true); }
@@ -175,6 +170,7 @@ void EditorSceneSession::Update() {
 }
 
 void EditorSceneSession::Draw() {
+   if (EngineContext::IsSceneTransitioning()) return;
    if (!cameraEditor_) return;
    cameraEditor_->ShowEditorWindow();
 

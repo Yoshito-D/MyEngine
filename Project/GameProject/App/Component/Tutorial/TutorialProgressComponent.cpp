@@ -1,7 +1,7 @@
 #include "GameProject/App/Component/Tutorial/TutorialProgressComponent.h"
 #include "GameEngine/Utility/NamedValue.h"
 #include "GameProject/App/Component/Tutorial/TutorialStagePlacement.h"
-#include "GameEngine/Editor/ParameterAssetEditor.h"
+
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Math/Functions/QuaternionOperations.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
@@ -32,11 +32,6 @@
 #include <cmath>
 #include <utility>
 
-#ifdef USE_IMGUI
-#include "GameEngine/Editor/EditorReferenceWidgets.h"
-#include "GameEngine/Editor/ImGui/ImGuiManager.h"
-#endif
-
 namespace App {
 
 TutorialProgressComponent::TutorialProgressComponent() {
@@ -60,21 +55,8 @@ void TutorialProgressComponent::OnReferencesChanged(GameEngine::SceneWorld& scen
    vehicleDrift_ = playerObject_ ? playerObject_->GetComponent<VehicleDrift>() : nullptr;
    vehicleEvents_ = playerObject_ ? playerObject_->GetComponent<VehicleEvents>() : nullptr;
    landingBoost_ = playerObject_ ? playerObject_->GetComponent<VehicleLandingBoost>() : nullptr;
-   const auto findText = [&sceneWorld](const std::string& id) {
-      auto* object = sceneWorld.FindObjectById(id);
-      return object ? object->GetComponent<GameEngine::UITextComponent>() : nullptr;
-   };
-   const auto findSprite = [&sceneWorld](const std::string& id) {
-      return dynamic_cast<GameEngine::Sprite*>(sceneWorld.FindObjectById(id));
-   };
-   guideView_ = {.heading = findText(headingObjectId_),
-      .body = HasOwner() ? GetOwner().GetComponent<GameEngine::UITextComponent>() : nullptr,
-      .prompts = findText(promptObjectId_), .nextPrompt = findText(nextPromptObjectId_),
-      .feedback = findText(feedbackObjectId_),
-      .backdrop = findSprite(backdropObjectId_),
-      .nextMeterTrack = findSprite(nextMeterTrackObjectId_), .nextMeterFill = findSprite(nextMeterFillObjectId_)};
-
-   std::ranges::transform(backdropFrameObjectIds_, guideView_.backdropFrames.begin(), findSprite);
+   guideView_.Bind(
+      sceneWorld, guideIds_, HasOwner() ? GetOwner().GetComponent<GameEngine::UITextComponent>() : nullptr);
    auto* minimap = sceneWorld.FindObjectById(RaceMinimapHUDComponent::kObjectId);
    minimap_ = minimap ? minimap->GetComponent<RaceMinimapHUDComponent>() : nullptr;
    auto* arrow = sceneWorld.FindObjectById(RaceGoalDirectionWorldComponent::kObjectId);
@@ -138,21 +120,16 @@ void TutorialProgressComponent::UpdatePresentation(float deltaTime) {
    guidePresenter_.Update(state, guideView_, deltaTime, guideFadeDuration_);
 }
 
-bool TutorialProgressComponent::HasRequiredReferences() const {
-   const bool hasSprites = std::ranges::all_of(guideView_.SpriteElements(), [](const GameEngine::Sprite* sprite) {
-      const auto* material = sprite ? sprite->GetComponent<GameEngine::MaterialComponent>() : nullptr;
-      return material && material->GetMaterial();
-   });
-   const bool hasGuide = std::ranges::all_of(guideView_.TextElements(), [](const GameEngine::UITextComponent* text) {
-      return text && text->GetOwner().GetComponent<GameEngine::TransformComponent>();
-   });
+void TutorialProgressComponent::PrepareDraw(const GameEngine::SceneDrawContext& context) {
+   if (context.editing || !phaseMachine_.GetCurrentState() || !playerObject_ || !guideView_.IsReady()) return;
 
-   return hasSprites && hasGuide &&
-          guideView_.nextMeterTrack->GetComponent<GameEngine::RenderComponent>() &&
-          guideView_.nextMeterFill->GetComponent<GameEngine::RenderComponent>() &&
-          playerObject_ && targetPlanet_ && goalObject_ &&
-          characterJump_ && characterLanding_ && gravityBody_ && planetSwitcher_ && motionStop_ &&
-          vehicleInput_ && vehicleDrift_ && vehicleEvents_ && landingBoost_ && minimap_ &&
+   guidePresenter_.ApplyGuideOpacity(guideView_, *playerObject_, context);
+}
+
+bool TutorialProgressComponent::HasRequiredReferences() const {
+   return guideView_.IsReady() && playerObject_ && targetPlanet_ && goalObject_ && characterJump_ &&
+          characterLanding_ && gravityBody_ && planetSwitcher_ && motionStop_ && vehicleInput_ && vehicleDrift_ &&
+          vehicleEvents_ && landingBoost_ && minimap_ &&
           playerObject_->GetComponent<GameEngine::TransformComponent>() &&
           targetPlanet_->GetComponent<GameEngine::TransformComponent>() &&
           targetPlanet_->GetComponent<SphericalGravityAttractor>() &&
@@ -469,51 +446,8 @@ void TutorialProgressComponent::SetGoalGuidanceEnabled(bool enabled) {
 }
 
 bool TutorialProgressComponent::RevealTargetPlanet() {
-   auto* playerTransform = playerObject_->GetComponent<GameEngine::TransformComponent>();
-   auto* targetTransform = targetPlanet_->GetComponent<GameEngine::TransformComponent>();
-   auto* goalTransform = goalObject_->GetComponent<GameEngine::TransformComponent>();
-   GameEngine::Vector3 sourceCenter{};
-   float sourceRadius = 0.0f;
-
-   if (!playerTransform || !targetTransform || !goalTransform ||
-       !planetSwitcher_->TryGetLandingPlanet(sourceCenter, sourceRadius)) {
+   if (!ApplyTutorialDestination(*playerObject_, *targetPlanet_, *goalObject_, *planetSwitcher_, transferSurfaceGap_))
       return false;
-   }
-
-   const auto targetSurface = PlanetSurface::From(*targetPlanet_);
-   if (!targetSurface) {
-      return false;
-   }
-
-   auto playerPose = playerTransform->GetLocalPose();
-   playerPose.translation = GameEngine::TransformCoordinate({}, playerObject_->GetWorldMatrix());
-   playerPose.SetRotationQuaternion(playerObject_->GetWorldRotation());
-   auto targetPose = targetTransform->GetLocalPose();
-   auto goalPose = goalTransform->GetLocalPose();
-   if (!PlaceTutorialDestination(playerPose, sourceCenter, sourceRadius, targetSurface->radius, transferSurfaceGap_,
-          targetPose, goalPose)) {
-      return false;
-   }
-
-   // 旗が出現先の惑星の子孫なら、その親階層ごと移動する差分を先に除く。
-   for (auto* parent = goalObject_->GetParent(); parent; parent = parent->GetParent()) {
-      if (parent == targetPlanet_) {
-         goalPose.translation -= targetPose.translation - targetSurface->center;
-         break;
-      }
-   }
-   targetPose.translation = GameEngine::TransformCoordinate(
-      targetPose.translation, targetPlanet_->GetParentWorldMatrix().Inverse());
-   goalPose.translation = GameEngine::TransformCoordinate(
-      goalPose.translation, goalObject_->GetParentWorldMatrix().Inverse());
-   if (const auto* parent = goalObject_->GetParent()) {
-      goalPose.SetRotationQuaternion(parent->GetWorldRotation().Inverse() * goalPose.GetActiveQuaternion());
-   }
-   if (!targetPose.IsFinite() || !goalPose.IsFinite()) {
-      Logger::Fail("Invalid parent transform for tutorial destination", Logger::LogChannel::Game);
-   }
-   targetTransform->ApplyLocalPose(targetPose);
-   goalTransform->ApplyLocalPose(goalPose);
    guidePresenter_.ClearLandingFeedback();
    SetTargetPlanetEnabled(true);
    return true;
@@ -521,12 +455,12 @@ bool TutorialProgressComponent::RevealTargetPlanet() {
 
 nlohmann::json TutorialProgressComponent::Serialize() const {
    return nlohmann::json{{"playerObjectId", playerObjectId_}, {"targetPlanetObjectId", targetPlanetObjectId_},
-      {"goalObjectId", goalObjectId_}, {"headingObjectId", headingObjectId_}, {"feedbackObjectId", feedbackObjectId_},
-      {"promptObjectId", promptObjectId_}, {"nextPromptObjectId", nextPromptObjectId_},
-      {"nextMeterTrackObjectId", nextMeterTrackObjectId_}, {"nextMeterFillObjectId", nextMeterFillObjectId_},
-      {"nextHoldDuration", nextHoldDuration_},
-      {"backdropObjectId", backdropObjectId_},
-      {"backdropFrameObjectIds", backdropFrameObjectIds_},
+      {"goalObjectId", goalObjectId_}, {"headingObjectId", guideIds_.headingObjectId},
+      {"feedbackObjectId", guideIds_.feedbackObjectId}, {"promptObjectId", guideIds_.promptObjectId},
+      {"nextPromptObjectId", guideIds_.nextPromptObjectId},
+      {"nextMeterTrackObjectId", guideIds_.nextMeterTrackObjectId},
+      {"nextMeterFillObjectId", guideIds_.nextMeterFillObjectId}, {"nextHoldDuration", nextHoldDuration_},
+      {"backdropObjectId", guideIds_.backdropObjectId}, {"backdropFrameObjectIds", guideIds_.backdropFrameObjectIds},
       {"nextScene", nextScene_}, {"completionDelay", completionDelay_}, {"guideFadeDuration", guideFadeDuration_},
       {"transferSurfaceGap", transferSurfaceGap_}};
 }
@@ -556,26 +490,25 @@ void TutorialProgressComponent::ReadParameters(const nlohmann::json& data) {
    readId("playerObjectId", playerObjectId_);
    readId("targetPlanetObjectId", targetPlanetObjectId_);
    readId("goalObjectId", goalObjectId_);
-   readId("headingObjectId", headingObjectId_);
-   readId("feedbackObjectId", feedbackObjectId_);
-   readId("promptObjectId", promptObjectId_);
-   readId("nextPromptObjectId", nextPromptObjectId_);
-   readId("nextMeterTrackObjectId", nextMeterTrackObjectId_);
-   readId("nextMeterFillObjectId", nextMeterFillObjectId_);
-   readId("backdropObjectId", backdropObjectId_);
+   readId("headingObjectId", guideIds_.headingObjectId);
+   readId("feedbackObjectId", guideIds_.feedbackObjectId);
+   readId("promptObjectId", guideIds_.promptObjectId);
+   readId("nextPromptObjectId", guideIds_.nextPromptObjectId);
+   readId("nextMeterTrackObjectId", guideIds_.nextMeterTrackObjectId);
+   readId("nextMeterFillObjectId", guideIds_.nextMeterFillObjectId);
+   readId("backdropObjectId", guideIds_.backdropObjectId);
    readId("nextScene", nextScene_);
 
    if (data.contains("backdropFrameObjectIds")) {
       const auto& frames = data.at("backdropFrameObjectIds");
 
-      if (!frames.is_array() || frames.size() != backdropFrameObjectIds_.size() ||
-          !std::ranges::all_of(frames, [](const nlohmann::json& id) {
-             return id.is_string() && !id.get_ref<const std::string&>().empty();
-          })) {
+      if (!frames.is_array() || frames.size() != guideIds_.backdropFrameObjectIds.size() ||
+          !std::ranges::all_of(frames,
+             [](const nlohmann::json& id) { return id.is_string() && !id.get_ref<const std::string&>().empty(); })) {
          Logger::Fail("Tutorial backdropFrameObjectIds requires four sprite IDs.", Logger::LogChannel::Game);
       }
 
-      backdropFrameObjectIds_ = frames.get<decltype(backdropFrameObjectIds_)>();
+      guideIds_.backdropFrameObjectIds = frames.get<decltype(guideIds_.backdropFrameObjectIds)>();
    }
 
    const float nextHoldDuration = GameEngine::JsonValue::ReadFloat(data, "nextHoldDuration", nextHoldDuration_);
@@ -618,36 +551,5 @@ const char* TutorialProgressComponent::GetPhaseName() const {
    };
    return GameEngine::NameForValue(GetPhase(), kNames, "Unknown");
 }
-
-#ifdef USE_IMGUI
-void TutorialProgressComponent::DrawInspector() {
-   const std::string header = GameEngine::MakeObjectComponentHeaderLabel(kTypeName);
-
-   if (!GameEngine::DrawParameterInspectorHeader(header.c_str())) return;
-
-   GameEngine::EditorUI::ObjectReference("Player", playerObjectId_, "TransformComponent");
-   GameEngine::EditorUI::ObjectReference("Target Planet", targetPlanetObjectId_, "SphericalGravityAttractor");
-   GameEngine::EditorUI::ObjectReference("Goal", goalObjectId_, "TriggerVolumeComponent");
-   GameEngine::EditorUI::ObjectReference("Guide Heading", headingObjectId_, "UITextComponent");
-   GameEngine::EditorUI::ObjectReference("Feedback Text", feedbackObjectId_, "UITextComponent");
-   GameEngine::EditorUI::ObjectReference("Prompt Text", promptObjectId_, "UITextComponent");
-   GameEngine::EditorUI::ObjectReference("Next Prompt Text", nextPromptObjectId_, "UITextComponent");
-   GameEngine::EditorUI::ObjectReference("Next Meter Track", nextMeterTrackObjectId_, "RenderComponent");
-   GameEngine::EditorUI::ObjectReference("Next Meter Fill", nextMeterFillObjectId_, "RenderComponent");
-   GameEngine::EditorUI::ObjectReference("Guide Backdrop", backdropObjectId_, "MaterialComponent");
-   for (size_t side = 0; side < backdropFrameObjectIds_.size(); ++side) {
-      const std::string label = std::string("Guide Frame ") + kFrameFlowSides[side];
-      GameEngine::EditorUI::ObjectReference(label.c_str(), backdropFrameObjectIds_[side], "MaterialComponent");
-   }
-
-   GameEngine::EditorUI::SceneReference("Next Scene", nextScene_);
-   ImGui::DragFloat("Completion Delay", &completionDelay_, 0.1f, 0.0f, 10.0f, "%.1f s");
-   ImGui::DragFloat("Next Hold Duration", &nextHoldDuration_, 0.05f, 0.1f, 5.0f, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
-   ImGui::DragFloat("Guide Fade Duration", &guideFadeDuration_, 0.01f, 0.01f, 1.0f, "%.2f s");
-   ImGui::DragFloat("Transfer Surface Gap", &transferSurfaceGap_, 0.5f, 10.0f, 150.0f);
-   ImGui::Text("Phase: %s  Mini Turbo: %d / %d", GetPhaseName(), miniTurboCount_, kRequiredMiniTurbos);
-   ImGui::Text("References: %s", HasRequiredReferences() ? "Ready" : "Missing");
-}
-#endif
 
 } // namespace App

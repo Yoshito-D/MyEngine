@@ -1,4 +1,6 @@
 #include "GameProject/App/Component/UI/PauseMenuComponent.h"
+#include "GameEngine/Object/Component/Audio/AudioSourceComponent.h"
+#include "GameProject/App/GameAudioSettings.h"
 #include <span>
 #include "GameProject/App/Component/UI/IPauseMenuBlocker.h"
 #include "GameProject/App/Component/UI/UIFrameFlow.h"
@@ -11,14 +13,9 @@
 #include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/UI/UIComponents.h"
 #include "GameEngine/UI/UISystem.h"
-#include "GameEngine/Utility/JsonFile.h"
 #include "GameEngine/Utility/Logger.h"
 #include <format>
-#include <cmath>
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
-#include <stdexcept>
 #include <utility>
 
 #ifdef USE_IMGUI
@@ -27,100 +24,27 @@
 #endif
 
 namespace {
-/// @brief タイム記録と同じ保存フォルダーに置く、ユーザー音量設定の保存先。
-constexpr const char* kAudioSettingsFile = "Saved/audio_settings.json";
-constexpr std::int32_t kAudioSettingsVersion = 1;
+
 constexpr const char* kPauseScreenAsset = "game/ui/PauseMenu.json";
 constexpr const char* kSettingsScreenAsset = "game/ui/PauseSettings.json";
-constexpr const char* kCursorSoundAsset = "game/sounds/se/system/cursor.mp3";
-constexpr const char* kDecisionSoundAsset = "game/sounds/se/system/decision.mp3";
+constexpr const char* kCursorSlot = "cursor";
+constexpr const char* kDecisionSlot = "decision";
 constexpr float kVolumePercent = 100.0f;
 constexpr float kPausedBgmGain = 0.25f;
 constexpr float kPauseBackgroundBlur = 1.0f;
 
-float ReadVolume(const nlohmann::json& settings, const char* key) {
-   const auto& value = settings.at(key);
-
-   if (!value.is_number()) {
-      throw std::invalid_argument(std::string("volume is not a number: ") + key);
-   }
-
-   const float volume = value.get<float>();
-
-   if (!std::isfinite(volume) || volume < 0.0f || volume > 1.0f) {
-      throw std::invalid_argument(std::string("volume is outside 0..1: ") + key);
-   }
-
-   return volume;
-}
-
-void SetSoundEffectVolume(GameEngine::Audio& audio, float volume) {
-   // メニュー操作音はポーズ中も再生できるUIバスを使い、音量はゲーム内SEと共有する。
-   audio.SetBusVolume(GameEngine::AudioBus::Se, volume);
-   audio.SetBusVolume(GameEngine::AudioBus::Ui, volume);
-}
 }
 
 namespace App {
-void PauseMenuComponent::LoadAudioSettings(GameEngine::Audio& audio) {
-   const std::filesystem::path file(kAudioSettingsFile);
-
-   try {
-      // 初回起動では既定の音量を使い、設定を変更するまでは保存ファイルを作らない。
-      if (!std::filesystem::exists(file)) return;
-
-      std::ifstream input(file);
-
-      if (!input.is_open()) {
-         throw std::runtime_error("could not open settings file");
-      }
-
-      nlohmann::json settings;
-      input >> settings;
-
-      if (!settings.is_object() || !settings.contains("version") || !settings.at("version").is_number_integer() ||
-          settings.at("version") != kAudioSettingsVersion) {
-         throw std::invalid_argument("invalid settings format");
-      }
-
-      // 全項目を検証してから適用し、一部だけ読み込まれた音量で起動することを防ぐ。
-      const float master = ReadVolume(settings, "master");
-      const float bgm = ReadVolume(settings, "bgm");
-      const float se = ReadVolume(settings, "se");
-      audio.SetMasterVolume(master);
-      audio.SetBusVolume(GameEngine::AudioBus::Bgm, bgm);
-      SetSoundEffectVolume(audio, se);
-      Logger::Debug("Loaded user audio settings: " + file.generic_string(), Logger::LogChannel::Game);
-   } catch (const std::exception& exception) {
-      Logger::Fail("Audio settings could not be loaded: " + file.generic_string() + ": " + exception.what(),
-         Logger::LogChannel::Game);
-   }
-}
-
-bool PauseMenuComponent::SaveAudioSettings(const GameEngine::Audio& audio) {
-   const std::filesystem::path file(kAudioSettingsFile);
-   const nlohmann::json settings{{"version", kAudioSettingsVersion}, {"master", audio.GetMasterVolume()},
-      {"bgm", audio.GetBusVolume(GameEngine::AudioBus::Bgm)}, {"se", audio.GetBusVolume(GameEngine::AudioBus::Se)}};
-
-   if (GameEngine::SaveJsonFileAtomically(file, settings)) {
-      Logger::Debug("Saved user audio settings: " + file.generic_string(), Logger::LogChannel::Game);
-      return true;
-   }
-
-   Logger::Error("Audio settings could not be saved: " + file.generic_string(), Logger::LogChannel::Game);
-   return false;
-}
-
 void PauseMenuComponent::SavePendingAudioSettings() {
    if (!audioSettingsDirty_) return;
 
    if (const auto* audio = GameEngine::EngineContext::GetAudio()) {
-      SaveAudioSettings(*audio);
+      if (GameAudioSettings::Save(*audio)) audioSettingsDirty_ = false;
    } else {
       Logger::Error("Cannot save audio settings: audio service is unavailable", Logger::LogChannel::Game);
    }
 
-   audioSettingsDirty_ = false;
 }
 
 void PauseMenuComponent::OnSceneLoaded(GameEngine::SceneWorld& world) {
@@ -138,9 +62,7 @@ void PauseMenuComponent::Update(float deltaTime) {
    const auto* pauseScreen = world_->FindObjectById(pauseScreenId_);
    const bool showingSettings = IsSettingsVisible();
 
-   if (!showingSettings) {
-      SavePendingAudioSettings();
-   }
+   if (std::exchange(settingsWereVisible_, showingSettings) && !showingSettings) SavePendingAudioSettings();
 
    const bool showingPause = (pauseScreen && ui.IsUpdateVisible(*pauseScreen)) || showingSettings;
 
@@ -188,7 +110,7 @@ void PauseMenuComponent::Update(float deltaTime) {
    SetDefaultFocus("resume");
 
    if (ui.Push(pauseScreenId_)) {
-      PlayUISound(kDecisionSoundAsset);
+      PlayUISound(kDecisionSlot);
       Logger::GameInfo("Pause menu opened");
    }
 }
@@ -223,7 +145,7 @@ bool PauseMenuComponent::CreatePauseScreen() {
    BindButton(pauseScreenId_, "title", [this]() { RequestSceneChange(false); });
    BindButton(pauseScreenId_, "settings", [this]() {
       if (OpenSettings()) {
-         PlayUISound(kDecisionSoundAsset);
+         PlayUISound(kDecisionSlot);
       }
    });
    BindButton(pauseScreenId_, "resume", [this]() { CloseTopScreen(); });
@@ -277,7 +199,7 @@ bool PauseMenuComponent::OpenSettings() {
       BindVolumeSlider("bgm", audio->GetBusVolume(GameEngine::AudioBus::Bgm),
          [audio](float value) { audio->SetBusVolume(GameEngine::AudioBus::Bgm, value); });
       BindVolumeSlider("se", audio->GetBusVolume(GameEngine::AudioBus::Se),
-         [audio](float value) { SetSoundEffectVolume(*audio, value); });
+         [audio](float value) { GameAudioSettings::SetSoundEffectVolume(*audio, value); });
    }
 
    if (!ui.Push(settingsScreenId_)) {
@@ -303,7 +225,7 @@ void PauseMenuComponent::BindVolumeSlider(const char* key, float volume, std::fu
       callback(value);
 
       if (UpdateVolumeText(key, value)) {
-         PlayUISound(kCursorSoundAsset);
+         PlayUISound(kCursorSlot);
          // 選択と音量変更が同じフレームに起きても、カーソル音を二重に鳴らさない。
          selectionScreenId_ = settingsScreenId_;
          selectedElementId_ = world_->GetUI().GetFocusedElementId(settingsScreenId_);
@@ -334,7 +256,7 @@ bool PauseMenuComponent::UpdateVolumeText(const std::string& key, float volume) 
 void PauseMenuComponent::CloseTopScreen() {
    if (!world_ || GameEngine::EngineContext::IsSceneTransitioning()) return;
 
-   PlayUISound(kDecisionSoundAsset);
+   PlayUISound(kDecisionSlot);
    world_->GetUI().Pop();
    Logger::GameInfo("Pause or settings screen close requested");
 }
@@ -348,7 +270,7 @@ void PauseMenuComponent::RequestSceneChange(bool restart) {
    const auto request = restart ? manager->RequestReload() : manager->RequestSceneChange(titleScene_);
 
    if (request == GameEngine::SceneRequestStatus::Accepted) {
-      PlayUISound(kDecisionSoundAsset);
+      PlayUISound(kDecisionSlot);
       Logger::GameInfo(restart ? "Pause menu selected restart" : "Pause menu selected return to title");
    }
 }
@@ -388,7 +310,7 @@ void PauseMenuComponent::UpdateSelectionSound(const std::string& screenId) {
    // 初回選択と画面の切り替えでは決定音と重ねず、同じ画面内で選択を動かしたときだけ鳴らす。
    if (screenId == selectionScreenId_ && !selectedElementId_.empty() && !focused.empty() &&
        focused != selectedElementId_) {
-      PlayUISound(kCursorSoundAsset);
+      PlayUISound(kCursorSlot);
    }
 
    selectionScreenId_ = screenId;
@@ -446,10 +368,10 @@ void PauseMenuComponent::UpdateSelectionVisuals(
    }
 }
 
-void PauseMenuComponent::PlayUISound(const char* clipAssetId) {
-   if (auto* audio = GameEngine::EngineContext::GetAudio()) {
-      audio->PlayOneShot(GameEngine::EngineContext::GetSoundClip(clipAssetId), GameEngine::AudioBus::Ui);
-   }
+void PauseMenuComponent::PlayUISound(const char* slot) {
+   auto* source = GetOwner().GetComponent<GameEngine::AudioSourceComponent>();
+   if (!source) Logger::Fail("Missing menu audio source on " + GetOwner().GetEntityId(), Logger::LogChannel::Game);
+   source->PlayOneShot(slot);
 }
 
 void PauseMenuComponent::OnDisable() {

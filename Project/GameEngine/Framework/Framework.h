@@ -6,6 +6,7 @@
 
 #include "GameEngine/Utility/D3DResourceLeakChecker.h"
 #include "GameEngine/Window/Window.h"
+#include "GameEngine/UI/UIInputReader.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Assets/AssetManager.h"
 #include "GameEngine/Graphics/Renderer/Renderer.h"
@@ -21,6 +22,7 @@
 
 namespace GameEngine {
 
+class ComponentRegistry;
 class SceneCatalog;
 class SceneManager;
 class SceneWorld;
@@ -58,8 +60,9 @@ protected:
    /// @param windowTitle アプリケーションが表示するタイトル。
    /// @param gameplayMouseInputEnabled ゲーム内の入力にマウスを含めるか。
    /// @param inputConfiguration 必須の既定入力設定と、省略可能なユーザー設定の場所。
+   /// @param registerComponents ゲーム固有の登録処理。エンジンだけで使う場合は省略できる。
    void InitializeEngine(const wchar_t* windowTitle, bool gameplayMouseInputEnabled,
-      const InputActionConfiguration& inputConfiguration);
+      const InputActionConfiguration& inputConfiguration, void (*registerComponents)(ComponentRegistry&) = nullptr);
 
    /// @brief 生入力からUIを更新し、ゲーム入力の遮断とUI実時間を確定する。
    /// @param ui このフレームで更新するシーンのUI。
@@ -83,11 +86,10 @@ protected:
    void RenderFrame(SceneWorld* world);
 
 private:
-   UIInputFrame ReadUIInput();
-   Vector2 previousUIPointer_{}; ///< 前フレームのUI論理座標でのポインター位置。
+   UIInputReader uiInputReader_;
 
    bool gameplayMouseInputEnabled_ = true; ///< ゲームの入力にマウスを含めるかどうか。
-   bool waitForGameplayInputRelease_ = false; ///< メニュー終了操作をゲームへ持ち越さないための中立待ち。
+
 #ifdef _DEBUG
    /// @brief 他の所有メンバー破棄後にDirect3Dリソースの解放漏れを確認する監視オブジェクト。
    D3DResourceLeakChecker resourceLeakChecker_;

@@ -246,6 +246,9 @@ void InputActionService::Update() {
          const bool wasHeld = state.held;
          state.value = value;
          state.held = std::abs(value.x) > kHeldThreshold || std::abs(value.y) > kHeldThreshold;
+         if (!state.held) {
+            action.consumed[playerSlot] = false;
+         }
          state.triggered = state.held && !wasHeld;
          state.released = !state.held && wasHeld;
          state.frameNumber = frameNumber_;
@@ -259,7 +262,8 @@ const InputActionState& InputActionService::GetActionState(
    const std::string& actionMap, const std::string& actionId, uint32_t playerSlot) const {
    const ActionDefinition* action = FindAction(actionMap, actionId);
 
-   if ((gameplayInputBlocked_ && actionMap == "Gameplay") || !action || playerSlot >= kMaxPlayers) {
+   if ((gameplayInputBlocked_ && actionMap == "Gameplay") || !action || playerSlot >= kMaxPlayers ||
+       action->consumed[playerSlot]) {
       return kEmptyActionState;
    }
 
@@ -294,15 +298,34 @@ InputPrompt InputActionService::GetActionPrompt(const std::string& actionMap, co
    return prompt;
 }
 
-bool InputActionService::HasHeldActions() const {
-   for (const auto& [key, definition] : actions_) {
-      for (const auto& state : definition.states) {
-         if (state.held) {
-            return true;
+void InputActionService::ConsumeMenuButtons(uint32_t playerSlot) {
+   if (!backend_ || playerSlot >= kMaxPlayers) return;
+
+   // UI を閉じたフレームの決定・取消だけを消費する。他のプレイヤーと軸はそのまま通す。
+   for (const auto* id : {"UI.Confirm", "UI.Cancel"}) {
+      const auto* action = FindAction("UI", id);
+
+      if (!action || !action->states[playerSlot].held) {
+         continue;
+      }
+
+      for (const auto& binding : action->bindings) {
+         if (binding.Evaluate(*backend_, playerSlot, action->deadZone).x <= kHeldThreshold) {
+            continue;
+         }
+
+         for (auto& [key, target] : actions_) {
+            if (target.map != "Gameplay" || target.type != InputActionType::Button) {
+               continue;
+            }
+
+            if (std::ranges::any_of(
+                   target.bindings, [&](const auto& item) { return item.SharesPhysicalControl(binding); })) {
+               target.consumed[playerSlot] = true;
+            }
          }
       }
    }
-   return false;
 }
 
 bool InputActionService::BeginRebind(

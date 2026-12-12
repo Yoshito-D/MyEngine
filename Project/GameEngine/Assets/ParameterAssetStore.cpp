@@ -17,7 +17,7 @@ ParameterAssetStore::ParameterAssetStore(std::filesystem::path resourcesRoot)
 
 bool ParameterAssetStore::Fail(std::string message) {
    lastError_ = std::move(message);
-   Logger::Warning("Parameter asset: " + lastError_);
+   Logger::Error("Parameter asset: " + lastError_);
    return false;
 }
 

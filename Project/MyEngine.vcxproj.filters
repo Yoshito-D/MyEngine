@@ -926,10 +926,16 @@
     <ClCompile Include="GameProject\App\Component\Camera\GravityFollowCamera.cpp">
       <Filter>GameProject\App\Component\Camera</Filter>
     </ClCompile>
+    <ClCompile Include="GameProject\App\Component\Camera\GravityFollowCameraParameters.cpp">
+      <Filter>GameProject\App\Component\Camera</Filter>
+    </ClCompile>
     <ClCompile Include="GameProject\App\Component\Camera\PlanetLeashCamera.cpp">
       <Filter>GameProject\App\Component\Camera</Filter>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\PlayerRearFollowCamera.cpp">
+      <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
+    </ClCompile>
+    <ClCompile Include="GameProject\App\Component\Camera\RearFollow\PlayerRearFollowCameraParameters.cpp">
       <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraAimSolver.cpp">
@@ -945,6 +951,9 @@
       <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\Camera\CameraMath.cpp">
+      <Filter>GameProject\App\Component\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="GameProject\App\Component\Camera\CameraSpeedSpring.cpp">
       <Filter>GameProject\App\Component\Camera</Filter>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\Camera\RearFollow\RearCameraPlanetGuide.cpp">
@@ -1049,6 +1058,9 @@
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleEffectController.cpp">
       <Filter>GameProject\App\Component\Vehicle</Filter>
     </ClCompile>
+    <ClCompile Include="GameProject\App\Component\Vehicle\VehicleFlightEffects.cpp">
+      <Filter>GameProject\App\Component\Vehicle</Filter>
+    </ClCompile>
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleAudioController.cpp">
       <Filter>GameProject\App\Component\Vehicle</Filter>
     </ClCompile>
@@ -1071,6 +1083,9 @@
       <Filter>GameProject\App\Component\Vehicle</Filter>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\Vehicle\VehicleSpeedPostEffectController.cpp">
+      <Filter>GameProject\App\Component\Vehicle</Filter>
+    </ClCompile>
+    <ClCompile Include="GameProject\App\Component\Vehicle\VehicleSpeedPostEffectParameters.cpp">
       <Filter>GameProject\App\Component\Vehicle</Filter>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\UI\MenuSelectionAnimationComponent.cpp">
@@ -1496,6 +1511,9 @@
     <ClInclude Include="GameProject\App\Component\Rendering\PlayerShadowPass.h">
       <Filter>GameProject\App\Component\Rendering</Filter>
     </ClInclude>
+    <ClInclude Include="GameProject\App\Component\Rendering\ProjectedBounds.h">
+      <Filter>GameProject\App\Component\Rendering</Filter>
+    </ClInclude>
     <ClInclude Include="GameProject\App\Component\Race\UI\SphereMapRenderer.h">
       <Filter>GameProject\App\Component\Race\UI</Filter>
     </ClInclude>
@@ -1829,6 +1847,9 @@
     <ClInclude Include="GameProject\App\Component\Camera\CameraMath.h">
       <Filter>GameProject\App\Component\Camera</Filter>
     </ClInclude>
+    <ClInclude Include="GameProject\App\Component\Camera\CameraSpeedSpring.h">
+      <Filter>GameProject\App\Component\Camera</Filter>
+    </ClInclude>
     <ClInclude Include="GameProject\App\Component\Camera\RearFollow\RearCameraPlanetGuide.h">
       <Filter>GameProject\App\Component\Camera\RearFollow</Filter>
     </ClInclude>
@@ -1932,6 +1953,12 @@
       <Filter>GameProject\App\Component\Vehicle</Filter>
     </ClInclude>
     <ClInclude Include="GameProject\App\Component\Vehicle\VehicleEffectController.h">
+      <Filter>GameProject\App\Component\Vehicle</Filter>
+    </ClInclude>
+    <ClInclude Include="GameProject\App\Component\Vehicle\VehicleFlightEffects.h">
+      <Filter>GameProject\App\Component\Vehicle</Filter>
+    </ClInclude>
+    <ClInclude Include="GameProject\App\Component\Vehicle\VehicleEffectBinding.h">
       <Filter>GameProject\App\Component\Vehicle</Filter>
     </ClInclude>
     <ClInclude Include="GameProject\App\Component\Vehicle\VehicleAudioController.h">
@@ -2353,5 +2380,21 @@
     <ClInclude Include="GameEngine\UI\UIScreenAssetSerializer.h"><Filter>GameEngine\UI</Filter></ClInclude>
     <ClCompile Include="GameEngine\UI\UIScreenAssetSerializer.cpp"><Filter>GameEngine\UI</Filter></ClCompile>
     <ClCompile Include="GameEngine\Scene\SceneObjectStoreSubtree.cpp"><Filter>GameEngine\Scene</Filter></ClCompile>
+    <ClInclude Include="GameEngine\Effects\Particles\ParticlePlayback.h"><Filter>GameEngine\Effects\Particles</Filter></ClInclude>
+    <ClCompile Include="GameProject\App\Component\Race\RaceManagerInspector.cpp"><Filter>GameProject\App\Component\Race</Filter></ClCompile>
+    <ClInclude Include="GameProject\App\Component\Race\RaceProgress.h"><Filter>GameProject\App\Component\Race</Filter></ClInclude>
+    <ClCompile Include="GameProject\App\Component\Tutorial\TutorialProgressInspector.cpp"><Filter>GameProject\App\Component\Tutorial</Filter></ClCompile>
+    <ClCompile Include="GameProject\App\GameAudioSettings.cpp"><Filter>GameProject\App</Filter></ClCompile>
+    <ClInclude Include="GameProject\App\GameAudioSettings.h"><Filter>GameProject\App</Filter></ClInclude>
+    <ClCompile Include="GameEngine\Object\Component\Effects\ParticleEmitterInspector.cpp"><Filter>GameEngine\Object\Component\Effects</Filter></ClCompile>
+    <ClCompile Include="GameEngine\Editor\EditorSceneOperations.cpp"><Filter>GameEngine\Editor</Filter></ClCompile>
+    <ClCompile Include="GameEngine\Editor\Renderer\EditorSceneActions.cpp"><Filter>GameEngine\Editor\Renderer</Filter></ClCompile>
+    <ClInclude Include="GameEngine\Editor\Renderer\EditorSceneActions.h"><Filter>GameEngine\Editor\Renderer</Filter></ClInclude>
+    <ClCompile Include="GameEngine\Editor\ScenePersistence.cpp"><Filter>GameEngine\Editor</Filter></ClCompile>
+    <ClInclude Include="GameEngine\Editor\ScenePersistence.h"><Filter>GameEngine\Editor</Filter></ClInclude>
+    <ClCompile Include="GameEngine\UI\UIInputReader.cpp"><Filter>GameEngine\UI</Filter></ClCompile>
+    <ClInclude Include="GameEngine\UI\UIInputReader.h"><Filter>GameEngine\UI</Filter></ClInclude>
+    <ClInclude Include="GameProject\App\Component\AppComponentRegistry.h"><Filter>GameProject\App\Component</Filter></ClInclude>
+    <ClInclude Include="GameProject\App\Component\FloatSetting.h"><Filter>GameProject\App\Component</Filter></ClInclude>
   </ItemGroup>
 </Project>

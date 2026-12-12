@@ -10,6 +10,8 @@ namespace App {
 
 /// @brief ゴール紹介と俯瞰移動の構図・導入時間。位置・画角はワールド座標とラジアンで保持する。
 struct StageIntroSettings {
+   std::string skipFontId = "851Gkktt";                       ///< 操作案内のフォント識別子。
+   std::uint32_t skipFontSize = 24;                           ///< 基準UI上の文字サイズ（ピクセル）。
    bool enabled = false;                                      ///< 通常のカウントダウン前に導入を再生するか。
    std::string cameraId;                                      ///< シーンが所有する導入専用カメラの安定ID。
    std::optional<GameEngine::CameraState> goalFocusStartPose; ///< ゴールの前を横切る紹介カメラの始点。

@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <type_traits>
 #include "GameEngine/Effects/Particles/ParticleGpuSimulation.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
@@ -132,10 +133,7 @@ void ParticleGpuSimulation::Create(GraphicsDevice& graphicsDevice) {
 
    if (!gpuStateResource_ || !gpuMotionResource_ || !gpuAliveResource_ || !gpuFreeListResource_ ||
        !gpuFreeCountResource_ || !gpuOwnerMappingResource_ || !gpuOutputResource_) {
-      Logger::Error("[ParticleSystem] GPU particle resources are unavailable; this particle system cannot run.");
-      gpuStateResource_.Reset();
-      gpuOutputResource_.Reset();
-      return;
+      Logger::Fail("[ParticleSystem] GPU particle resources are unavailable; this particle system cannot run.");
    }
 
    // Spawn/Attributes/SettingsはCPUが毎フレーム更新するUpload、Stateだけがイベント用Readbackとなる。
@@ -145,31 +143,31 @@ void ParticleGpuSimulation::Create(GraphicsDevice& graphicsDevice) {
    gpuStateReadbackResource_ = CreateReadbackBuffer(device, sizeof(GpuParticleState) * kMaxParticles);
 
    if (!gpuSpawnRequestResource_ || !gpuAttributesResource_ || !gpuSettingsResource_ || !gpuStateReadbackResource_) {
-      Logger::Error("[ParticleSystem] Failed to create required GPU simulation upload/readback resources.");
-      gpuStateResource_.Reset();
-      gpuOutputResource_.Reset();
-      return;
+      Logger::Fail("[ParticleSystem] Failed to create required GPU simulation upload/readback resources.");
    }
 
-   gpuSpawnRequestResource_->Map(0, nullptr, reinterpret_cast<void**>(&gpuSpawnRequestData_));
-   gpuAttributesResource_->Map(0, nullptr, reinterpret_cast<void**>(&gpuAttributesData_));
-   gpuSettingsResource_->Map(0, nullptr, reinterpret_cast<void**>(&gpuSettingsData_));
+   gpuSpawnRequestData_ =
+      static_cast<std::remove_reference_t<decltype(gpuSpawnRequestData_)>>(ResourceHelper::MapUploadBuffer(
+         device, gpuSpawnRequestResource_.Get(), "ParticleGpuSimulation gpuSpawnRequestResource_"));
+   gpuAttributesData_ =
+      static_cast<std::remove_reference_t<decltype(gpuAttributesData_)>>(ResourceHelper::MapUploadBuffer(
+         device, gpuAttributesResource_.Get(), "ParticleGpuSimulation gpuAttributesResource_"));
+   gpuSettingsData_ = static_cast<std::remove_reference_t<decltype(gpuSettingsData_)>>(ResourceHelper::MapUploadBuffer(
+      device, gpuSettingsResource_.Get(), "ParticleGpuSimulation gpuSettingsResource_"));
 
    if (!gpuSpawnRequestData_ || !gpuAttributesData_ || !gpuSettingsData_) {
-      Logger::Error("[ParticleGpuSimulation] Failed to map required upload resources.");
-      Release();
-      return;
+      Logger::Fail("[ParticleGpuSimulation] Failed to map required upload resources.");
    }
 
    if (gpuStateReadbackResource_) {
       const D3D12_RANGE readRange{0, sizeof(GpuParticleState) * kMaxParticles};
-      gpuStateReadbackResource_->Map(0, &readRange, reinterpret_cast<void**>(&gpuStateReadbackData_));
+      ResourceHelper::CheckGraphicsResult(
+         gpuStateReadbackResource_->Map(0, &readRange, reinterpret_cast<void**>(&gpuStateReadbackData_)),
+         "Map particle state readback", device);
    }
 
    if (!gpuStateReadbackData_) {
-      Logger::Error("[ParticleGpuSimulation] Failed to map the state readback resource.");
-      Release();
-      return;
+      Logger::Fail("[ParticleGpuSimulation] Failed to map the state readback resource.");
    }
 
    gpuStateReadbackAvailable_ = false;

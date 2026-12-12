@@ -15,8 +15,13 @@ void VehicleEventCursor::Reset(const VehicleEventSnapshot& snapshot) {
 }
 
 VehicleEventChanges VehicleEventCursor::Read(const VehicleEventSnapshot& snapshot) {
-   const VehicleEventChanges changes{snapshot.takeoffCount > takeoff_, snapshot.landingCount > landing_,
-      snapshot.miniTurboCount > miniTurbo_, snapshot.driftEndCount > driftEnd_};
+   const bool landed = snapshot.landingCount > landing_;
+   const VehicleEventChanges changes{.tookOff = snapshot.takeoffCount > takeoff_,
+      .landed = landed,
+      .failedLanding = landed && snapshot.landingResult == LandingResult::Failure,
+      .miniTurbo = snapshot.miniTurboCount > miniTurbo_,
+      .driftEnded = snapshot.driftEndCount > driftEnd_};
+
    Reset(snapshot);
    return changes;
 }

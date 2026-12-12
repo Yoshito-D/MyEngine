@@ -18,7 +18,7 @@ GameEngine::Vector3 RearCameraPositionSolver::ComputeEye(const RearCameraInput& 
    float boostAlpha) const {
    // 加速と空中状態の後退量を合成する。
    float boostedDistance = settings.distance * input.driftDistanceScale + settings.distanceBoostMax * boostAlpha +
-                           speed.springDistanceOffset +
+                           speed.spring.distanceOffset +
                            settings.airborneDistanceOffset * transition.currentAirborneBlend;
 
    // 高さを後方ベクトルへそのまま加えると、上昇中に backward と Up が逆向きになった場面で

@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <type_traits>
 #include "GameEngine/Effects/Particles/ParticleTrailRuntime.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
@@ -92,7 +93,8 @@ void ParticleTrailRuntime::Create(GraphicsDevice& device) {
 
    if (!instancingResource_) return;
 
-   instancingResource_->Map(0, nullptr, reinterpret_cast<void**>(&instancingData_));
+   instancingData_ = static_cast<std::remove_reference_t<decltype(instancingData_)>>(ResourceHelper::MapUploadBuffer(
+      device_->GetDevice(), instancingResource_.Get(), "ParticleTrailRuntime instancingResource_"));
 
    if (!instancingData_) return;
 
@@ -130,7 +132,9 @@ void ParticleTrailRuntime::Create(GraphicsDevice& device) {
       ResourceHelper::CreateBufferResource(device_->GetDevice(), sizeof(GpuSimulationSettings));
 
    if (gpuRibbonSettingsResource_) {
-      gpuRibbonSettingsResource_->Map(0, nullptr, reinterpret_cast<void**>(&gpuRibbonSettingsData_));
+      gpuRibbonSettingsData_ =
+         static_cast<std::remove_reference_t<decltype(gpuRibbonSettingsData_)>>(ResourceHelper::MapUploadBuffer(
+            device_->GetDevice(), gpuRibbonSettingsResource_.Get(), "ParticleTrailRuntime gpuRibbonSettingsResource_"));
    }
 }
 
@@ -163,7 +167,9 @@ void ParticleTrailRuntime::EnsureResources(uint32_t requiredSegmentCount) {
    gpuRibbonInputResource_ = ResourceHelper::CreateBufferResource(device, sizeof(GpuRibbonSegment) * newCapacity);
 
    if (gpuRibbonInputResource_) {
-      gpuRibbonInputResource_->Map(0, nullptr, reinterpret_cast<void**>(&gpuRibbonInputData_));
+      gpuRibbonInputData_ =
+         static_cast<std::remove_reference_t<decltype(gpuRibbonInputData_)>>(ResourceHelper::MapUploadBuffer(
+            device_->GetDevice(), gpuRibbonInputResource_.Get(), "ParticleTrailRuntime gpuRibbonInputResource_"));
    }
 
    gpuRibbonVertexResource_ = CreateDefaultBuffer(

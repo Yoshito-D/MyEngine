@@ -69,10 +69,11 @@ void VehicleCameraEffects::Update(const VehicleCameraEffectsSettings& settings, 
          continue;
       }
 
-      if (settings.enableLandingShake && changes.landed) {
+      if (settings.enableLandingShake && changes.landed && settings.landingShakeAmplitude > 0.0f &&
+          settings.landingShakeDuration > 0.0f) {
          if (auto* noise = GetOrAddShakeNoise(component)) {
-            const auto direction = CameraMath::NormalizeOrFallback(camera->GetVehicleCameraUp(), gravityUp);
-            noise->ShakeDirectional(direction, settings.landingShakeAmplitude, settings.landingShakeFrequency,
+            const auto cameraUp = CameraMath::NormalizeOrFallback(camera->GetVehicleCameraUp(), gravityUp);
+            noise->ShakeDirectional(-cameraUp, settings.landingShakeAmplitude, settings.landingShakeFrequency,
                settings.landingShakeDuration);
          }
       }

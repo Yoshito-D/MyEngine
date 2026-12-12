@@ -172,6 +172,7 @@ void ParticleSystem::SetWorld(SceneWorld* world) {
 }
 
 void ParticleSystem::Create() {
+   playback_.Stop();
    CreateQuadMesh();
 
    if (particleMeshModule_ && particleMeshModule_->IsDirty()) {
@@ -254,7 +255,7 @@ void ParticleSystem::Update(float deltaTime) {
    gpu_->SetDeltaTime(0.0f);
    EnsureParticlePoolCapacity();
 
-   if (!isPlaying_ || isPaused_) return;
+   if (!playback_.IsRunning()) return;
 
    // システム単位の時間倍率を全ての寿命・放出・物理へ一貫して適用する。
    deltaTime *= mainModule_->GetTimeScale();
@@ -274,11 +275,27 @@ void ParticleSystem::Update(float deltaTime) {
       RebuildParticleMesh();
    }
 
-   systemTime_ += deltaTime;
+   playback_.Advance(deltaTime);
    trails_->UpdateDetached(deltaTime, *trailModule_);
 
+   UpdateEmission(deltaTime);
+   UpdateLivingParticles(deltaTime);
+
+   if (material_) {
+      // UV変換は粒子ごとのAttributesへ移しているため、Material共通行列は二重適用を避けて単位行列にする。
+      material_->SetUVTransform(MakeIdentity4x4());
+   }
+
+   // ループ処理
+   if (playback_.FinishIfDrained(
+          mainModule_->IsLooping(), mainModule_->GetDuration(), activeParticleCount_ == 0 && !trails_->HasDetached())) {
+      ClearParticles();
+   }
+}
+
+void ParticleSystem::UpdateEmission(float deltaTime) {
    // 放出を継続すべきか確認する。
-   bool shouldEmit = mainModule_->IsLooping() || systemTime_ < mainModule_->GetDuration();
+   const bool shouldEmit = playback_.CanEmit(mainModule_->IsLooping(), mainModule_->GetDuration());
 
    // Emission処理
    if (shouldEmit && emissionModule_->IsEnabled()) {
@@ -290,16 +307,11 @@ void ParticleSystem::Update(float deltaTime) {
             EmitParticle();
          }
       };
-      const auto emitByRate = [&emitAvailable](double amount, double& remainder) {
-         double wholeParticles = 0.0;
-         // 端数だけを持ち越し、可変deltaTimeでも長期的な放出レートを一定に保つ。
-         remainder = std::modf(remainder + amount, &wholeParticles);
-         emitAvailable(wholeParticles);
-      };
+      double byDistance = 0.0;
 
       // 大きな放出率と経過時間を掛けてもfloatの上限で積算値があふれないようにする。
       const float emissionRate = emissionModule_->GetRateOverTime();
-      emitByRate(static_cast<double>(emissionRate) * deltaTime, emissionAccumulator_);
+      const double byTime = static_cast<double>(emissionRate) * deltaTime;
 
       // 描画経路に依存せず、エミッターの移動距離に対して一定密度で放出する。
       const Vector3 emitterPosition = shapeModule_->GetTransform().translation;
@@ -317,7 +329,7 @@ void ParticleSystem::Update(float deltaTime) {
                Logger::Fail("Non-finite particle emitter movement: " + name_);
             }
 
-            emitByRate(distance * rateOverDistance, emissionDistanceAccumulator_);
+            byDistance = distance * rateOverDistance;
          }
       }
 
@@ -325,9 +337,12 @@ void ParticleSystem::Update(float deltaTime) {
       hasPreviousEmitterPosition_ = true;
 
       // 放出スケジュールの実行状態はEmissionModuleが進める。生成はプール容量内に制限する。
-      emitAvailable(emissionModule_->AdvanceBursts(systemTime_));
+      emitAvailable(playback_.Count(byTime, byDistance));
+      emitAvailable(emissionModule_->AdvanceBursts(playback_.Elapsed()));
    }
+}
 
+void ParticleSystem::UpdateLivingParticles(float deltaTime) {
    // パーティクル更新
    activeParticleCount_ = 0;
    const bool needsCpuState =
@@ -447,18 +462,6 @@ void ParticleSystem::Update(float deltaTime) {
       }
 
       activeParticleCount_++;
-   }
-
-   if (material_) {
-      // UV変換は粒子ごとのAttributesへ移しているため、Material共通行列は二重適用を避けて単位行列にする。
-      material_->SetUVTransform(MakeIdentity4x4());
-   }
-
-   // ループ処理
-   if (!mainModule_->IsLooping() && systemTime_ >= mainModule_->GetDuration()) {
-      if (activeParticleCount_ == 0 && !trails_->HasDetached()) {
-         Stop();
-      }
    }
 }
 
@@ -644,26 +647,18 @@ void ParticleSystem::UpdateMatrix(Camera* camera, bool simulate) {
 }
 
 void ParticleSystem::Play() {
-   isPlaying_ = true;
-   isPaused_ = false;
-   systemTime_ = 0.0f;
-   emissionTimer_ = 0.0f;
-   emissionAccumulator_ = 0.0f;
-   emissionDistanceAccumulator_ = 0.0f;
-   previousEmitterPosition_ = shapeModule_ ? shapeModule_->GetTransform().translation : Vector3(0.0f, 0.0f, 0.0f);
-
+   playback_.Play();
    // Play とアタッチ更新の間に起きる初期テレポートを移動量として数えない。
    hasPreviousEmitterPosition_ = false;
    emissionModule_->ResetBurstStates();
 }
 
 void ParticleSystem::Stop() {
-   isPlaying_ = false;
-   isPaused_ = false;
-   systemTime_ = 0.0f;
-   emissionTimer_ = 0.0f;
-   emissionAccumulator_ = 0.0f;
-   emissionDistanceAccumulator_ = 0.0f;
+   playback_.Stop();
+   ClearParticles();
+}
+
+void ParticleSystem::ClearParticles() {
    hasPreviousEmitterPosition_ = false;
    emissionModule_->ResetBurstStates();
 
@@ -688,25 +683,15 @@ void ParticleSystem::Stop() {
 }
 
 void ParticleSystem::Pause() {
-   isPaused_ = true;
+   playback_.Pause();
 }
 
 void ParticleSystem::Resume() {
-   if (!isPlaying_) return;
-
-   isPaused_ = false;
+   playback_.Resume();
 }
 
 bool ParticleSystem::IsFinished() const {
-   if (!isCreated_) {
-      return false;
-   }
-
-   if (isPlaying_ && !isPaused_ && !mainModule_->IsLooping() && systemTime_ >= mainModule_->GetDuration()) {
-      return activeParticleCount_ == 0 && !trails_->HasDetached();
-   }
-
-   return false;
+   return playback_.IsFinished();
 }
 
 bool ParticleSystem::SetModelAssetId(const std::string& assetId) {
@@ -1209,65 +1194,9 @@ nlohmann::json ParticleSystem::ToJson() const {
    }
 
    // 各モジュールのToJson()を呼び出し
-   if (mainModule_) {
-      j["mainModule"] = mainModule_->ToJson();
-   }
-
-   if (emissionModule_) {
-      j["emissionModule"] = emissionModule_->ToJson();
-   }
-
-   if (shapeModule_) {
-      j["shapeModule"] = shapeModule_->ToJson();
-   }
-
-   if (velocityOverLifetimeModule_) {
-      j["velocityOverLifetimeModule"] = velocityOverLifetimeModule_->ToJson();
-   }
-
-   if (limitVelocityModule_) {
-      j["limitVelocityModule"] = limitVelocityModule_->ToJson();
-   }
-
-   if (forceOverLifetimeModule_) {
-      j["forceOverLifetimeModule"] = forceOverLifetimeModule_->ToJson();
-   }
-
-   if (colorOverLifetimeModule_) {
-      j["colorOverLifetimeModule"] = colorOverLifetimeModule_->ToJson();
-   }
-
-   if (sizeOverLifetimeModule_) {
-      j["sizeOverLifetimeModule"] = sizeOverLifetimeModule_->ToJson();
-   }
-
-   if (rotationOverLifetimeModule_) {
-      j["rotationOverLifetimeModule"] = rotationOverLifetimeModule_->ToJson();
-   }
-
-   if (noiseModule_) {
-      j["noiseModule"] = noiseModule_->ToJson();
-   }
-
-   if (uvTransformModule_) {
-      j["uvTransformModule"] = uvTransformModule_->ToJson();
-   }
-
-   if (textureSheetAnimationModule_) {
-      j["textureSheetAnimationModule"] = textureSheetAnimationModule_->ToJson();
-   }
-
-   if (rendererModule_) {
-      j["rendererModule"] = rendererModule_->ToJson();
-   }
-
-   if (trailModule_) {
-      j["trailModule"] = trailModule_->ToJson();
-   }
-
-   if (particleMeshModule_) {
-      j["particleMeshModule"] = particleMeshModule_->ToJson();
-   }
+   VisitModules([&j](const char* key, const auto& module) {
+      if (module) j[key] = module->ToJson();
+   });
 
    return j;
 }
@@ -1420,21 +1349,7 @@ bool ParticleSystem::FromJson(const nlohmann::json& j) {
          }
       };
 
-      readModule("mainModule", mainModule_);
-      readModule("emissionModule", emissionModule_);
-      readModule("shapeModule", shapeModule_);
-      readModule("velocityOverLifetimeModule", velocityOverLifetimeModule_);
-      readModule("limitVelocityModule", limitVelocityModule_);
-      readModule("forceOverLifetimeModule", forceOverLifetimeModule_);
-      readModule("colorOverLifetimeModule", colorOverLifetimeModule_);
-      readModule("sizeOverLifetimeModule", sizeOverLifetimeModule_);
-      readModule("rotationOverLifetimeModule", rotationOverLifetimeModule_);
-      readModule("noiseModule", noiseModule_);
-      readModule("uvTransformModule", uvTransformModule_);
-      readModule("textureSheetAnimationModule", textureSheetAnimationModule_);
-      readModule("rendererModule", rendererModule_);
-      readModule("trailModule", trailModule_);
-      readModule("particleMeshModule", particleMeshModule_);
+      VisitModules(readModule);
 
       for (const auto& operation : apply) {
          operation();

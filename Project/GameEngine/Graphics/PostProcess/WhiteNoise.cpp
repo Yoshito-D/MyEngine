@@ -66,8 +66,8 @@ void WhiteNoise::SetTime(float time) {
 /// @brief CPUから毎フレーム更新できるホワイトノイズ定数バッファを作成する。
 /// @details ResourceHelperのUPLOADヒープを一度だけMapし、以後はconstantBufferData_を介して直接更新する。
 void WhiteNoise::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(WhiteNoiseCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(WhiteNoiseCB), "WhiteNoise constants", constantBufferData_);
 }
 
 /// @brief 現在のCPUパラメーターをHLSLのWhiteNoiseCBレイアウトへ転送する。

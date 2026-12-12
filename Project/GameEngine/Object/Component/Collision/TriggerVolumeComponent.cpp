@@ -4,7 +4,6 @@
 #include <cstdint>
 #include "GameEngine/Object/Component/Collision/TriggerVolumeComponent.h"
 
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Scene/SceneWorld.h"
@@ -21,13 +20,7 @@
 namespace {
 // 翻訳単位の読込時にFactoryを登録し、JSON復元とInspector追加の双方が具象型を直接知らずに生成できるようにする。
 // 戻り値自体は使わないが、kRegisteredの初期化が登録処理を確実に実行する。
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::TriggerVolumeComponent::kTypeName,
-   [](GameEngine::Object& object) -> GameEngine::IObjectComponent* {
-      return object.AddComponent<GameEngine::TriggerVolumeComponent>();
-   },
-   GameEngine::TriggerVolumeComponent::kDisplayName,
-   GameEngine::ObjectType::Generic | GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite);
+
 #ifdef USE_IMGUI
 constexpr float kInspectorColumnWidth = 140.0f;
 #endif

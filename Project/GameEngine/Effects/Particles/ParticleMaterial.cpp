@@ -1,4 +1,5 @@
 #include "GameEngine/pch.h"
+#include <type_traits>
 #include "GameEngine/Effects/Particles/ParticleMaterial.h"
 #include "GameEngine/Graphics/Device/GraphicsDevice.h"
 #include "GameEngine/Graphics/Device/ResourceHelper.h"
@@ -13,7 +14,8 @@ void ParticleMaterial::Create(GraphicsDevice* device, const Vector4& color) {
    materialResource_ = ResourceHelper::CreateBufferResource(device->GetDevice(), sizeof(MaterialData));
 
    // マッピング
-   materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
+   materialData_ = static_cast<std::remove_reference_t<decltype(materialData_)>>(ResourceHelper::MapUploadBuffer(
+      device->GetDevice(), materialResource_.Get(), "ParticleMaterial materialResource_"));
 
    // 初期値設定
    materialData_->color = color;

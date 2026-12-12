@@ -39,16 +39,23 @@ void PerlinNoise::MutateCameraState(CameraState& state, float deltaTime) {
 
    time_ += deltaTime * (remainingTime_ > 0.0f ? shakeFrequency_ : frequencyGain_);
 
+   const bool directionalImpact = useDirectionalShake_ && remainingTime_ > 0.0f && directionalDuration_ > 0.0f;
    float currentAmplitude = amplitudeGain_;
 
    // 持続時間がある場合、減衰
    if (remainingTime_ > 0.0f) {
-      remainingTime_ -= deltaTime;
-      float ratio = std::max(0.0f, remainingTime_) / (remainingTime_ + deltaTime);
-      currentAmplitude = initialAmplitude_ * ratio;
+      const float previousTime = remainingTime_;
+      remainingTime_ = std::max(0.0f, remainingTime_ - deltaTime);
+
+      if (directionalImpact) {
+         // 前の揺れの位相を引き継がず、最初の一撃を強くして反動だけを短く残す。
+         const float remaining = remainingTime_ / directionalDuration_;
+         currentAmplitude = initialAmplitude_ * remaining * remaining;
+      } else {
+         currentAmplitude = initialAmplitude_ * (remainingTime_ / previousTime);
+      }
 
       if (remainingTime_ <= 0.0f) {
-         remainingTime_ = 0.0f;
          initialAmplitude_ = 0.0f;
       }
    }
@@ -56,7 +63,10 @@ void PerlinNoise::MutateCameraState(CameraState& state, float deltaTime) {
    // ノイズを位置に適用
    Vector3 shake = {};
 
-   if (useScreenSpaceShake_) {
+   if (directionalImpact) {
+      const float elapsed = directionalDuration_ - remainingTime_;
+      shake = shakeDirection_ * (std::sin(MathConstants::kTwoPi * shakeFrequency_ * elapsed) * currentAmplitude);
+   } else if (useScreenSpaceShake_) {
       // 惑星上でカメラが回転しても、画面の縦横に揺れるよう最新のビュー基底を使う。
       const Matrix4x4 worldMatrix = state.GetViewMatrix().Inverse();
       const Vector3 right =
@@ -92,12 +102,10 @@ void PerlinNoise::Shake(float amplitude, float frequency, float duration) {
 }
 
 void PerlinNoise::ShakeDirectional(const Vector3& direction, float amplitude, float frequency, float duration) {
-   initialAmplitude_ = amplitude;
-   shakeFrequency_ = frequency;
-   remainingTime_ = duration;
+   Shake(amplitude, frequency, duration);
+   directionalDuration_ = duration;
    shakeDirection_ = NormalizeOrDefault(direction, {0.0f, 1.0f, 0.0f});
    useDirectionalShake_ = true;
-   useScreenSpaceShake_ = false;
 }
 
 void PerlinNoise::ShakeScreenSpace(
@@ -120,17 +128,24 @@ float PerlinNoise::Noise(float t) const {
 }
 
 nlohmann::json PerlinNoise::Serialize() const {
-   return nlohmann::json{{"amplitudeGain", amplitudeGain_}, {"frequencyGain", frequencyGain_}, {"time", time_},
+   nlohmann::json data{{"amplitudeGain", amplitudeGain_}, {"frequencyGain", frequencyGain_}, {"time", time_},
       {"remainingTime", remainingTime_}, {"initialAmplitude", initialAmplitude_},
       {"shakeDirection", GameEngine::JsonValue::WriteVector3(shakeDirection_)},
       {"useDirectionalShake", useDirectionalShake_},
       {"screenSpaceWeights", nlohmann::json::array({screenSpaceWeights_.x, screenSpaceWeights_.y})},
       {"useScreenSpaceShake", useScreenSpaceShake_}};
+
+   if (useDirectionalShake_ && IsShaking()) {
+      data["directionalDuration"] = directionalDuration_;
+      data["shakeFrequency"] = shakeFrequency_;
+   }
+
+   return data;
 }
 
 nlohmann::json PerlinNoise::GetSharedParameters() const {
    return ExtractSharedParameters({"time", "remainingTime", "initialAmplitude", "shakeDirection", "useDirectionalShake",
-      "screenSpaceWeights", "useScreenSpaceShake"});
+      "screenSpaceWeights", "useScreenSpaceShake", "directionalDuration", "shakeFrequency"});
 }
 
 void PerlinNoise::Deserialize(const nlohmann::json& data) {
@@ -141,7 +156,7 @@ void PerlinNoise::ApplySharedParameters(const nlohmann::json& data) {
    ReadParameters(data, false);
 }
 
-void PerlinNoise::ReadParameters(const nlohmann::json& data, [[maybe_unused]] bool initializeRuntime) {
+void PerlinNoise::ReadParameters(const nlohmann::json& data, bool initializeRuntime) {
    if (!data.is_object()) return;
 
    amplitudeGain_ = GameEngine::JsonValue::ReadFloat(data, "amplitudeGain", amplitudeGain_);
@@ -149,6 +164,11 @@ void PerlinNoise::ReadParameters(const nlohmann::json& data, [[maybe_unused]] bo
    time_ = GameEngine::JsonValue::ReadFloat(data, "time", time_);
    remainingTime_ = GameEngine::JsonValue::ReadFloat(data, "remainingTime", remainingTime_);
    initialAmplitude_ = GameEngine::JsonValue::ReadFloat(data, "initialAmplitude", initialAmplitude_);
+
+   if (initializeRuntime) {
+      directionalDuration_ = GameEngine::JsonValue::ReadFloat(data, "directionalDuration", 0.0f);
+      shakeFrequency_ = GameEngine::JsonValue::ReadFloat(data, "shakeFrequency", frequencyGain_);
+   }
 
    if (data.contains("shakeDirection")) {
       shakeDirection_ = NormalizeOrDefault(

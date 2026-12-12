@@ -29,8 +29,8 @@ struct PlayerShadowSettings {
    float cameraDistance = 4.0f;   ///< プレイヤーから影用カメラまでの距離
    float nearClip = 0.1f;         ///< 影用カメラの近クリップ距離
    float farClip = 1000.0f;       ///< プレイヤーと地面の両方を含める遠クリップ距離
-   float opacity = 0.4f;          ///< 影の濃さ（0～1）
-   float receiverRange = 8.0f;    ///< 地表の投影中心から影を許可する範囲
+   float opacity = 0.7f;          ///< 影の濃さ（0～1）
+   float receiverRange = 10.0f;   ///< 地表の投影中心から影を許可する範囲
 };
 
 /// @brief ゲーム側が毎フレーム渡す影の対象。ポインターは描画完了まで有効な借用参照。

@@ -4,7 +4,6 @@
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include <cstdint>
 #include "GameEngine/Object/Component/Rendering/RenderComponent.h"
-#include "GameEngine/Object/Component/Base/ComponentRegistry.h"
 #include "GameEngine/Object/Object.h"
 
 #ifdef USE_IMGUI
@@ -14,11 +13,6 @@
 
 namespace {
 // 描画可能な基底オブジェクトだけへ追加できるよう型マスクを限定し、シーン復元用ファクトリーへ登録する。
-const bool kRegistered = GameEngine::ComponentRegistry::GetInstance().RegisterFactory(
-   GameEngine::RenderComponent::kTypeName,
-   [](GameEngine::Object& o) -> GameEngine::IObjectComponent* { return o.AddComponent<GameEngine::RenderComponent>(); },
-   GameEngine::RenderComponent::kDisplayName,
-   GameEngine::ObjectType::Model | GameEngine::ObjectType::Sprite | GameEngine::ObjectType::UIText);
 
 using RenderSpace = GameEngine::RenderComponent::RenderSpace;
 

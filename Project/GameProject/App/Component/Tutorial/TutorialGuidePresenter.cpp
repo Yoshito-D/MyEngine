@@ -1,18 +1,59 @@
 #include "GameProject/App/Component/Tutorial/TutorialGuidePresenter.h"
+#include "GameEngine/Scene/SceneWorld.h"
 #include "GameEngine/Utility/NamedValue.h"
+#include "GameProject/App/Component/Rendering/ProjectedBounds.h"
 #include "GameProject/App/Component/Vehicle/VehicleLandingBoost.h"
 #include "GameEngine/Object/Component/UI/UIAnimationTypes.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Framework/EngineContext.h"
+#include "GameEngine/Graphics/Renderer/Renderer.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Component/Rendering/MaterialComponent.h"
+#include "GameEngine/Object/Component/Rendering/MeshComponent.h"
 #include "GameEngine/Object/Component/Rendering/RenderComponent.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Object/Sprite/Sprite.h"
+#include "GameEngine/Scene/Camera/Camera.h"
+#include "GameEngine/Window/Window.h"
 #include <algorithm>
+#include <limits>
 #include <utility>
 
 namespace App {
+void TutorialGuideView::Bind(
+   GameEngine::SceneWorld& sceneWorld, const TutorialGuideIds& ids, GameEngine::UITextComponent* text) {
+   const auto findText = [&sceneWorld](const std::string& id) {
+      auto* object = sceneWorld.FindObjectById(id);
+      return object ? object->GetComponent<GameEngine::UITextComponent>() : nullptr;
+   };
+   const auto findSprite = [&sceneWorld](const std::string& id) {
+      return dynamic_cast<GameEngine::Sprite*>(sceneWorld.FindObjectById(id));
+   };
+   *this = {.heading = findText(ids.headingObjectId),
+      .body = text,
+      .prompts = findText(ids.promptObjectId),
+      .nextPrompt = findText(ids.nextPromptObjectId),
+      .feedback = findText(ids.feedbackObjectId),
+      .backdrop = findSprite(ids.backdropObjectId),
+      .nextMeterTrack = findSprite(ids.nextMeterTrackObjectId),
+      .nextMeterFill = findSprite(ids.nextMeterFillObjectId)};
+
+   std::ranges::transform(ids.backdropFrameObjectIds, backdropFrames.begin(), findSprite);
+}
+
+bool TutorialGuideView::IsReady() const {
+   const bool hasSprites = std::ranges::all_of(SpriteElements(), [](const GameEngine::Sprite* sprite) {
+      const auto* material = sprite ? sprite->GetComponent<GameEngine::MaterialComponent>() : nullptr;
+      return material && material->GetMaterial();
+   });
+   const bool hasGuide = std::ranges::all_of(TextElements(), [](const GameEngine::UITextComponent* text) {
+      return text && text->GetOwner().GetComponent<GameEngine::TransformComponent>();
+   });
+
+   return hasSprites && hasGuide && nextMeterTrack->GetComponent<GameEngine::RenderComponent>() &&
+          nextMeterFill->GetComponent<GameEngine::RenderComponent>();
+}
+
 namespace {
 struct DriftInstructions {
    const char* introduction;
@@ -35,6 +76,53 @@ constexpr float kTextGapPixels = 16.0f;
 constexpr float kNextMeterGapPixels = 6.0f;
 constexpr float kBackdropPaddingPixels = 24.0f;
 constexpr float kBackdropBorderPixels = 2.0f;
+constexpr float kOverlapOpacity = 0.5f;
+
+bool OverlapsVehicle(
+   const GameEngine::Sprite& backdrop, const GameEngine::Object& player, const GameEngine::SceneDrawContext& context) {
+   const auto* render = player.GetComponent<GameEngine::RenderComponent>();
+   const auto* transform = player.GetComponent<GameEngine::TransformComponent>();
+   const auto* mesh = player.GetComponent<GameEngine::MeshComponent>();
+   const auto* model = mesh ? mesh->GetModelAsset() : nullptr;
+
+   if (!context.camera || !render || !render->IsEnabled() || !transform || !model) {
+      return false;
+   }
+
+   const auto settings = render->DescribeSettings();
+
+   if (!settings.visible || !settings.autoRender) {
+      return false;
+   }
+
+   const auto world = transform->ComposeWorldMatrix(transform->HasWorldMatrixOverride()
+                                                       ? transform->GetWorldMatrixOverride()
+                                                       : GameEngine::MakeAffineMatrix(transform->GetLocalPose()));
+   const auto halfViewport = context.renderer.GetUIViewportSize() * 0.5f;
+   constexpr GameEngine::Vector2 kCenter{
+      GameEngine::Window::kUiReferenceWidth * 0.5f, GameEngine::Window::kUiReferenceHeight * 0.5f};
+   constexpr float kInfinity = std::numeric_limits<float>::infinity();
+   GameEngine::Vector2 minimum{kInfinity, kInfinity};
+   GameEngine::Vector2 maximum{-kInfinity, -kInfinity};
+
+   // UIの基準領域は画面中央に固定される。縦横比が変わっても、中心からの距離は実際の表示範囲で換算する。
+   const bool projected =
+      VisitProjectedBounds(*model, world * context.camera->GetViewProjectionMatrix(), [&](const auto& point) {
+         const float x = kCenter.x + halfViewport.x * (point.x / point.w);
+         const float y = kCenter.y - halfViewport.y * (point.y / point.w);
+         minimum.x = std::min(minimum.x, x);
+         minimum.y = std::min(minimum.y, y);
+         maximum.x = std::max(maximum.x, x);
+         maximum.y = std::max(maximum.y, y);
+      });
+
+   const auto position = backdrop.GetPosition();
+   const GameEngine::Vector2 topLeft{position.x, -position.y};
+   const auto bottomRight = topLeft + backdrop.GetSize();
+   return projected && maximum.x > topLeft.x - kBackdropBorderPixels &&
+          minimum.x < bottomRight.x + kBackdropBorderPixels && maximum.y > topLeft.y - kBackdropBorderPixels &&
+          minimum.y < bottomRight.y + kBackdropBorderPixels;
+}
 }
 
 std::array<GameEngine::Sprite*, TutorialGuideView::kSpriteCount> TutorialGuideView::SpriteElements() const {
@@ -112,7 +200,9 @@ void TutorialGuidePresenter::Update(
 
    UpdateLayout(view);
    UpdateBackdropFrame(view, deltaTime);
-   ApplyGuideOpacity(view);
+
+   // 重なりが解けた後だけ徐々に戻し、枠の近くで車体が揺れても案内が明滅しないようにする。
+   overlapOpacity_ = std::min(1.0f, overlapOpacity_ + (1.0f - kOverlapOpacity) * visibilityStep);
 }
 
 void TutorialGuidePresenter::UpdateLayout(const TutorialGuideView& view) {
@@ -227,15 +317,20 @@ void TutorialGuidePresenter::UpdateBackdropFrame(const TutorialGuideView& view, 
    }
 }
 
-void TutorialGuidePresenter::ApplyGuideOpacity(const TutorialGuideView& view) const {
-   const float easedVisibility =
-      GameEngine::EvaluateUIEasing(guideVisibility_, GameEngine::UIEasingType::EaseInOutSine);
+void TutorialGuidePresenter::ApplyGuideOpacity(
+   const TutorialGuideView& view, const GameEngine::Object& player, const GameEngine::SceneDrawContext& context) {
+   if (OverlapsVehicle(*view.backdrop, player, context)) {
+      overlapOpacity_ = kOverlapOpacity;
+   }
 
-   // シーン側で調整された基準アルファを保ったまま、遷移分の係数だけを掛ける。
+   const float visibility =
+      overlapOpacity_ * GameEngine::EvaluateUIEasing(guideVisibility_, GameEngine::UIEasingType::EaseInOutSine);
+
+   // シーン側で調整された基準アルファを保ったまま、遷移と重なりの係数を掛ける。
    const auto elements = view.TextElements();
 
    for (size_t index = 0; index < elements.size(); ++index) {
-      elements[index]->SetOpacity(textBaseOpacities_[index] * easedVisibility);
+      elements[index]->SetOpacity(textBaseOpacities_[index] * visibility);
    }
 
    const auto spriteElements = view.SpriteElements();
@@ -243,7 +338,7 @@ void TutorialGuidePresenter::ApplyGuideOpacity(const TutorialGuideView& view) co
    for (size_t index = 0; index < spriteElements.size(); ++index) {
       auto* material = spriteElements[index]->GetComponent<GameEngine::MaterialComponent>()->EditMaterial();
       auto color = material->GetColor();
-      const float opacity = spriteBaseOpacities_[index] * easedVisibility;
+      const float opacity = spriteBaseOpacities_[index] * visibility;
 
       if (color.w != opacity) {
          color.w = opacity;
@@ -294,7 +389,7 @@ void TutorialGuidePresenter::UpdateFeedback(
          {Phase::AirControlIntro, true, landingFeedback_},
          {Phase::AirControlPractice, state.airRotationPerformed, "姿勢を整えて、最初の惑星へ着地しましょう。"},
          {Phase::AirControlPractice, state.isAirborne, kAirRotationHint},
-         {Phase::AirControlPractice, true, "空中回転 0 / 1　ジャンプして、空中で機体を傾けてみましょう。"},
+         {Phase::AirControlPractice, true, "空中回転 0 / 1　ピッチかロールを試しましょう。"},
       };
       const auto rule = std::ranges::find_if(
          rules, [&](const FeedbackRule& entry) { return entry.phase == state.phase && entry.condition; });
@@ -323,8 +418,7 @@ TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(
       bool drift = false;
       bool jump = false;
       bool air = false;
-      bool airOnlyWhenAirborne = false;
-      bool view = false;
+      bool navigation = false;
       bool retry = false;
    };
 
@@ -343,8 +437,7 @@ TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(
       {.phase = Phase::JumpIntro,
          .heading = "ジャンプ",
          .body = "速度が速いほど遠くへ飛べます。",
-         .showNext = true,
-         .jump = true},
+         .showNext = true},
       {.phase = Phase::JumpPractice,
          .heading = "ジャンプ練習",
          .body = "一度ジャンプして、最初の惑星へ着地しましょう。",
@@ -354,28 +447,27 @@ TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(
          .body = "空中では機体を前後・左右に回転できます。\n"
                  "車体の底を地表と平行にすると、着地で減速しません。\n"
                  "大きく傾いたまま着地すると減速します。",
-         .showNext = true,
-         .air = true},
+         .showNext = true},
       {.phase = Phase::AirControlPractice,
          .heading = "空中の姿勢操作を練習",
          .body = "ジャンプして機体を傾け、最初の惑星へ着地しましょう。",
          .jump = true,
          .air = true},
       {.phase = Phase::GoalGuidanceIntro,
-         .heading = "ミニマップ",
-         .body = "画面右下で、二つ目の惑星にあるゴールと距離を確認しましょう。",
-         .showNext = true,
-         .view = true},
+         .heading = "ゴールの見つけ方",
+         .body = "車体の上の白い矢印が、ゴールの方向を示します。\n"
+                 "右下のミニマップでは、緑の矢印が自分の車、\n"
+                 "オレンジの輪がゴールです。",
+         .showNext = true},
       {.phase = Phase::PlanetTransfer,
          .heading = "惑星間ジャンプ",
-         .body = "二つ目の惑星に向けてジャンプしましょう。\n"
-                 "車体の底を地表に合わせて着地します。",
+         .body = "白い矢印を頼りに、二つ目の惑星を目指しましょう。",
          .jump = true,
-         .air = true},
+         .navigation = true},
       {.phase = Phase::Goal,
          .heading = "ゴールへ",
-         .body = "ミニマップを見ながら、赤い旗を目指しましょう。",
-         .airOnlyWhenAirborne = true},
+         .body = "オレンジの輪の位置にある赤い旗がゴールです。",
+         .navigation = true},
       {.phase = Phase::Complete,
          .heading = "チュートリアル完了",
          .body = "次のシーンを開けませんでした。",
@@ -399,19 +491,26 @@ TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(
       const auto& instructions = kDriftInstructions[controls.usesDriftButton];
       guide.body = std::string(definition->showNext ? instructions.introduction : "") + "ターボがたまったら、" +
                    instructions.release + "と発動します。" + definition->body;
+   }
+
+   // 説明中は「長押しで次へ」だけを案内し、練習に切り替わってから操作の割り当てを表示する。
+   if (guide.showNext) {
+      return guide;
+   }
+
+   if (definition->drift) {
       guide.prompts = controls.DriftPrompt();
    }
 
-   if (definition->jump) {
+   if (definition->jump && !state.isAirborne) {
       guide.prompts = controls.JumpPrompt();
    }
 
-   if (definition->air || (definition->airOnlyWhenAirborne && state.isAirborne)) {
+   // ゴールへ向かう間は、離陸したら地図の回転から着地に必要な姿勢操作に切り替える。
+   if (definition->air || (definition->navigation && state.isAirborne)) {
       guide.prompts.AppendLine(controls.AirPrompts());
-   }
-
-   if (definition->view) {
-      guide.prompts = GameEngine::FormatInputPrompt(controls.view, "ミニマップの回転");
+   } else if (definition->navigation) {
+      guide.prompts.AppendLine(GameEngine::FormatInputPrompt(controls.view, "地図を回す"));
    }
 
    if (definition->retry) {

@@ -141,9 +141,8 @@ bool Bloom::EnsureBlurTarget() {
 }
 
 void Bloom::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(
-      GetDevice()->GetDevice(), kConstantBufferStride * static_cast<size_t>(Pass::Count));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(GetDevice()->GetDevice(),
+      kConstantBufferStride * static_cast<size_t>(Pass::Count), "Bloom constants", constantBufferData_);
 }
 
 void Bloom::UpdateConstantBuffer() {

@@ -26,12 +26,6 @@ Matrix4x4 MakeRotateMatrix(const Quaternion& quaternion);
 /// @return クォータニオン
 Quaternion MatrixToQuaternion(const Matrix4x4& matrix);
 
-/// @brief 2つのクォータニオン間を球面線形補間
-/// @param q0 開始クォータニオン
-/// @param q1 終了クォータニオン
-/// @param t 補間係数（0.0～1.0）
-/// @return 補間されたクォータニオン
-Quaternion Slerp(const Quaternion& q0, const Quaternion& q1, float t);
 
 /// @brief ベクター3をクオータニオンに変換
 /// @param eulerAngles オイラー角

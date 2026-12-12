@@ -18,8 +18,8 @@ void GaussFilter::Apply(D3D12_GPU_DESCRIPTOR_HANDLE inputSrv) {
 }
 
 void GaussFilter::CreateConstantBuffer() {
-   constantBuffer_ = ResourceHelper::CreateBufferResource(GetDevice()->GetDevice(), sizeof(GaussFilterCB));
-   constantBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constantBufferData_));
+   constantBuffer_ = ResourceHelper::CreateMappedBufferResource(
+      GetDevice()->GetDevice(), sizeof(GaussFilterCB), "GaussFilter constants", constantBufferData_);
 }
 
 void GaussFilter::UpdateConstantBuffer() {

@@ -61,7 +61,7 @@ constexpr Vector4 kCurrentPlanetColor{0.16f, 0.63f, 1.f, 1.f};
 constexpr Vector4 kPlayerColor{0.20f, 1.f, 0.32f, 1.f};
 constexpr Vector4 kApertureColor{0.08f, 0.35f, 1.f, 0.62f};
 constexpr Vector4 kBackgroundColor{0.008f, 0.018f, 0.055f, 0.88f};
-constexpr Vector4 kGoalColor{1.f, 0.56f, 0.14f, 1.f};
+constexpr Vector4 kGoalColor{1.f, 0.32f, 0.04f, 1.f};
 constexpr Vector4 kCaptionColor{1.f, 1.f, 1.f, 1.f};
 
 Vector3 GetTranslation(const GameEngine::Matrix4x4& matrix) {
@@ -260,7 +260,7 @@ void RaceMinimapHUDComponent::PrepareDraw(const GameEngine::SceneDrawContext& co
       IsCovered(playerCenter) ? kCoveredPlayerIntensity : 1.f,
       kPlayerColor,
    };
-   frame_.caption = std::format("{:.0f}m", distance);
+   frame_.caption = std::format("ゴールまで {:.0f}m", distance);
 
    if (goalDirection) {
       goalDirection->ShowBesideDistance(context.camera, directionToGoal, frame_.GetCaptionOffset(), frame_.caption, frame_.captionStyle);
