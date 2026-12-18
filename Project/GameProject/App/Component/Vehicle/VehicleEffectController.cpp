@@ -4,6 +4,7 @@
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Utility/JsonValue.h"
 #include "GameEngine/Utility/Logger.h"
+#include "GameProject/App/Component/Gravity/MotionStop.h"
 #include "GameProject/App/Component/Vehicle/VehicleGroundMover.h"
 #include <algorithm>
 #include <array>
@@ -220,18 +221,25 @@ void VehicleEffectController::Update(float) {
    if (!HasOwner()) return;
 
    const auto* events = GetOwner().GetComponent<VehicleEvents>();
-   const bool isAirborne = events && events->IsEnabled() && events->GetSnapshot().isAirborne;
+   // ゴールや説明中は停止直前の速度やドリフト状態が残るため、演出には停止状態を渡す。
+   const bool stopped = IsMotionStopped(GetOwner());
+   static constexpr VehicleEventSnapshot kIdle{};
+   const auto& snapshot = events && !stopped ? events->GetSnapshot() : kIdle;
+   const bool isAirborne = events && events->IsEnabled() && snapshot.isAirborne;
    auto* emitter = GetOwner().GetComponent<GameEngine::ParticleEmitterComponent>();
    flightEffects_.Update(GetOwner(), emitter, bindings_, isAirborne, useFlightTrail_);
 
    if (!emitter || !events) return;
 
-   const auto& snapshot = events->GetSnapshot();
-   const auto changes = eventCursor_.Read(snapshot);
+   // 停止中の通知も既読にして、再開時に単発演出を遅れて再生しない。
+   const auto received = eventCursor_.Read(events->GetSnapshot());
+   const auto changes = stopped ? VehicleEventChanges{} : received;
+
    const bool driftDustActive = snapshot.isDrifting && snapshot.isGrounded;
    const bool driveEffectsActive = snapshot.isGrounded && std::abs(snapshot.groundSpeed) > kDriveEffectsMinSpeed;
    const auto* groundMover = GetOwner().GetComponent<VehicleGroundMover>();
-   const bool accelerationBlocked = groundMover && groundMover->IsEnabled() && groundMover->IsAccelerationBlocked();
+   const bool accelerationBlocked =
+      !stopped && groundMover && groundMover->IsEnabled() && groundMover->IsAccelerationBlocked();
 
    for (const auto& binding : bindings_) {
       const auto* slot = emitter->DescribeSlot(binding.slot);

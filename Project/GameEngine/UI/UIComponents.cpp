@@ -84,6 +84,7 @@ void to_json(nlohmann::json& data, const UIScreenSettings& value) {
    data["blocksBelowInput"] = value.blocksBelowInput;
    data["pausesGameplay"] = value.pausesGameplay;
    data["openOnStart"] = value.openOnStart;
+   data["closeOnCancel"] = value.closeOnCancel;
    data["resetFocusOnOpen"] = value.resetFocusOnOpen;
    data["pointerBlocksNavigation"] = value.pointerBlocksNavigation;
    data["disablePointerWithGamepad"] = value.disablePointerWithGamepad;
@@ -99,6 +100,7 @@ void from_json(const nlohmann::json& data, UIScreenSettings& value) {
    value.blocksBelowInput = data.value("blocksBelowInput", value.blocksBelowInput);
    value.pausesGameplay = data.value("pausesGameplay", value.pausesGameplay);
    value.openOnStart = data.value("openOnStart", value.openOnStart);
+   value.closeOnCancel = data.value("closeOnCancel", value.closeOnCancel);
    value.resetFocusOnOpen = data.value("resetFocusOnOpen", value.resetFocusOnOpen);
    value.pointerBlocksNavigation = data.value("pointerBlocksNavigation", value.pointerBlocksNavigation);
    value.disablePointerWithGamepad = data.value("disablePointerWithGamepad", value.disablePointerWithGamepad);
@@ -116,6 +118,7 @@ void to_json(nlohmann::json& data, const UIWidgetSettings& value) {
    data["selectedColor"] = value.selectedColor;
    data["pressedColor"] = value.pressedColor;
    data["disabledColor"] = value.disabledColor;
+   data["fillColor"] = value.fillColor;
 }
 
 void from_json(const nlohmann::json& data, UIWidgetSettings& value) {
@@ -132,6 +135,7 @@ void from_json(const nlohmann::json& data, UIWidgetSettings& value) {
    value.selectedColor = data.value("selectedColor", value.selectedColor);
    value.pressedColor = data.value("pressedColor", value.pressedColor);
    value.disabledColor = data.value("disabledColor", value.disabledColor);
+   value.fillColor = data.value("fillColor", value.fillColor);
 }
 
 void NormalizeUISettings(nlohmann::json& data) {
@@ -175,7 +179,8 @@ bool DrawUISettingsInspector(const char* typeName, nlohmann::json& data) {
    for (auto& [key, entry] : data.items()) {
       const bool slider = std::string_view(typeName) == "UISliderComponent";
       const bool toggle = std::string_view(typeName) == "UIToggleComponent";
-      if (!slider && (key == "minimum" || key == "maximum" || key == "step" || (key == "value" && !toggle))) {
+      if (!slider && (key == "minimum" || key == "maximum" || key == "step" ||
+                        (!toggle && (key == "value" || key == "fillColor")))) {
          continue;
       }
       if (entry.is_boolean()) {
@@ -249,6 +254,7 @@ std::array<float, 4> UIWidgetComponent::GetVisualColor() const {
 UIWidgetVisual UIWidgetComponent::GetVisual(bool blocked) const {
    UIWidgetVisual visual;
    visual.color = blocked ? DescribeSettings().disabledColor : GetVisualColor();
+   visual.fillColor = DescribeSettings().fillColor;
    return visual;
 }
 

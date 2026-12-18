@@ -48,9 +48,8 @@ bool RendererEditorController::DrawPostProcessInspector(PostProcessManager& post
       return false;
    }
 
-   const nlohmann::json stateBeforeEditing = postProcess.SerializeSceneState();
    const std::string windowLabel = StableEditorLabel("ポストプロセス", "Post Process Manager", "PostProcessManager");
-   const bool drawContents = ImGui::Begin(windowLabel.c_str(), &visible);
+   const bool drawContents = ImGuiHelper::BeginScenePanel(windowLabel.c_str(), &visible);
    imGui_.SetEditorWindowVisibility("PostProcessManager", visible);
 
    if (!drawContents) {
@@ -58,6 +57,7 @@ bool RendererEditorController::DrawPostProcessInspector(PostProcessManager& post
       return false;
    }
 
+   const nlohmann::json stateBeforeEditing = postProcess.SerializeSceneState();
    ImGui::Text("%s", InspectorLabel("ポストプロセス設定", "Post Process Control Panel"));
    ImGui::Separator();
 
@@ -122,7 +122,7 @@ void RendererEditorController::DrawLightInspector() {
       return;
    }
    const std::string windowLabel = StableEditorLabel("ライト", "Light Manager", "LightManager");
-   const bool drawContents = ImGui::Begin(windowLabel.c_str(), &visible);
+   const bool drawContents = ImGuiHelper::BeginScenePanel(windowLabel.c_str(), &visible);
    imGui_.SetEditorWindowVisibility("LightManager", visible);
 
    if (drawContents) {

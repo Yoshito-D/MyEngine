@@ -2,7 +2,6 @@
 #include "GameEngine/Math/Functions/CollisionGeometry.h"
 #include "GameEngine/Editor/ParameterAssetEditor.h"
 #include "GameEngine/Utility/Logger.h"
-#include "GameProject/App/Component/Character/CharacterWalker.h"
 #include "GameProject/App/Component/Gravity/GravityBody.h"
 #include "GameEngine/Object/Component/Base/TransformComponent.h"
 #include "GameEngine/Object/Object.h"
@@ -85,9 +84,6 @@ void CharacterLanding::Update(float) {
    if (keepContact) return;
 
    landedThisFrame_ = true;
-   if (auto* walker = GetOwner().GetComponent<CharacterWalker>()) {
-      walker->ResetHorizontalVelocity();
-   }
 }
 
 std::optional<GameEngine::Vector3> CharacterLanding::GetLandingHalfExtents() const {

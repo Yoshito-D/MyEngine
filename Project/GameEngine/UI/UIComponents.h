@@ -69,6 +69,7 @@ struct UIScreenSettings {
    bool blocksBelowInput = true;
    bool pausesGameplay = false;
    bool openOnStart = false;
+   bool closeOnCancel = true;             ///< 戻る操作で画面を閉じられるか。
    bool resetFocusOnOpen = false;          ///< 閉じた画面を開くとき、保存された選択を破棄して初期選択先へ戻す。
    bool pointerBlocksNavigation = false;   ///< 操作要素にポインターが重なっている間は方向・決定・戻る入力を無視する。
    bool disablePointerWithGamepad = false; ///< パッド接続中はポインターによる選択・クリック・ドラッグを無視する。
@@ -91,6 +92,7 @@ struct UIWidgetSettings {
    std::array<float, 4> selectedColor{0.15f, 0.48f, 0.78f, 1.0f};
    std::array<float, 4> pressedColor{0.1f, 0.32f, 0.55f, 1.0f};
    std::array<float, 4> disabledColor{0.18f, 0.18f, 0.18f, 0.5f};
+   std::array<float, 4> fillColor{0.2f, 0.7f, 0.95f, 0.75f}; ///< スライダーとトグルの値を示す塗り色（RGBA）。
 };
 
 /// @brief 型付き設定を保存JSONへ変換する。
@@ -207,7 +209,7 @@ enum class UIAdjustmentAxis : std::int32_t {
 struct UIWidgetVisual {
    std::array<float, 4> color{1.0f, 1.0f, 1.0f, 1.0f};
    float fillAmount = 0.0f; ///< 矩形の横幅に対する0～1の表示割合。
-   std::array<float, 4> fillColor{0.2f, 0.7f, 0.95f, 0.75f};
+   std::array<float, 4> fillColor{};
 };
 
 /// @brief 入力配送が扱う操作状態。コールバックとともに保存対象外。

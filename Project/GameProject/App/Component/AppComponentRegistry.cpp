@@ -7,7 +7,6 @@
 #include "GameProject/App/Component/Camera/CameraModeSwitcher.h"
 #include "GameProject/App/Component/Character/CharacterJump.h"
 #include "GameProject/App/Component/Character/CharacterLanding.h"
-#include "GameProject/App/Component/Character/CharacterWalker.h"
 #include "GameProject/App/Component/Character/ScreenSpaceBasis.h"
 #include "GameProject/App/Component/Gravity/GravityAttractorLink.h"
 #include "GameProject/App/Component/Gravity/GravityBody.h"
@@ -52,7 +51,6 @@ void RegisterAppComponents(GameEngine::ComponentRegistry& registry) {
    registry.Register<ScreenSpaceBasis>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
    registry.Register<CharacterJump>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
    registry.Register<CharacterLanding>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
-   registry.Register<CharacterWalker>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
    registry.Register<GravityAttractorLink>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
    registry.Register<GravityBody>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
    registry.Register<MotionStop>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
@@ -68,7 +66,7 @@ void RegisterAppComponents(GameEngine::ComponentRegistry& registry) {
    registry.Register<RaceGoalDirectionHUDComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
    registry.Register<RaceGoalDirectionWorldComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Model));
    registry.Register<RaceMinimapHUDComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Generic));
-   registry.Register<RaceResultUIComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
+   registry.Register<RaceResultUIComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Generic));
    registry.Register<RaceTimeTextComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));
    registry.Register<VehicleSpeedGaugeUIComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::Sprite));
    registry.Register<TitleStartComponent>(GameEngine::ToObjectTypeMask(GameEngine::ObjectType::UIText));

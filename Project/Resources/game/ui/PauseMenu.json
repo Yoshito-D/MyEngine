@@ -75,41 +75,6 @@
                "data": {
                   "show": {
                      "enabled": true,
-                     "duration": 0.24,
-                     "delay": 0,
-                     "easing": 3,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
-                           "opacity": 0
-                        },
-                        {
-                           "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
-                        }
-                     ]
-                  },
-                  "hide": {
-                     "enabled": true,
                      "duration": 0.18,
                      "delay": 0,
                      "easing": 2,
@@ -117,28 +82,27 @@
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
+                           "opacity": 0
+                        },
+                        {
+                           "time": 1,
+                           "opacity": 1
+                        }
+                     ]
+                  },
+                  "hide": {
+                     "enabled": true,
+                     "duration": 0.14,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
                            "opacity": 1
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
                            "opacity": 0
                         }
                      ]
@@ -215,10 +179,10 @@
                         "name": "Pause backdrop",
                         "textureName": "white1x1",
                         "color": [
-                           0,
-                           0,
-                           0,
-                           0.55
+                           0.004,
+                           0.009,
+                           0.023,
+                           0.64
                         ],
                         "lightingMode": 0
                      }
@@ -296,14 +260,66 @@
                         "name": "Pause menu frame",
                         "textureName": "pause_menu_frame",
                         "color": [
-                           0.74,
-                           0.8,
-                           0.84,
+                           0.92,
+                           1,
+                           1,
                            1
                         ],
                         "lightingMode": 0
                      }
                   ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.18,
+                     "delay": 0,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              0.92,
+                              0.64
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  },
+                  "hide": {
+                     "enabled": true,
+                     "duration": 0.14,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              0.96,
+                              0.8
+                           ]
+                        }
+                     ]
+                  }
                }
             }
          ],
@@ -365,6 +381,62 @@
                   "interactable": true,
                   "opacity": 1
                }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.18,
+                     "delay": 0.055,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "offset": [
+                              0,
+                              22
+                           ],
+                           "opacity": 0
+                        },
+                        {
+                           "time": 1,
+                           "offset": [
+                              0,
+                              0
+                           ],
+                           "opacity": 1
+                        }
+                     ]
+                  },
+                  "hide": {
+                     "enabled": true,
+                     "duration": 0.105,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "offset": [
+                              0,
+                              0
+                           ],
+                           "opacity": 1
+                        },
+                        {
+                           "time": 1,
+                           "offset": [
+                              0,
+                              22
+                           ],
+                           "opacity": 0
+                        }
+                     ]
+                  }
+               }
             }
          ]
       },
@@ -407,11 +479,11 @@
                "data": {
                   "elementKey": "heading",
                   "position": [
-                     440,
-                     132
+                     582,
+                     152
                   ],
                   "size": [
-                     400,
+                     116,
                      44
                   ]
                }
@@ -422,10 +494,10 @@
                "data": {
                   "text": "ポーズ",
                   "fontId": "851Gkktt",
-                  "fontSize": 40,
+                  "fontSize": 38,
                   "color": [
                      0.94,
-                     0.96,
+                     0.985,
                      1,
                      1
                   ],
@@ -434,7 +506,8 @@
                      0,
                      0
                   ],
-                  "maxWidth": 400
+                  "maxWidth": 116,
+                  "horizontalAlignment": "Center"
                }
             }
          ]
@@ -479,7 +552,7 @@
                   "elementKey": "restart",
                   "position": [
                      440,
-                     384
+                     409
                   ],
                   "size": [
                      400,
@@ -493,28 +566,28 @@
                "data": {
                   "navigationOrder": 2,
                   "normalColor": [
-                     0.025,
-                     0.055,
-                     0.09,
-                     0
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
                   ],
                   "selectedColor": [
-                     0.125,
-                     0.184,
-                     0.238,
+                     0.014,
+                     0.124,
+                     0.194,
                      0
                   ],
                   "pressedColor": [
-                     0.077,
-                     0.126,
-                     0.17,
+                     0.008,
+                     0.062,
+                     0.106,
                      0
                   ],
                   "disabledColor": [
-                     0.025,
-                     0.055,
-                     0.09,
-                     0
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
                   ]
                }
             },
@@ -524,7 +597,7 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.16,
+                     "duration": 0.145,
                      "delay": 0,
                      "easing": 2,
                      "playback": 0,
@@ -537,66 +610,41 @@
                            ]
                         },
                         {
-                           "time": 0.2,
-                           "scale": [
-                              0.92,
-                              0.92
-                           ]
-                        },
-                        {
                            "time": 1,
                            "scale": [
-                              1,
-                              1
+                              1.025,
+                              1.04
                            ]
                         }
                      ]
                   },
                   "click": {
                      "enabled": true,
-                     "duration": 0.16,
+                     "duration": 0.115,
                      "delay": 0,
-                     "easing": 2,
+                     "easing": 1,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
-                           "time": 0.35,
-                           "offset": [
-                              0,
-                              0
-                           ],
+                           "time": 0.36,
                            "scale": [
-                              0.98,
-                              0.98
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                              0.97,
+                              0.93
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   }
@@ -1369,9 +1417,9 @@
                         "name": "Pause button Face",
                         "textureName": "white1x1",
                         "color": [
-                           0.125,
-                           0.184,
-                           0.238,
+                           0.014,
+                           0.124,
+                           0.194,
                            1
                         ],
                         "lightingMode": 0,
@@ -1462,10 +1510,10 @@
                "data": {
                   "text": "リスタート",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 28,
                   "color": [
                      0.94,
-                     0.96,
+                     0.985,
                      1,
                      1
                   ],
@@ -1474,7 +1522,8 @@
                      0,
                      0
                   ],
-                  "maxWidth": 352
+                  "maxWidth": 352,
+                  "horizontalAlignment": "Center"
                }
             }
          ]
@@ -1519,7 +1568,7 @@
                   "elementKey": "title",
                   "position": [
                      440,
-                     460
+                     499
                   ],
                   "size": [
                      400,
@@ -1533,28 +1582,28 @@
                "data": {
                   "navigationOrder": 3,
                   "normalColor": [
-                     0.025,
-                     0.055,
-                     0.09,
-                     0
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
                   ],
                   "selectedColor": [
-                     0.125,
-                     0.184,
-                     0.238,
+                     0.014,
+                     0.124,
+                     0.194,
                      0
                   ],
                   "pressedColor": [
-                     0.077,
-                     0.126,
-                     0.17,
+                     0.008,
+                     0.062,
+                     0.106,
                      0
                   ],
                   "disabledColor": [
-                     0.025,
-                     0.055,
-                     0.09,
-                     0
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
                   ]
                }
             },
@@ -1564,7 +1613,7 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.16,
+                     "duration": 0.145,
                      "delay": 0,
                      "easing": 2,
                      "playback": 0,
@@ -1577,66 +1626,41 @@
                            ]
                         },
                         {
-                           "time": 0.2,
-                           "scale": [
-                              0.92,
-                              0.92
-                           ]
-                        },
-                        {
                            "time": 1,
                            "scale": [
-                              1,
-                              1
+                              1.025,
+                              1.04
                            ]
                         }
                      ]
                   },
                   "click": {
                      "enabled": true,
-                     "duration": 0.16,
+                     "duration": 0.115,
                      "delay": 0,
-                     "easing": 2,
+                     "easing": 1,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
-                           "time": 0.35,
-                           "offset": [
-                              0,
-                              0
-                           ],
+                           "time": 0.36,
                            "scale": [
-                              0.98,
-                              0.98
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                              0.97,
+                              0.93
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   }
@@ -2409,9 +2433,9 @@
                         "name": "Pause button Face",
                         "textureName": "white1x1",
                         "color": [
-                           0.125,
-                           0.184,
-                           0.238,
+                           0.014,
+                           0.124,
+                           0.194,
                            1
                         ],
                         "lightingMode": 0,
@@ -2502,10 +2526,10 @@
                "data": {
                   "text": "タイトルに戻る",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 28,
                   "color": [
                      0.94,
-                     0.96,
+                     0.985,
                      1,
                      1
                   ],
@@ -2514,7 +2538,8 @@
                      0,
                      0
                   ],
-                  "maxWidth": 352
+                  "maxWidth": 352,
+                  "horizontalAlignment": "Center"
                }
             }
          ]
@@ -2559,7 +2584,7 @@
                   "elementKey": "settings",
                   "position": [
                      440,
-                     296
+                     319
                   ],
                   "size": [
                      400,
@@ -2573,28 +2598,28 @@
                "data": {
                   "navigationOrder": 1,
                   "normalColor": [
-                     0.025,
-                     0.055,
-                     0.09,
-                     0
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
                   ],
                   "selectedColor": [
-                     0.125,
-                     0.184,
-                     0.238,
+                     0.014,
+                     0.124,
+                     0.194,
                      0
                   ],
                   "pressedColor": [
-                     0.077,
-                     0.126,
-                     0.17,
+                     0.008,
+                     0.062,
+                     0.106,
                      0
                   ],
                   "disabledColor": [
-                     0.025,
-                     0.055,
-                     0.09,
-                     0
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
                   ]
                }
             },
@@ -2604,7 +2629,7 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.16,
+                     "duration": 0.145,
                      "delay": 0,
                      "easing": 2,
                      "playback": 0,
@@ -2617,66 +2642,41 @@
                            ]
                         },
                         {
-                           "time": 0.2,
-                           "scale": [
-                              0.92,
-                              0.92
-                           ]
-                        },
-                        {
                            "time": 1,
                            "scale": [
-                              1,
-                              1
+                              1.025,
+                              1.04
                            ]
                         }
                      ]
                   },
                   "click": {
                      "enabled": true,
-                     "duration": 0.16,
+                     "duration": 0.115,
                      "delay": 0,
-                     "easing": 2,
+                     "easing": 1,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
-                           "time": 0.35,
-                           "offset": [
-                              0,
-                              0
-                           ],
+                           "time": 0.36,
                            "scale": [
-                              0.98,
-                              0.98
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                              0.97,
+                              0.93
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   }
@@ -3449,9 +3449,9 @@
                         "name": "Pause button Face",
                         "textureName": "white1x1",
                         "color": [
-                           0.125,
-                           0.184,
-                           0.238,
+                           0.014,
+                           0.124,
+                           0.194,
                            1
                         ],
                         "lightingMode": 0,
@@ -3540,12 +3540,12 @@
                "typeName": "UITextComponent",
                "enabled": true,
                "data": {
-                  "text": "設定",
+                  "text": "音量設定",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 28,
                   "color": [
                      0.94,
-                     0.96,
+                     0.985,
                      1,
                      1
                   ],
@@ -3554,7 +3554,8 @@
                      0,
                      0
                   ],
-                  "maxWidth": 352
+                  "maxWidth": 352,
+                  "horizontalAlignment": "Center"
                }
             }
          ]
@@ -3599,7 +3600,7 @@
                   "elementKey": "resume",
                   "position": [
                      440,
-                     220
+                     229
                   ],
                   "size": [
                      400,
@@ -3613,28 +3614,28 @@
                "data": {
                   "navigationOrder": 0,
                   "normalColor": [
-                     0.025,
-                     0.055,
-                     0.09,
-                     0
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
                   ],
                   "selectedColor": [
-                     0.125,
-                     0.184,
-                     0.238,
+                     0.014,
+                     0.124,
+                     0.194,
                      0
                   ],
                   "pressedColor": [
-                     0.077,
-                     0.126,
-                     0.17,
+                     0.008,
+                     0.062,
+                     0.106,
                      0
                   ],
                   "disabledColor": [
-                     0.025,
-                     0.055,
-                     0.09,
-                     0
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
                   ]
                }
             },
@@ -3644,7 +3645,7 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.16,
+                     "duration": 0.145,
                      "delay": 0,
                      "easing": 2,
                      "playback": 0,
@@ -3657,66 +3658,41 @@
                            ]
                         },
                         {
-                           "time": 0.2,
-                           "scale": [
-                              0.92,
-                              0.92
-                           ]
-                        },
-                        {
                            "time": 1,
                            "scale": [
-                              1,
-                              1
+                              1.025,
+                              1.04
                            ]
                         }
                      ]
                   },
                   "click": {
                      "enabled": true,
-                     "duration": 0.16,
+                     "duration": 0.115,
                      "delay": 0,
-                     "easing": 2,
+                     "easing": 1,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
-                           "time": 0.35,
-                           "offset": [
-                              0,
-                              0
-                           ],
+                           "time": 0.36,
                            "scale": [
-                              0.98,
-                              0.98
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                              0.97,
+                              0.93
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   }
@@ -4489,9 +4465,9 @@
                         "name": "Pause button Face",
                         "textureName": "white1x1",
                         "color": [
-                           0.125,
-                           0.184,
-                           0.238,
+                           0.014,
+                           0.124,
+                           0.194,
                            1
                         ],
                         "lightingMode": 0,
@@ -4582,10 +4558,10 @@
                "data": {
                   "text": "ゲームに戻る",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 28,
                   "color": [
                      0.94,
-                     0.96,
+                     0.985,
                      1,
                      1
                   ],
@@ -4594,7 +4570,856 @@
                      0,
                      0
                   ],
-                  "maxWidth": 352
+                  "maxWidth": 352,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_menu_headingLeft",
+         "parentId": "pause_menu_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingLeft",
+                  "position": [
+                     440,
+                     170
+                  ],
+                  "size": [
+                     122,
+                     2
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingLeft",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           0.8,
+                           1,
+                           1,
+                           0.85
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0.5,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.2,
+                     "delay": 0.055,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              0.12,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "pause_menu_headingRight",
+         "parentId": "pause_menu_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingRight",
+                  "position": [
+                     718,
+                     170
+                  ],
+                  "size": [
+                     122,
+                     2
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingRight",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           0.8,
+                           1,
+                           1,
+                           0.85
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0.5,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0.5,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.2,
+                     "delay": 0.055,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              0.12,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "pause_menu_resumePointLeft",
+         "parentId": "pause_menu_resumeFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "resumePointLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "resumePointLeft",
+                  "position": [
+                     18,
+                     18
+                  ],
+                  "size": [
+                     32,
+                     28
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≫",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 32,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_menu_resumePointRight",
+         "parentId": "pause_menu_resumeFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "resumePointRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "resumePointRight",
+                  "position": [
+                     350,
+                     18
+                  ],
+                  "size": [
+                     32,
+                     28
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≪",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 32,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_menu_settingsPointLeft",
+         "parentId": "pause_menu_settingsFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "settingsPointLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "settingsPointLeft",
+                  "position": [
+                     18,
+                     18
+                  ],
+                  "size": [
+                     32,
+                     28
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≫",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 32,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_menu_settingsPointRight",
+         "parentId": "pause_menu_settingsFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "settingsPointRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "settingsPointRight",
+                  "position": [
+                     350,
+                     18
+                  ],
+                  "size": [
+                     32,
+                     28
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≪",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 32,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_menu_restartPointLeft",
+         "parentId": "pause_menu_restartFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartPointLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartPointLeft",
+                  "position": [
+                     18,
+                     18
+                  ],
+                  "size": [
+                     32,
+                     28
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≫",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 32,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_menu_restartPointRight",
+         "parentId": "pause_menu_restartFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartPointRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartPointRight",
+                  "position": [
+                     350,
+                     18
+                  ],
+                  "size": [
+                     32,
+                     28
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≪",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 32,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_menu_titlePointLeft",
+         "parentId": "pause_menu_titleFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titlePointLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titlePointLeft",
+                  "position": [
+                     18,
+                     18
+                  ],
+                  "size": [
+                     32,
+                     28
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≫",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 32,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_menu_titlePointRight",
+         "parentId": "pause_menu_titleFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titlePointRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titlePointRight",
+                  "position": [
+                     350,
+                     18
+                  ],
+                  "size": [
+                     32,
+                     28
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≪",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 32,
+                  "horizontalAlignment": "Center"
                }
             }
          ]

@@ -3,6 +3,7 @@
 #include <cstdint>
 #ifdef USE_IMGUI
 #include "GameEngine/Editor/ImGui/ImGuiHelper.h"
+#include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Math/Functions/MathConstants.h"
 #include "GameEngine/Utility/Logger.h"
 #include "imgui.h"
@@ -237,6 +238,12 @@ Vector3 RadiansToDegrees(const Vector3& radians) {
 
 Vector3 DegreesToRadians(const Vector3& degrees) {
    return Vector3(DegreesToRadians(degrees.x), DegreesToRadians(degrees.y), DegreesToRadians(degrees.z));
+}
+
+bool BeginScenePanel(const char* label, bool* open) {
+   // Beginを省くとImGuiが空いた領域へビューを広げるため、遷移中は枠を残して編集処理だけを止める。
+   const bool drawContents = ImGui::Begin(label, open);
+   return drawContents && !EngineContext::IsSceneTransitioning();
 }
 
 void HelpMarker(const char* desc) {

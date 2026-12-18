@@ -278,6 +278,9 @@
     <ClCompile Include="GameProject\App\Component\UI\MenuNavigation.cpp">
       <Filter>GameProject\App\Component\UI</Filter>
     </ClCompile>
+    <ClCompile Include="GameProject\App\Component\UI\MenuScreen.cpp">
+      <Filter>GameProject\App\Component\UI</Filter>
+    </ClCompile>
     <ClCompile Include="GameProject\App\Component\UI\PauseMenuComponent.cpp">
       <Filter>GameProject\App\Component\UI</Filter>
     </ClCompile>
@@ -977,9 +980,6 @@
     <ClCompile Include="GameProject\App\Component\Character\CharacterLanding.cpp">
       <Filter>GameProject\App\Component\Character</Filter>
     </ClCompile>
-    <ClCompile Include="GameProject\App\Component\Character\CharacterWalker.cpp">
-      <Filter>GameProject\App\Component\Character</Filter>
-    </ClCompile>
     <ClCompile Include="GameProject\App\Component\Gravity\GravityAttractor.cpp">
       <Filter>GameProject\App\Component\Gravity</Filter>
     </ClCompile>
@@ -1113,6 +1113,9 @@
       <Filter>GameEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="GameProject\App\Component\UI\MenuNavigation.h">
+      <Filter>GameProject\App\Component\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="GameProject\App\Component\UI\MenuScreen.h">
       <Filter>GameProject\App\Component\UI</Filter>
     </ClInclude>
     <ClInclude Include="GameProject\App\Component\UI\PauseMenuComponent.h">
@@ -1874,9 +1877,6 @@
     <ClInclude Include="GameProject\App\Component\Character\CharacterLanding.h">
       <Filter>GameProject\App\Component\Character</Filter>
     </ClInclude>
-    <ClInclude Include="GameProject\App\Component\Character\CharacterWalker.h">
-      <Filter>GameProject\App\Component\Character</Filter>
-    </ClInclude>
     <ClInclude Include="GameProject\App\Component\Gravity\GravityAttractor.h">
       <Filter>GameProject\App\Component\Gravity</Filter>
     </ClInclude>
@@ -2363,38 +2363,96 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="GameEngine\UI\UIComponents.h"><Filter>GameEngine\UI</Filter></ClInclude>
-    <ClCompile Include="GameEngine\UI\UIComponents.cpp"><Filter>GameEngine\UI</Filter></ClCompile>
-    <ClInclude Include="GameEngine\UI\UISystem.h"><Filter>GameEngine\UI</Filter></ClInclude>
-    <ClCompile Include="GameEngine\UI\UISystem.cpp"><Filter>GameEngine\UI</Filter></ClCompile>
-    <ClCompile Include="GameEngine\Graphics\Renderer\RendererUI.cpp"><Filter>GameEngine\Graphics\Renderer</Filter></ClCompile>
+    <ClInclude Include="GameEngine\UI\UIComponents.h">
+      <Filter>GameEngine\UI</Filter>
+    </ClInclude>
+    <ClCompile Include="GameEngine\UI\UIComponents.cpp">
+      <Filter>GameEngine\UI</Filter>
+    </ClCompile>
+    <ClInclude Include="GameEngine\UI\UISystem.h">
+      <Filter>GameEngine\UI</Filter>
+    </ClInclude>
+    <ClCompile Include="GameEngine\UI\UISystem.cpp">
+      <Filter>GameEngine\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Graphics\Renderer\RendererUI.cpp">
+      <Filter>GameEngine\Graphics\Renderer</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="GameEngine\UI\UIAnimationComponent.h"><Filter>GameEngine\UI</Filter></ClInclude>
-    <ClCompile Include="GameEngine\UI\UIAnimationComponent.cpp"><Filter>GameEngine\UI</Filter></ClCompile>
-    <ClCompile Include="GameEngine\UI\UIAnimationInspector.cpp"><Filter>GameEngine\UI</Filter></ClCompile>
+    <ClInclude Include="GameEngine\UI\UIAnimationComponent.h">
+      <Filter>GameEngine\UI</Filter>
+    </ClInclude>
+    <ClCompile Include="GameEngine\UI\UIAnimationComponent.cpp">
+      <Filter>GameEngine\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="GameEngine\UI\UIAnimationInspector.cpp">
+      <Filter>GameEngine\UI</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="GameEngine\UI\UILayoutSolver.h"><Filter>GameEngine\UI</Filter></ClInclude>
-    <ClCompile Include="GameEngine\UI\UILayoutSolver.cpp"><Filter>GameEngine\UI</Filter></ClCompile>
-    <ClInclude Include="GameEngine\UI\UIScreenAssetSerializer.h"><Filter>GameEngine\UI</Filter></ClInclude>
-    <ClCompile Include="GameEngine\UI\UIScreenAssetSerializer.cpp"><Filter>GameEngine\UI</Filter></ClCompile>
-    <ClCompile Include="GameEngine\Scene\SceneObjectStoreSubtree.cpp"><Filter>GameEngine\Scene</Filter></ClCompile>
-    <ClInclude Include="GameEngine\Effects\Particles\ParticlePlayback.h"><Filter>GameEngine\Effects\Particles</Filter></ClInclude>
-    <ClCompile Include="GameProject\App\Component\Race\RaceManagerInspector.cpp"><Filter>GameProject\App\Component\Race</Filter></ClCompile>
-    <ClInclude Include="GameProject\App\Component\Race\RaceProgress.h"><Filter>GameProject\App\Component\Race</Filter></ClInclude>
-    <ClCompile Include="GameProject\App\Component\Tutorial\TutorialProgressInspector.cpp"><Filter>GameProject\App\Component\Tutorial</Filter></ClCompile>
-    <ClCompile Include="GameProject\App\GameAudioSettings.cpp"><Filter>GameProject\App</Filter></ClCompile>
-    <ClInclude Include="GameProject\App\GameAudioSettings.h"><Filter>GameProject\App</Filter></ClInclude>
-    <ClCompile Include="GameEngine\Object\Component\Effects\ParticleEmitterInspector.cpp"><Filter>GameEngine\Object\Component\Effects</Filter></ClCompile>
-    <ClCompile Include="GameEngine\Editor\EditorSceneOperations.cpp"><Filter>GameEngine\Editor</Filter></ClCompile>
-    <ClCompile Include="GameEngine\Editor\Renderer\EditorSceneActions.cpp"><Filter>GameEngine\Editor\Renderer</Filter></ClCompile>
-    <ClInclude Include="GameEngine\Editor\Renderer\EditorSceneActions.h"><Filter>GameEngine\Editor\Renderer</Filter></ClInclude>
-    <ClCompile Include="GameEngine\Editor\ScenePersistence.cpp"><Filter>GameEngine\Editor</Filter></ClCompile>
-    <ClInclude Include="GameEngine\Editor\ScenePersistence.h"><Filter>GameEngine\Editor</Filter></ClInclude>
-    <ClCompile Include="GameEngine\UI\UIInputReader.cpp"><Filter>GameEngine\UI</Filter></ClCompile>
-    <ClInclude Include="GameEngine\UI\UIInputReader.h"><Filter>GameEngine\UI</Filter></ClInclude>
-    <ClInclude Include="GameProject\App\Component\AppComponentRegistry.h"><Filter>GameProject\App\Component</Filter></ClInclude>
-    <ClInclude Include="GameProject\App\Component\FloatSetting.h"><Filter>GameProject\App\Component</Filter></ClInclude>
+    <ClInclude Include="GameEngine\UI\UILayoutSolver.h">
+      <Filter>GameEngine\UI</Filter>
+    </ClInclude>
+    <ClCompile Include="GameEngine\UI\UILayoutSolver.cpp">
+      <Filter>GameEngine\UI</Filter>
+    </ClCompile>
+    <ClInclude Include="GameEngine\UI\UIScreenAssetSerializer.h">
+      <Filter>GameEngine\UI</Filter>
+    </ClInclude>
+    <ClCompile Include="GameEngine\UI\UIScreenAssetSerializer.cpp">
+      <Filter>GameEngine\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Scene\SceneObjectStoreSubtree.cpp">
+      <Filter>GameEngine\Scene</Filter>
+    </ClCompile>
+    <ClInclude Include="GameEngine\Effects\Particles\ParticlePlayback.h">
+      <Filter>GameEngine\Effects\Particles</Filter>
+    </ClInclude>
+    <ClCompile Include="GameProject\App\Component\Race\RaceManagerInspector.cpp">
+      <Filter>GameProject\App\Component\Race</Filter>
+    </ClCompile>
+    <ClInclude Include="GameProject\App\Component\Race\RaceProgress.h">
+      <Filter>GameProject\App\Component\Race</Filter>
+    </ClInclude>
+    <ClCompile Include="GameProject\App\Component\Tutorial\TutorialProgressInspector.cpp">
+      <Filter>GameProject\App\Component\Tutorial</Filter>
+    </ClCompile>
+    <ClCompile Include="GameProject\App\GameAudioSettings.cpp">
+      <Filter>GameProject\App</Filter>
+    </ClCompile>
+    <ClInclude Include="GameProject\App\GameAudioSettings.h">
+      <Filter>GameProject\App</Filter>
+    </ClInclude>
+    <ClCompile Include="GameEngine\Object\Component\Effects\ParticleEmitterInspector.cpp">
+      <Filter>GameEngine\Object\Component\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\EditorSceneOperations.cpp">
+      <Filter>GameEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="GameEngine\Editor\Renderer\EditorSceneActions.cpp">
+      <Filter>GameEngine\Editor\Renderer</Filter>
+    </ClCompile>
+    <ClInclude Include="GameEngine\Editor\Renderer\EditorSceneActions.h">
+      <Filter>GameEngine\Editor\Renderer</Filter>
+    </ClInclude>
+    <ClCompile Include="GameEngine\Editor\ScenePersistence.cpp">
+      <Filter>GameEngine\Editor</Filter>
+    </ClCompile>
+    <ClInclude Include="GameEngine\Editor\ScenePersistence.h">
+      <Filter>GameEngine\Editor</Filter>
+    </ClInclude>
+    <ClCompile Include="GameEngine\UI\UIInputReader.cpp">
+      <Filter>GameEngine\UI</Filter>
+    </ClCompile>
+    <ClInclude Include="GameEngine\UI\UIInputReader.h">
+      <Filter>GameEngine\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="GameProject\App\Component\AppComponentRegistry.h">
+      <Filter>GameProject\App\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="GameProject\App\Component\FloatSetting.h">
+      <Filter>GameProject\App\Component</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

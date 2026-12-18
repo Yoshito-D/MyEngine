@@ -18,15 +18,20 @@ namespace {
 constexpr std::int32_t kRecordFormatVersion = 1;
 constexpr std::int32_t kJsonIndentSize = 3;
 
-void InsertRankedTime(std::vector<float>& bestTimes, float timeSeconds) {
-   bestTimes.push_back(timeSeconds);
+std::optional<size_t> InsertRankedTime(std::vector<float>& bestTimes, float timeSeconds) {
+   // ミリ秒未満を切り捨てた表示では記録を区別できないため、計測値で比較し、同タイムの末尾に挿入する。
+   const auto position = std::upper_bound(bestTimes.begin(), bestTimes.end(), timeSeconds);
+   const auto index = static_cast<size_t>(position - bestTimes.begin());
+   if (index >= RaceRecordStore::kBestTimeCount) {
+      return std::nullopt;
+   }
 
    // 保存・表示の双方が先頭から最速順を仮定するため、追加時点で固定件数へ正規化する。
-   std::sort(bestTimes.begin(), bestTimes.end());
-
+   bestTimes.insert(position, timeSeconds);
    if (bestTimes.size() > RaceRecordStore::kBestTimeCount) {
-      bestTimes.resize(RaceRecordStore::kBestTimeCount);
+      bestTimes.pop_back();
    }
+   return index + 1;
 }
 
 nlohmann::json ReadRecordFile(const std::filesystem::path& path) {
@@ -95,15 +100,15 @@ std::vector<float> ReadCourseTimes(const nlohmann::json& races, const std::strin
 
 }
 
-bool RaceRecordStore::AddBestTime(float timeSeconds, const std::string& file, const std::string& key) {
+RaceRecordStore::UpdateResult RaceRecordStore::AddBestTime(
+   float timeSeconds, const std::string& file, const std::string& key) {
    if (timeSeconds <= 0.0f || !IsRaceTimeRepresentable(timeSeconds)) {
       LogRecordError(file, "race time is outside the supported range for " + key);
-      return false;
+      return {.failed = true};
    }
 
    if (key.empty()) {
-      InsertRankedTime(bestTimes_, timeSeconds);
-      return true;
+      return {.rank = InsertRankedTime(bestTimes_, timeSeconds)};
    }
 
    try {
@@ -112,20 +117,20 @@ bool RaceRecordStore::AddBestTime(float timeSeconds, const std::string& file, co
       auto root = ReadRecordFile(path);
       auto& races = root.at("races");
       auto times = ReadCourseTimes(races, key);
-      InsertRankedTime(times, timeSeconds);
+      const auto rank = InsertRankedTime(times, timeSeconds);
       races[key]["bestTimes"] = times;
 
       // 一時ファイルの置換に成功した順位だけをリザルトへ反映する。
       if (!GameEngine::SaveJsonFileAtomically(path, root, kJsonIndentSize)) {
          LogRecordError(file, "could not save records for " + key);
-         return false;
+         return {.failed = true};
       }
 
       bestTimes_ = std::move(times);
-      return true;
+      return {.rank = rank};
    } catch (const std::exception& exception) {
       LogRecordError(file, "could not update records for " + key + ": " + exception.what());
-      return false;
+      return {.failed = true};
    }
 }
 
