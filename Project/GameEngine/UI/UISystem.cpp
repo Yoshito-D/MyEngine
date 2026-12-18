@@ -714,7 +714,7 @@ void UISystem::DispatchInput(const UIInputFrame& input, float unscaledDeltaTime)
       return;
    }
 
-   if (input.cancel) {
+   if (input.cancel && screen->DescribeSettings().closeOnCancel) {
       Pop();
    }
 }

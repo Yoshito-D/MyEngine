@@ -170,9 +170,11 @@ void EditorSceneSession::Update() {
 }
 
 void EditorSceneSession::Draw() {
-   if (EngineContext::IsSceneTransitioning()) return;
    if (!cameraEditor_) return;
+
    cameraEditor_->ShowEditorWindow();
+
+   if (EngineContext::IsSceneTransitioning()) return;
 
    if (auto* brain = EngineContext::GetActiveBrain()) {
       cameraEditor_->DrawGizmos(brain->GetOutputCamera());

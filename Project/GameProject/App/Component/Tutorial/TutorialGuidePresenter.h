@@ -137,7 +137,7 @@ private:
       bool showNext = false;
    };
 
-   static GuideText BuildGuideText(const TutorialGuideState& state, Phase displayedPhase);
+   GuideText BuildGuideText(const TutorialGuideState& state) const;
    static void UpdateLayout(const TutorialGuideView& view);
    static void UpdateNextMeter(const TutorialGuideView& view, float progress);
    void UpdateBackdropFrame(const TutorialGuideView& view, float deltaTime);
@@ -145,6 +145,7 @@ private:
 
    GuideFadeState guideFadeState_ = GuideFadeState::Visible; ///< 案内文のフェード状態。
    std::optional<Phase> displayedPhase_;                     ///< 現在画面に適用されている課題。
+   bool displayedAirborne_ = false;                         ///< 表示中の操作案内が参照する空中状態。
    std::string landingFeedback_;                             ///< 着地の結果に対応する説明。
    std::string driftFeedback_;                               ///< 直近のドリフト結果。
    float driftFeedbackRemaining_ = 0.0f;                     ///< 操作結果を表示する残り時間。進行判定には使わない。

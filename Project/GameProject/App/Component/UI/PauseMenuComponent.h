@@ -5,9 +5,7 @@
 #endif
 
 #include "GameEngine/Object/Component/Base/IObjectComponent.h"
-#include <span>
 #include <functional>
-#include <initializer_list>
 #include <string>
 
 namespace GameEngine {
@@ -62,18 +60,14 @@ public:
 
 private:
    void SavePendingAudioSettings();
-   bool settingsWereVisible_ = false;
-
    bool IsPresentationActive() const;
    bool CreatePauseScreen();
    void CloseTopScreen();
    void RequestSceneChange(bool restart);
    void BindButton(const std::string& rootId, const char* key, std::function<void()> callback);
    void BindVolumeSlider(const char* key, float volume, std::function<void(float)> callback);
-   bool UpdateVolumeText(const std::string& key, float volume);
-   void SetMenuContentVisible(bool visible);
-   void SetDefaultFocus(const char* key);
-   void UpdateSelectionVisuals(const std::string& screenId, std::span<const char* const> keys, float deltaTime);
+   bool UpdateVolumeDisplay(const std::string& key, float volume);
+   void UpdatePresentation(bool showingPause, bool showingSettings);
    void UpdateSelectionSound(const std::string& screenId);
    void PlayUISound(const char* slot);
 
@@ -83,8 +77,9 @@ private:
    std::string selectionScreenId_;
    std::string selectedElementId_;
    std::string titleScene_ = "Title";
-   bool audioSettingsDirty_ = false;   ///< 設定画面を閉じるときに保存すべき変更があるか。
+   bool settingsWereVisible_ = false;
+   bool audioSettingsDirty_ = false;  ///< 設定画面を閉じるときに保存すべき変更があるか。
    bool presentationApplied_ = false; ///< このメニューがブラー・音量減衰を適用しているか。
-   bool settingsOnly_ = false; ///< タイトルではポーズ入力を受け付けず、音量設定だけを表示する。
+   bool settingsOnly_ = false;        ///< タイトルではポーズ入力を受け付けず、音量設定だけを表示する。
 };
 }

@@ -68,6 +68,12 @@ Vector3 RadiansToDegrees(const Vector3& radians);
 Vector3 DegreesToRadians(const Vector3& degrees);
 
 // 小さなUI補助 ----------------------------------------------------------------
+/// @brief シーン編集パネルを開始し、遷移中もドッキング位置を維持する。
+/// @param label 固定IDを含むウィンドウ名。
+/// @param open 閉じるボタンに連動する表示状態。省略時は閉じるボタンを表示しない。
+/// @return パネルの内容を描画できる場合はtrue。戻り値にかかわらずImGui::Endを呼ぶ。
+bool BeginScenePanel(const char* label, bool* open = nullptr);
+
 void HelpMarker(const char* desc);
 void Tooltip(const char* desc);
 void TextWithHelp(const std::string& text, const char* helpText);

@@ -1,21 +1,19 @@
 #include "GameProject/App/Component/UI/PauseMenuComponent.h"
 #include "GameEngine/Object/Component/Audio/AudioSourceComponent.h"
 #include "GameProject/App/GameAudioSettings.h"
-#include <span>
 #include "GameProject/App/Component/UI/IPauseMenuBlocker.h"
-#include "GameProject/App/Component/UI/UIFrameFlow.h"
+#include "GameProject/App/Component/UI/MenuScreen.h"
 #include "GameEngine/Audio/Audio.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
-#include "GameEngine/Object/Component/Rendering/MaterialComponent.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Scene/SceneManager.h"
 #include "GameEngine/Scene/SceneWorld.h"
+#include "GameEngine/UI/UIAnimationComponent.h"
 #include "GameEngine/UI/UIComponents.h"
 #include "GameEngine/UI/UISystem.h"
 #include "GameEngine/Utility/Logger.h"
 #include <format>
-#include <cstdint>
 #include <utility>
 
 #ifdef USE_IMGUI
@@ -31,7 +29,6 @@ constexpr const char* kCursorSlot = "cursor";
 constexpr const char* kDecisionSlot = "decision";
 constexpr float kVolumePercent = 100.0f;
 constexpr float kPausedBgmGain = 0.25f;
-constexpr float kPauseBackgroundBlur = 1.0f;
 
 }
 
@@ -40,11 +37,12 @@ void PauseMenuComponent::SavePendingAudioSettings() {
    if (!audioSettingsDirty_) return;
 
    if (const auto* audio = GameEngine::EngineContext::GetAudio()) {
-      if (GameAudioSettings::Save(*audio)) audioSettingsDirty_ = false;
+      if (GameAudioSettings::Save(*audio)) {
+         audioSettingsDirty_ = false;
+      }
    } else {
       Logger::Error("Cannot save audio settings: audio service is unavailable", Logger::LogChannel::Game);
    }
-
 }
 
 void PauseMenuComponent::OnSceneLoaded(GameEngine::SceneWorld& world) {
@@ -61,29 +59,17 @@ void PauseMenuComponent::Update(float deltaTime) {
    auto& ui = world_->GetUI();
    const auto* pauseScreen = world_->FindObjectById(pauseScreenId_);
    const bool showingSettings = IsSettingsVisible();
-
-   if (std::exchange(settingsWereVisible_, showingSettings) && !showingSettings) SavePendingAudioSettings();
-
    const bool showingPause = (pauseScreen && ui.IsUpdateVisible(*pauseScreen)) || showingSettings;
-
-   // 背景と枠は下の画面に残し、設定の表示中はメニューの中身だけを隠す。
-   SetMenuContentVisible(!showingSettings);
+   UpdatePresentation(showingPause, showingSettings);
 
    constexpr const char* kSettingsKeys[] = {"master", "bgm", "se", "back"};
    constexpr const char* kPauseKeys[] = {"resume", "settings", "restart", "title"};
-   const std::pair<const std::string*, std::span<const char* const>> selection[] = {
-      {&pauseScreenId_, kPauseKeys},
-      {&settingsScreenId_, kSettingsKeys},
-   };
-   const auto& [selectionScreen, keys] = selection[showingSettings];
 
-   if (showingPause) {
-      UpdateSelectionVisuals(*selectionScreen, keys, deltaTime);
+   if (showingSettings) {
+      UpdateSelectionVisuals(ui, settingsScreenId_, kSettingsKeys, deltaTime);
+   } else if (showingPause) {
+      UpdateSelectionVisuals(ui, pauseScreenId_, kPauseKeys, deltaTime);
    }
-
-   // ポーズ固有の適用条件と演出値はゲーム側で決め、エンジンへは汎用の描画・音量操作だけを渡す。
-   GameEngine::EngineContext::SetOverlayBackgroundBlur(showingPause ? kPauseBackgroundBlur : 0.0f);
-   presentationApplied_ = showingPause;
 
    if (settingsOnly_) {
       UpdateSelectionSound(showingSettings ? settingsScreenId_ : std::string{});
@@ -107,12 +93,47 @@ void PauseMenuComponent::Update(float deltaTime) {
    // 編集用スナップショットへ実行時画面を混入させないよう、初回操作時にだけ生成する。
    if (pauseScreenId_.empty() && !CreatePauseScreen()) return;
 
-   SetDefaultFocus("resume");
-
    if (ui.Push(pauseScreenId_)) {
       PlayUISound(kDecisionSlot);
       Logger::GameInfo("Pause menu opened");
    }
+}
+
+void PauseMenuComponent::UpdatePresentation(bool showingPause, bool showingSettings) {
+   if (!showingPause && !presentationApplied_) return;
+
+   auto& ui = world_->GetUI();
+   using Animation = GameEngine::UIAnimationComponent;
+   const bool settingsInFront =
+      showingSettings &&
+      !RequireElement<Animation>(ui, settingsScreenId_, "root").IsPlaying(GameEngine::UIAnimationEvent::Hide);
+
+   if (settingsInFront != settingsWereVisible_) {
+      settingsWereVisible_ = settingsInFront;
+
+      if (!settingsInFront) {
+         SavePendingAudioSettings();
+      }
+
+      // 背景と枠は下の画面に残し、設定の表示中はメニューの中身だけを隠す。
+      // 入力は画面スタックが遮断する。選択候補を外さず、閉じ始めから元の選択位置へ戻す。
+      if (!settingsOnly_ && showingPause) {
+         auto& content = RequireElement<Animation>(ui, pauseScreenId_, "content");
+
+         if (settingsInFront) {
+            content.NotifyHiding();
+         } else {
+            content.NotifyShown();
+         }
+      }
+   }
+
+   // ポーズ固有の適用条件と演出値はゲーム側で決め、エンジンへは汎用の描画・音量操作だけを渡す。
+   // 一番下の画面のフェードに合わせ、設定との往復ではブラーの強さを保つ。
+   const auto& baseId = settingsOnly_ ? settingsScreenId_ : pauseScreenId_;
+   const float opacity = showingPause ? RequireElement<Animation>(ui, baseId, "root").GetPose().opacity : 0.0f;
+   GameEngine::EngineContext::SetOverlayBackgroundBlur(opacity);
+   presentationApplied_ = showingPause;
 }
 
 bool PauseMenuComponent::IsPresentationActive() const {
@@ -153,14 +174,7 @@ bool PauseMenuComponent::CreatePauseScreen() {
 }
 
 void PauseMenuComponent::BindButton(const std::string& rootId, const char* key, std::function<void()> callback) {
-   auto* object = world_->GetUI().FindElement(rootId, key);
-   auto* button = object ? object->GetComponent<GameEngine::UIButtonComponent>() : nullptr;
-
-   if (!button) {
-      Logger::Fail("Missing button " + std::string(key) + " in screen " + rootId, Logger::LogChannel::Game);
-   }
-
-   button->SetOnClick(std::move(callback));
+   RequireElement<GameEngine::UIButtonComponent>(world_->GetUI(), rootId, key).SetOnClick(std::move(callback));
 }
 
 bool PauseMenuComponent::IsSettingsVisible() const {
@@ -184,6 +198,12 @@ bool PauseMenuComponent::OpenSettings() {
       }
 
       BindButton(settingsScreenId_, "back", [this]() { CloseTopScreen(); });
+
+      // タイトルから直接開いたときだけ、設定画面自身の背景と枠を表示する。
+      auto& backdrop = RequireElement<GameEngine::UIGroupComponent>(ui, settingsScreenId_, "backdrop");
+      auto group = backdrop.DescribeSettings();
+      group.visible = settingsOnly_;
+      backdrop.Configure(group);
 
       if (settingsOnly_) {
          auto* screen = world_->FindObjectById(settingsScreenId_)->GetComponent<GameEngine::UIScreenComponent>();
@@ -211,20 +231,15 @@ bool PauseMenuComponent::OpenSettings() {
 }
 
 void PauseMenuComponent::BindVolumeSlider(const char* key, float volume, std::function<void(float)> callback) {
-   auto* object = world_->GetUI().FindElement(settingsScreenId_, key);
-   auto* slider = object ? object->GetComponent<GameEngine::UISliderComponent>() : nullptr;
-
-   if (!slider) {
-      Logger::Fail("Missing audio slider " + std::string(key) + " in screen " + settingsScreenId_,
-         Logger::LogChannel::Game);
-   }
-
-   slider->SetValue(volume, false);
-   UpdateVolumeText(key, slider->GetValue());
-   slider->SetOnValueChanged([this, key = std::string(key), callback = std::move(callback)](float value) {
+   auto& slider = RequireElement<GameEngine::UISliderComponent>(world_->GetUI(), settingsScreenId_, key);
+   slider.SetValue(volume, false);
+   UpdateVolumeDisplay(key, slider.GetValue());
+   slider.SetOnValueChanged([this, key = std::string(key), callback = std::move(callback)](float value) {
       callback(value);
 
-      if (UpdateVolumeText(key, value)) {
+      if (UpdateVolumeDisplay(key, value)) {
+         RequireElement<GameEngine::UIAnimationComponent>(world_->GetUI(), settingsScreenId_, key + "Value")
+            .Play(GameEngine::UIAnimationEvent::Click);
          PlayUISound(kCursorSlot);
          // 選択と音量変更が同じフレームに起きても、カーソル音を二重に鳴らさない。
          selectionScreenId_ = settingsScreenId_;
@@ -236,21 +251,23 @@ void PauseMenuComponent::BindVolumeSlider(const char* key, float volume, std::fu
    });
 }
 
-bool PauseMenuComponent::UpdateVolumeText(const std::string& key, float volume) {
-   if (auto* object = world_->GetUI().FindElement(settingsScreenId_, key + "Value")) {
-      if (auto* text = object->GetComponent<GameEngine::UITextComponent>()) {
-         const auto label = std::format("{:.0f}%", volume * kVolumePercent);
+bool PauseMenuComponent::UpdateVolumeDisplay(const std::string& key, float volume) {
+   auto& ui = world_->GetUI();
+   auto& thumb = RequireElement<GameEngine::UIRectTransformComponent>(ui, settingsScreenId_, key + "Thumb");
+   auto rect = thumb.DescribeSettings();
+   // 端でもつまみが枠に重ならないよう、親の基準点とつまみ自身の基準点を同じ割合にする。
+   rect.anchor[0] = rect.pivot[0] = volume;
+   thumb.Configure(rect);
 
-         if (text->GetText() == label) {
-            return false;
-         }
+   auto& text = RequireElement<GameEngine::UITextComponent>(ui, settingsScreenId_, key + "Value");
+   const auto label = std::format("{:.0f}%", volume * kVolumePercent);
 
-         text->SetText(label);
-         return true;
-      }
+   if (text.GetText() == label) {
+      return false;
    }
 
-   return false;
+   text.SetText(label);
+   return true;
 }
 
 void PauseMenuComponent::CloseTopScreen() {
@@ -275,35 +292,6 @@ void PauseMenuComponent::RequestSceneChange(bool restart) {
    }
 }
 
-void PauseMenuComponent::SetMenuContentVisible(bool visible) {
-   if (auto* object = world_->GetUI().FindElement(pauseScreenId_, "content")) {
-      if (auto* group = object->GetComponent<GameEngine::UIGroupComponent>()) {
-         auto settings = group->DescribeSettings();
-
-         if (settings.visible != visible) {
-            settings.visible = visible;
-            group->Configure(settings);
-
-            // 設定から戻って選択候補が復活したときは、設定ボタンを初期選択先にする。
-            if (visible) {
-               SetDefaultFocus("settings");
-            }
-         }
-      }
-   }
-}
-
-void PauseMenuComponent::SetDefaultFocus(const char* key) {
-   auto* root = world_->FindObjectById(pauseScreenId_);
-   auto* screen = root ? root->GetComponent<GameEngine::UIScreenComponent>() : nullptr;
-
-   if (!screen || screen->DescribeSettings().defaultFocusKey == key) return;
-
-   auto settings = screen->DescribeSettings();
-   settings.defaultFocusKey = key;
-   screen->Configure(settings);
-}
-
 void PauseMenuComponent::UpdateSelectionSound(const std::string& screenId) {
    const auto focused = world_->GetUI().GetFocusedElementId(screenId);
 
@@ -317,60 +305,13 @@ void PauseMenuComponent::UpdateSelectionSound(const std::string& screenId) {
    selectedElementId_ = focused;
 }
 
-void PauseMenuComponent::UpdateSelectionVisuals(
-   const std::string& screenId, std::span<const char* const> keys, float deltaTime) {
-   const auto focused = world_->GetUI().GetFocusedElementId(screenId);
-
-   // 枠と背景だけを選択に合わせて表示し、文字やスライダーの表示とヒット判定を維持する。
-   for (const auto* key : keys) {
-      const auto* widgetObject = world_->GetUI().FindElement(screenId, key);
-      const bool selected = widgetObject && widgetObject->GetEntityId() == focused;
-      auto* frame = world_->GetUI().FindElement(screenId, std::string(key) + "Frame");
-
-      if (auto* group = frame ? frame->GetComponent<GameEngine::UIGroupComponent>() : nullptr) {
-         auto settings = group->DescribeSettings();
-
-         if (settings.visible != selected) {
-            settings.visible = selected;
-            group->Configure(settings);
-         }
-      }
-
-      if (!selected) {
-         continue;
-      }
-
-      // ボタン本体は透明にし、背景スプライトの不透明度を保ったまま本体の選択色・押下色を反映する。
-      const auto* widget = GameEngine::GetUIWidget(*widgetObject);
-      auto* face = world_->GetUI().FindElement(screenId, std::string(key) + "FrameFace");
-      auto* faceComponent = face ? face->GetComponent<GameEngine::MaterialComponent>() : nullptr;
-      auto* faceMaterial = faceComponent ? faceComponent->EditMaterial() : nullptr;
-
-      if (widget && faceMaterial) {
-         const auto color = widget->GetVisualColor();
-         faceMaterial->SetColor({color[0], color[1], color[2], faceMaterial->GetColor().w});
-      }
-
-      // 四辺の帯を同じ速度で送り、選択を外した帯は再選択時に同じ位置から流す。
-      for (const auto* side : kFrameFlowSides) {
-         auto* object = world_->GetUI().FindElement(screenId, std::string(key) + "Frame" + side);
-         auto* component = object ? object->GetComponent<GameEngine::MaterialComponent>() : nullptr;
-         auto* material = component ? component->EditMaterial() : nullptr;
-
-         if (!material) {
-            continue;
-         }
-
-         auto uv = material->GetUVTransform();
-         uv.m[3][0] = AdvanceFrameFlow(uv.m[3][0], deltaTime);
-         material->SetUVTransform(uv);
-      }
-   }
-}
-
 void PauseMenuComponent::PlayUISound(const char* slot) {
    auto* source = GetOwner().GetComponent<GameEngine::AudioSourceComponent>();
-   if (!source) Logger::Fail("Missing menu audio source on " + GetOwner().GetEntityId(), Logger::LogChannel::Game);
+
+   if (!source) {
+      Logger::Fail("Missing menu audio source on " + GetOwner().GetEntityId(), Logger::LogChannel::Game);
+   }
+
    source->PlayOneShot(slot);
 }
 
@@ -378,6 +319,7 @@ void PauseMenuComponent::OnDisable() {
    if (!world_) return;
 
    SavePendingAudioSettings();
+   settingsWereVisible_ = false;
 
    if (presentationApplied_) {
       GameEngine::EngineContext::SetOverlayBackgroundBlur(0.0f);

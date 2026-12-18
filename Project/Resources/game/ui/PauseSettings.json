@@ -75,40 +75,215 @@
                "data": {
                   "show": {
                      "enabled": true,
-                     "duration": 0.24,
+                     "duration": 0.18,
                      "delay": 0,
-                     "easing": 3,
+                     "easing": 2,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
                            "opacity": 0
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
-                           "scale": [
-                              1,
-                              1
-                           ],
-                           "rotation": 0,
                            "opacity": 1
                         }
                      ]
                   },
                   "hide": {
+                     "enabled": true,
+                     "duration": 0.14,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "opacity": 1
+                        },
+                        {
+                           "time": 1,
+                           "opacity": 0
+                        }
+                     ]
+                  }
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_settings_backdrop",
+         "parentId": "pause_settings",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "backdrop"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "backdrop",
+                  "position": [
+                     0,
+                     0
+                  ],
+                  "size": [
+                     1280,
+                     720
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "Pause backdrop",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.004,
+                           0.009,
+                           0.023,
+                           0.64
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIGroupComponent",
+               "enabled": true,
+               "data": {
+                  "visible": true,
+                  "interactable": false,
+                  "opacity": 1
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_panel",
+         "parentId": "pause_settings_backdrop",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "panel"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "panel",
+                  "position": [
+                     380,
+                     72
+                  ],
+                  "size": [
+                     520,
+                     576
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "Pause menu frame",
+                        "textureName": "pause_menu_frame",
+                        "color": [
+                           0.92,
+                           1,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
                      "enabled": true,
                      "duration": 0.18,
                      "delay": 0,
@@ -117,16 +292,123 @@
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
+                           "scale": [
+                              0.92,
+                              0.64
+                           ]
+                        },
+                        {
+                           "time": 1,
                            "scale": [
                               1,
                               1
+                           ]
+                        }
+                     ]
+                  },
+                  "hide": {
+                     "enabled": true,
+                     "duration": 0.14,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              0.96,
+                              0.8
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "pause_menu_frame"
+      },
+      {
+         "id": "pause_settings_content",
+         "parentId": "pause_settings",
+         "objectType": "Generic",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "content"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "content",
+                  "position": [
+                     0,
+                     0
+                  ],
+                  "size": [
+                     1280,
+                     720
+                  ]
+               }
+            },
+            {
+               "typeName": "UIGroupComponent",
+               "enabled": true,
+               "data": {
+                  "visible": true,
+                  "interactable": true,
+                  "opacity": 1
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.18,
+                     "delay": 0.055,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "offset": [
+                              0,
+                              22
                            ],
-                           "rotation": 0,
-                           "opacity": 1
+                           "opacity": 0
                         },
                         {
                            "time": 1,
@@ -134,11 +416,31 @@
                               0,
                               0
                            ],
-                           "scale": [
-                              1,
-                              1
+                           "opacity": 1
+                        }
+                     ]
+                  },
+                  "hide": {
+                     "enabled": true,
+                     "duration": 0.105,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "offset": [
+                              0,
+                              0
                            ],
-                           "rotation": 0,
+                           "opacity": 1
+                        },
+                        {
+                           "time": 1,
+                           "offset": [
+                              0,
+                              22
+                           ],
                            "opacity": 0
                         }
                      ]
@@ -149,7 +451,7 @@
       },
       {
          "id": "pause_settings_heading",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_content",
          "objectType": "UIText",
          "components": [
             {
@@ -186,11 +488,11 @@
                "data": {
                   "elementKey": "heading",
                   "position": [
-                     440,
-                     132
+                     586,
+                     152
                   ],
                   "size": [
-                     400,
+                     154,
                      44
                   ]
                }
@@ -199,12 +501,12 @@
                "typeName": "UITextComponent",
                "enabled": true,
                "data": {
-                  "text": "設定",
+                  "text": "音量設定",
                   "fontId": "851Gkktt",
-                  "fontSize": 40,
+                  "fontSize": 38,
                   "color": [
                      0.94,
-                     0.96,
+                     0.985,
                      1,
                      1
                   ],
@@ -213,14 +515,15 @@
                      0,
                      0
                   ],
-                  "maxWidth": 400
+                  "maxWidth": 154,
+                  "horizontalAlignment": "Center"
                }
             }
          ]
       },
       {
          "id": "pause_settings_masterLabel",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_master",
          "objectType": "UIText",
          "components": [
             {
@@ -257,8 +560,8 @@
                "data": {
                   "elementKey": "masterLabel",
                   "position": [
-                     440,
-                     216
+                     0,
+                     -35
                   ],
                   "size": [
                      280,
@@ -272,10 +575,10 @@
                "data": {
                   "text": "全体音量",
                   "fontId": "851Gkktt",
-                  "fontSize": 24,
+                  "fontSize": 25,
                   "color": [
                      0.94,
-                     0.96,
+                     0.985,
                      1,
                      1
                   ],
@@ -291,7 +594,7 @@
       },
       {
          "id": "pause_settings_masterValue",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_master",
          "objectType": "UIText",
          "components": [
             {
@@ -328,8 +631,8 @@
                "data": {
                   "elementKey": "masterValue",
                   "position": [
-                     740,
-                     216
+                     300,
+                     -35
                   ],
                   "size": [
                      100,
@@ -343,10 +646,10 @@
                "data": {
                   "text": "100%",
                   "fontId": "851Gkktt",
-                  "fontSize": 24,
+                  "fontSize": 25,
                   "color": [
-                     0.94,
-                     0.96,
+                     0.18,
+                     0.88,
                      1,
                      1
                   ],
@@ -358,12 +661,51 @@
                   "maxWidth": 100,
                   "horizontalAlignment": "Right"
                }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "click": {
+                     "enabled": true,
+                     "duration": 0.125,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "offset": [
+                              0,
+                              0
+                           ],
+                           "opacity": 1
+                        },
+                        {
+                           "time": 0.3,
+                           "offset": [
+                              0,
+                              -3
+                           ],
+                           "opacity": 1
+                        },
+                        {
+                           "time": 1,
+                           "offset": [
+                              0,
+                              0
+                           ],
+                           "opacity": 1
+                        }
+                     ]
+                  }
+               }
             }
          ]
       },
       {
          "id": "pause_settings_master",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_content",
          "objectType": "Generic",
          "components": [
             {
@@ -401,7 +743,7 @@
                   "elementKey": "master",
                   "position": [
                      440,
-                     252
+                     259
                   ],
                   "size": [
                      400,
@@ -419,65 +761,35 @@
                   "step": 0.05,
                   "value": 1,
                   "normalColor": [
-                     0.18,
-                     0.23,
-                     0.32,
+                     0.01,
+                     0.028,
+                     0.055,
                      1
                   ],
                   "selectedColor": [
-                     0.22,
-                     0.27,
-                     0.35,
+                     0.024,
+                     0.085,
+                     0.14,
                      1
                   ],
                   "pressedColor": [
-                     0.2,
-                     0.25,
-                     0.33,
+                     0.02,
+                     0.12,
+                     0.19,
                      1
                   ],
                   "fillColor": [
-                     0.34,
-                     0.61,
-                     0.7,
+                     0.008,
+                     0.54,
+                     0.71,
+                     1
+                  ],
+                  "disabledColor": [
+                     0.01,
+                     0.028,
+                     0.055,
                      1
                   ]
-               }
-            },
-            {
-               "typeName": "UIAnimationComponent",
-               "enabled": true,
-               "data": {
-                  "focus": {
-                     "enabled": true,
-                     "duration": 0.16,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "scale": [
-                              1,
-                              1
-                           ]
-                        },
-                        {
-                           "time": 0.2,
-                           "scale": [
-                              0.92,
-                              0.92
-                           ]
-                        },
-                        {
-                           "time": 1,
-                           "scale": [
-                              1,
-                              1
-                           ]
-                        }
-                     ]
-                  }
                }
             }
          ]
@@ -1827,7 +2139,7 @@
       },
       {
          "id": "pause_settings_bgmLabel",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_bgm",
          "objectType": "UIText",
          "components": [
             {
@@ -1864,8 +2176,8 @@
                "data": {
                   "elementKey": "bgmLabel",
                   "position": [
-                     440,
-                     308
+                     0,
+                     -35
                   ],
                   "size": [
                      280,
@@ -1877,12 +2189,12 @@
                "typeName": "UITextComponent",
                "enabled": true,
                "data": {
-                  "text": "BGM音量",
+                  "text": "BGM",
                   "fontId": "851Gkktt",
-                  "fontSize": 24,
+                  "fontSize": 25,
                   "color": [
                      0.94,
-                     0.96,
+                     0.985,
                      1,
                      1
                   ],
@@ -1898,7 +2210,7 @@
       },
       {
          "id": "pause_settings_bgmValue",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_bgm",
          "objectType": "UIText",
          "components": [
             {
@@ -1935,8 +2247,8 @@
                "data": {
                   "elementKey": "bgmValue",
                   "position": [
-                     740,
-                     308
+                     300,
+                     -35
                   ],
                   "size": [
                      100,
@@ -1950,10 +2262,10 @@
                "data": {
                   "text": "100%",
                   "fontId": "851Gkktt",
-                  "fontSize": 24,
+                  "fontSize": 25,
                   "color": [
-                     0.94,
-                     0.96,
+                     0.18,
+                     0.88,
                      1,
                      1
                   ],
@@ -1965,12 +2277,51 @@
                   "maxWidth": 100,
                   "horizontalAlignment": "Right"
                }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "click": {
+                     "enabled": true,
+                     "duration": 0.125,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "offset": [
+                              0,
+                              0
+                           ],
+                           "opacity": 1
+                        },
+                        {
+                           "time": 0.3,
+                           "offset": [
+                              0,
+                              -3
+                           ],
+                           "opacity": 1
+                        },
+                        {
+                           "time": 1,
+                           "offset": [
+                              0,
+                              0
+                           ],
+                           "opacity": 1
+                        }
+                     ]
+                  }
+               }
             }
          ]
       },
       {
          "id": "pause_settings_bgm",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_content",
          "objectType": "Generic",
          "components": [
             {
@@ -2008,7 +2359,7 @@
                   "elementKey": "bgm",
                   "position": [
                      440,
-                     344
+                     351
                   ],
                   "size": [
                      400,
@@ -2026,65 +2377,35 @@
                   "step": 0.05,
                   "value": 1,
                   "normalColor": [
-                     0.18,
-                     0.23,
-                     0.32,
+                     0.01,
+                     0.028,
+                     0.055,
                      1
                   ],
                   "selectedColor": [
-                     0.22,
-                     0.27,
-                     0.35,
+                     0.024,
+                     0.085,
+                     0.14,
                      1
                   ],
                   "pressedColor": [
-                     0.2,
-                     0.25,
-                     0.33,
+                     0.02,
+                     0.12,
+                     0.19,
                      1
                   ],
                   "fillColor": [
-                     0.34,
-                     0.61,
-                     0.7,
+                     0.008,
+                     0.54,
+                     0.71,
+                     1
+                  ],
+                  "disabledColor": [
+                     0.01,
+                     0.028,
+                     0.055,
                      1
                   ]
-               }
-            },
-            {
-               "typeName": "UIAnimationComponent",
-               "enabled": true,
-               "data": {
-                  "focus": {
-                     "enabled": true,
-                     "duration": 0.16,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "scale": [
-                              1,
-                              1
-                           ]
-                        },
-                        {
-                           "time": 0.2,
-                           "scale": [
-                              0.92,
-                              0.92
-                           ]
-                        },
-                        {
-                           "time": 1,
-                           "scale": [
-                              1,
-                              1
-                           ]
-                        }
-                     ]
-                  }
                }
             }
          ]
@@ -3434,7 +3755,7 @@
       },
       {
          "id": "pause_settings_seLabel",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_se",
          "objectType": "UIText",
          "components": [
             {
@@ -3471,8 +3792,8 @@
                "data": {
                   "elementKey": "seLabel",
                   "position": [
-                     440,
-                     400
+                     0,
+                     -35
                   ],
                   "size": [
                      280,
@@ -3484,12 +3805,12 @@
                "typeName": "UITextComponent",
                "enabled": true,
                "data": {
-                  "text": "SE音量",
+                  "text": "効果音",
                   "fontId": "851Gkktt",
-                  "fontSize": 24,
+                  "fontSize": 25,
                   "color": [
                      0.94,
-                     0.96,
+                     0.985,
                      1,
                      1
                   ],
@@ -3505,7 +3826,7 @@
       },
       {
          "id": "pause_settings_seValue",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_se",
          "objectType": "UIText",
          "components": [
             {
@@ -3542,8 +3863,8 @@
                "data": {
                   "elementKey": "seValue",
                   "position": [
-                     740,
-                     400
+                     300,
+                     -35
                   ],
                   "size": [
                      100,
@@ -3557,10 +3878,10 @@
                "data": {
                   "text": "100%",
                   "fontId": "851Gkktt",
-                  "fontSize": 24,
+                  "fontSize": 25,
                   "color": [
-                     0.94,
-                     0.96,
+                     0.18,
+                     0.88,
                      1,
                      1
                   ],
@@ -3572,12 +3893,51 @@
                   "maxWidth": 100,
                   "horizontalAlignment": "Right"
                }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "click": {
+                     "enabled": true,
+                     "duration": 0.125,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "offset": [
+                              0,
+                              0
+                           ],
+                           "opacity": 1
+                        },
+                        {
+                           "time": 0.3,
+                           "offset": [
+                              0,
+                              -3
+                           ],
+                           "opacity": 1
+                        },
+                        {
+                           "time": 1,
+                           "offset": [
+                              0,
+                              0
+                           ],
+                           "opacity": 1
+                        }
+                     ]
+                  }
+               }
             }
          ]
       },
       {
          "id": "pause_settings_se",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_content",
          "objectType": "Generic",
          "components": [
             {
@@ -3615,7 +3975,7 @@
                   "elementKey": "se",
                   "position": [
                      440,
-                     436
+                     443
                   ],
                   "size": [
                      400,
@@ -3633,65 +3993,35 @@
                   "step": 0.05,
                   "value": 1,
                   "normalColor": [
-                     0.18,
-                     0.23,
-                     0.32,
+                     0.01,
+                     0.028,
+                     0.055,
                      1
                   ],
                   "selectedColor": [
-                     0.22,
-                     0.27,
-                     0.35,
+                     0.024,
+                     0.085,
+                     0.14,
                      1
                   ],
                   "pressedColor": [
-                     0.2,
-                     0.25,
-                     0.33,
+                     0.02,
+                     0.12,
+                     0.19,
                      1
                   ],
                   "fillColor": [
-                     0.34,
-                     0.61,
-                     0.7,
+                     0.008,
+                     0.54,
+                     0.71,
+                     1
+                  ],
+                  "disabledColor": [
+                     0.01,
+                     0.028,
+                     0.055,
                      1
                   ]
-               }
-            },
-            {
-               "typeName": "UIAnimationComponent",
-               "enabled": true,
-               "data": {
-                  "focus": {
-                     "enabled": true,
-                     "duration": 0.16,
-                     "delay": 0,
-                     "easing": 2,
-                     "playback": 0,
-                     "keys": [
-                        {
-                           "time": 0,
-                           "scale": [
-                              1,
-                              1
-                           ]
-                        },
-                        {
-                           "time": 0.2,
-                           "scale": [
-                              0.92,
-                              0.92
-                           ]
-                        },
-                        {
-                           "time": 1,
-                           "scale": [
-                              1,
-                              1
-                           ]
-                        }
-                     ]
-                  }
                }
             }
          ]
@@ -5041,7 +5371,7 @@
       },
       {
          "id": "pause_settings_back",
-         "parentId": "pause_settings",
+         "parentId": "pause_settings_content",
          "objectType": "Generic",
          "components": [
             {
@@ -5079,7 +5409,7 @@
                   "elementKey": "back",
                   "position": [
                      440,
-                     508
+                     499
                   ],
                   "size": [
                      400,
@@ -5093,28 +5423,28 @@
                "data": {
                   "navigationOrder": 3,
                   "normalColor": [
-                     0.025,
-                     0.055,
-                     0.09,
-                     0
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
                   ],
                   "selectedColor": [
-                     0.125,
-                     0.184,
-                     0.238,
+                     0.014,
+                     0.124,
+                     0.194,
                      0
                   ],
                   "pressedColor": [
-                     0.077,
-                     0.126,
-                     0.17,
+                     0.008,
+                     0.062,
+                     0.106,
                      0
                   ],
                   "disabledColor": [
-                     0.025,
-                     0.055,
-                     0.09,
-                     0
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
                   ]
                }
             },
@@ -5124,7 +5454,7 @@
                "data": {
                   "focus": {
                      "enabled": true,
-                     "duration": 0.16,
+                     "duration": 0.145,
                      "delay": 0,
                      "easing": 2,
                      "playback": 0,
@@ -5137,66 +5467,41 @@
                            ]
                         },
                         {
-                           "time": 0.2,
-                           "scale": [
-                              0.92,
-                              0.92
-                           ]
-                        },
-                        {
                            "time": 1,
                            "scale": [
-                              1,
-                              1
+                              1.025,
+                              1.04
                            ]
                         }
                      ]
                   },
                   "click": {
                      "enabled": true,
-                     "duration": 0.16,
+                     "duration": 0.115,
                      "delay": 0,
-                     "easing": 2,
+                     "easing": 1,
                      "playback": 0,
                      "keys": [
                         {
                            "time": 0,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         },
                         {
-                           "time": 0.35,
-                           "offset": [
-                              0,
-                              0
-                           ],
+                           "time": 0.36,
                            "scale": [
-                              0.98,
-                              0.98
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                              0.97,
+                              0.93
+                           ]
                         },
                         {
                            "time": 1,
-                           "offset": [
-                              0,
-                              0
-                           ],
                            "scale": [
                               1,
                               1
-                           ],
-                           "rotation": 0,
-                           "opacity": 1
+                           ]
                         }
                      ]
                   }
@@ -5969,9 +6274,9 @@
                         "name": "Pause button Face",
                         "textureName": "white1x1",
                         "color": [
-                           0.125,
-                           0.184,
-                           0.238,
+                           0.014,
+                           0.124,
+                           0.194,
                            1
                         ],
                         "lightingMode": 0,
@@ -6062,10 +6367,10 @@
                "data": {
                   "text": "戻る",
                   "fontId": "851Gkktt",
-                  "fontSize": 26,
+                  "fontSize": 28,
                   "color": [
                      0.94,
-                     0.96,
+                     0.985,
                      1,
                      1
                   ],
@@ -6074,10 +6379,1730 @@
                      0,
                      0
                   ],
-                  "maxWidth": 352
+                  "maxWidth": 352,
+                  "horizontalAlignment": "Center"
                }
             }
          ]
+      },
+      {
+         "id": "pause_settings_headingBar0",
+         "parentId": "pause_settings_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingBar0"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingBar0",
+                  "position": [
+                     541,
+                     165
+                  ],
+                  "size": [
+                     4,
+                     12
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingBar0",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.095,
+                           0.88,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.17,
+                     "delay": 0.045,
+                     "easing": 3,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              0.08
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_headingBar1",
+         "parentId": "pause_settings_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingBar1"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingBar1",
+                  "position": [
+                     548,
+                     160
+                  ],
+                  "size": [
+                     4,
+                     22
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingBar1",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.095,
+                           0.88,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.17,
+                     "delay": 0.062,
+                     "easing": 3,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              0.08
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_headingBar2",
+         "parentId": "pause_settings_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingBar2"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingBar2",
+                  "position": [
+                     555,
+                     155
+                  ],
+                  "size": [
+                     4,
+                     32
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingBar2",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.095,
+                           0.88,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.17,
+                     "delay": 0.079,
+                     "easing": 3,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              0.08
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_headingBar3",
+         "parentId": "pause_settings_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingBar3"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingBar3",
+                  "position": [
+                     562,
+                     163
+                  ],
+                  "size": [
+                     4,
+                     16
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingBar3",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.095,
+                           0.88,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.17,
+                     "delay": 0.096,
+                     "easing": 3,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              0.08
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_headingBar4",
+         "parentId": "pause_settings_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingBar4"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingBar4",
+                  "position": [
+                     569,
+                     159
+                  ],
+                  "size": [
+                     4,
+                     24
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingBar4",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.095,
+                           0.88,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.17,
+                     "delay": 0.113,
+                     "easing": 3,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              0.08
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_headingLeft",
+         "parentId": "pause_settings_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingLeft",
+                  "position": [
+                     440,
+                     170
+                  ],
+                  "size": [
+                     82,
+                     2
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingLeft",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           0.8,
+                           1,
+                           1,
+                           0.85
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0.5,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.2,
+                     "delay": 0.055,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              0.12,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "pause_settings_headingRight",
+         "parentId": "pause_settings_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingRight",
+                  "position": [
+                     758,
+                     170
+                  ],
+                  "size": [
+                     82,
+                     2
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingRight",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           0.8,
+                           1,
+                           1,
+                           0.85
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0.5,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0.5,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.2,
+                     "delay": 0.055,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              0.12,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "pause_settings_backPointLeft",
+         "parentId": "pause_settings_backFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "backPointLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "backPointLeft",
+                  "position": [
+                     18,
+                     18
+                  ],
+                  "size": [
+                     32,
+                     28
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≫",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 32,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_settings_backPointRight",
+         "parentId": "pause_settings_backFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "backPointRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "backPointRight",
+                  "position": [
+                     350,
+                     18
+                  ],
+                  "size": [
+                     32,
+                     28
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≪",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 32,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "pause_settings_masterRailTop",
+         "parentId": "pause_settings_master",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "masterRailTop"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "masterRailTop",
+                  "position": [
+                     0,
+                     0
+                  ],
+                  "size": [
+                     400,
+                     5
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "masterRailTop",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.005,
+                           0.016,
+                           0.035,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_masterRailBottom",
+         "parentId": "pause_settings_master",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "masterRailBottom"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "masterRailBottom",
+                  "position": [
+                     0,
+                     23
+                  ],
+                  "size": [
+                     400,
+                     5
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "masterRailBottom",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.005,
+                           0.016,
+                           0.035,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_masterThumb",
+         "parentId": "pause_settings_master",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "masterThumb"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "masterThumb",
+                  "position": [
+                     0,
+                     1
+                  ],
+                  "size": [
+                     6,
+                     26
+                  ],
+                  "anchor": [
+                     1,
+                     0
+                  ],
+                  "pivot": [
+                     1,
+                     0
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "masterThumb",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.81,
+                           0.995,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_bgmRailTop",
+         "parentId": "pause_settings_bgm",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "bgmRailTop"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "bgmRailTop",
+                  "position": [
+                     0,
+                     0
+                  ],
+                  "size": [
+                     400,
+                     5
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "bgmRailTop",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.005,
+                           0.016,
+                           0.035,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_bgmRailBottom",
+         "parentId": "pause_settings_bgm",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "bgmRailBottom"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "bgmRailBottom",
+                  "position": [
+                     0,
+                     23
+                  ],
+                  "size": [
+                     400,
+                     5
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "bgmRailBottom",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.005,
+                           0.016,
+                           0.035,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_bgmThumb",
+         "parentId": "pause_settings_bgm",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "bgmThumb"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "bgmThumb",
+                  "position": [
+                     0,
+                     1
+                  ],
+                  "size": [
+                     6,
+                     26
+                  ],
+                  "anchor": [
+                     1,
+                     0
+                  ],
+                  "pivot": [
+                     1,
+                     0
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "bgmThumb",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.81,
+                           0.995,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_seRailTop",
+         "parentId": "pause_settings_se",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "seRailTop"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "seRailTop",
+                  "position": [
+                     0,
+                     0
+                  ],
+                  "size": [
+                     400,
+                     5
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "seRailTop",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.005,
+                           0.016,
+                           0.035,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_seRailBottom",
+         "parentId": "pause_settings_se",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "seRailBottom"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "seRailBottom",
+                  "position": [
+                     0,
+                     23
+                  ],
+                  "size": [
+                     400,
+                     5
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "seRailBottom",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.005,
+                           0.016,
+                           0.035,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "pause_settings_seThumb",
+         "parentId": "pause_settings_se",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "seThumb"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "seThumb",
+                  "position": [
+                     0,
+                     1
+                  ],
+                  "size": [
+                     6,
+                     26
+                  ],
+                  "anchor": [
+                     1,
+                     0
+                  ],
+                  "pivot": [
+                     1,
+                     0
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "seThumb",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.81,
+                           0.995,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
       }
    ]
 }

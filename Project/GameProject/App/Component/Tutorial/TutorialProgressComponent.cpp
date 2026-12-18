@@ -299,7 +299,6 @@ void TutorialProgressComponent::UpdateJumpPractice() {
    jumpStarted_ = jumpStarted_ || frameInput_.tookOff;
 
    if (jumpStarted_ && frameInput_.landed) {
-      guidePresenter_.ShowLandingResult(vehicleEvents_->GetSnapshot().landingResult);
       phaseMachine_.RequestState(Phase::AirControlIntro);
    }
 }
@@ -323,12 +322,8 @@ void TutorialProgressComponent::UpdateAirControlPractice() {
                               (airControlInputReceived_ && up.Dot(airControlStartUp_) <= kRequiredAirRotationCosine);
    }
 
-   if (frameInput_.landed) {
-      guidePresenter_.ShowLandingResult(vehicleEvents_->GetSnapshot().landingResult);
-
-      if (airRotationPerformed_ && RevealTargetPlanet()) {
-         phaseMachine_.RequestState(Phase::GoalGuidanceIntro);
-      }
+   if (frameInput_.landed && airRotationPerformed_ && RevealTargetPlanet()) {
+      phaseMachine_.RequestState(Phase::GoalGuidanceIntro);
    }
 }
 

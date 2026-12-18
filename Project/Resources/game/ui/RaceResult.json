@@ -1,0 +1,4303 @@
+{
+   "version": 1,
+   "rootId": "race_result",
+   "objects": [
+      {
+         "id": "race_result",
+         "parentId": "",
+         "objectType": "Generic",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "リザルト"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "root",
+                  "position": [
+                     0,
+                     0
+                  ],
+                  "size": [
+                     1280,
+                     720
+                  ]
+               }
+            },
+            {
+               "typeName": "UICanvasComponent",
+               "enabled": true,
+               "data": {}
+            },
+            {
+               "typeName": "UIScreenComponent",
+               "enabled": true,
+               "data": {
+                  "defaultFocusKey": "restart",
+                  "drawBelow": true,
+                  "blocksBelowInput": true,
+                  "pausesGameplay": false,
+                  "openOnStart": false,
+                  "pointerBlocksNavigation": false,
+                  "disablePointerWithGamepad": true,
+                  "resetFocusOnOpen": true,
+                  "horizontalNavigation": true,
+                  "closeOnCancel": false
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.18,
+                     "delay": 0,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "opacity": 0
+                        },
+                        {
+                           "time": 1,
+                           "opacity": 1
+                        }
+                     ]
+                  },
+                  "hide": {
+                     "enabled": true,
+                     "duration": 0.14,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "opacity": 1
+                        },
+                        {
+                           "time": 1,
+                           "opacity": 0
+                        }
+                     ]
+                  }
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_backdrop",
+         "parentId": "race_result",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "backdrop"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "backdrop",
+                  "position": [
+                     0,
+                     0
+                  ],
+                  "size": [
+                     1280,
+                     720
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "backdrop",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.004,
+                           0.009,
+                           0.023,
+                           0.64
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "race_result_panel",
+         "parentId": "race_result",
+         "objectType": "Generic",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "panel"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "panel",
+                  "position": [
+                     80,
+                     32
+                  ],
+                  "size": [
+                     1120,
+                     656
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.18,
+                     "delay": 0,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              0.92,
+                              0.64
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  },
+                  "hide": {
+                     "enabled": true,
+                     "duration": 0.14,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              0.96,
+                              0.8
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_panelLeft",
+         "parentId": "race_result_panel",
+         "objectType": "Sprite",
+         "assetId": "pause_menu_frame",
+         "components": [
+            { "typeName": "ObjectNameComponent", "enabled": true, "data": { "name": "panelLeft" } },
+            { "typeName": "TransformComponent", "enabled": true, "data": {} },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": { "elementKey": "panelLeft", "position": [0, 0], "size": [96, 656] }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": { "renderSpace": "Screen", "visible": true, "autoRender": true, "applyPostProcess": false }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "panelLeft",
+                        "textureName": "pause_menu_frame",
+                        "color": [0.72, 0.8, 0.86, 1],
+                        "lightingMode": 0,
+                        "uvTransform": [[0.204, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+                     }
+                  ]
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_panelRailLeft",
+         "parentId": "race_result_panel",
+         "objectType": "Sprite",
+         "assetId": "pause_menu_frame",
+         "components": [
+            { "typeName": "ObjectNameComponent", "enabled": true, "data": { "name": "panelRailLeft" } },
+            { "typeName": "TransformComponent", "enabled": true, "data": {} },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": { "elementKey": "panelRailLeft", "position": [96, 0], "size": [384, 656] }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": { "renderSpace": "Screen", "visible": true, "autoRender": true, "applyPostProcess": false }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "panelRailLeft",
+                        "textureName": "pause_menu_frame",
+                        "color": [0.72, 0.8, 0.86, 1],
+                        "lightingMode": 0,
+                        "uvTransform": [[0.126, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0.204, 0, 0, 1]]
+                     }
+                  ]
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_panelCenter",
+         "parentId": "race_result_panel",
+         "objectType": "Sprite",
+         "assetId": "pause_menu_frame",
+         "components": [
+            { "typeName": "ObjectNameComponent", "enabled": true, "data": { "name": "panelCenter" } },
+            { "typeName": "TransformComponent", "enabled": true, "data": {} },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": { "elementKey": "panelCenter", "position": [480, 0], "size": [160, 656] }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": { "renderSpace": "Screen", "visible": true, "autoRender": true, "applyPostProcess": false }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "panelCenter",
+                        "textureName": "pause_menu_frame",
+                        "color": [0.72, 0.8, 0.86, 1],
+                        "lightingMode": 0,
+                        "uvTransform": [[0.34, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0.33, 0, 0, 1]]
+                     }
+                  ]
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_panelRailRight",
+         "parentId": "race_result_panel",
+         "objectType": "Sprite",
+         "assetId": "pause_menu_frame",
+         "components": [
+            { "typeName": "ObjectNameComponent", "enabled": true, "data": { "name": "panelRailRight" } },
+            { "typeName": "TransformComponent", "enabled": true, "data": {} },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": { "elementKey": "panelRailRight", "position": [640, 0], "size": [384, 656] }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": { "renderSpace": "Screen", "visible": true, "autoRender": true, "applyPostProcess": false }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "panelRailRight",
+                        "textureName": "pause_menu_frame",
+                        "color": [0.72, 0.8, 0.86, 1],
+                        "lightingMode": 0,
+                        "uvTransform": [[0.126, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0.67, 0, 0, 1]]
+                     }
+                  ]
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_panelRight",
+         "parentId": "race_result_panel",
+         "objectType": "Sprite",
+         "assetId": "pause_menu_frame",
+         "components": [
+            { "typeName": "ObjectNameComponent", "enabled": true, "data": { "name": "panelRight" } },
+            { "typeName": "TransformComponent", "enabled": true, "data": {} },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": { "elementKey": "panelRight", "position": [1024, 0], "size": [96, 656] }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": { "renderSpace": "Screen", "visible": true, "autoRender": true, "applyPostProcess": false }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "panelRight",
+                        "textureName": "pause_menu_frame",
+                        "color": [0.72, 0.8, 0.86, 1],
+                        "lightingMode": 0,
+                        "uvTransform": [[0.204, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0.796, 0, 0, 1]]
+                     }
+                  ]
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_content",
+         "parentId": "race_result",
+         "objectType": "Generic",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "content"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "content",
+                  "position": [
+                     0,
+                     0
+                  ],
+                  "size": [
+                     1280,
+                     720
+                  ]
+               }
+            },
+            {
+               "typeName": "UIGroupComponent",
+               "enabled": true,
+               "data": {
+                  "visible": true,
+                  "interactable": true,
+                  "opacity": 1
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.18,
+                     "delay": 0.055,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "offset": [
+                              0,
+                              22
+                           ],
+                           "opacity": 0
+                        },
+                        {
+                           "time": 1,
+                           "offset": [
+                              0,
+                              0
+                           ],
+                           "opacity": 1
+                        }
+                     ]
+                  },
+                  "hide": {
+                     "enabled": true,
+                     "duration": 0.105,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "offset": [
+                              0,
+                              0
+                           ],
+                           "opacity": 1
+                        },
+                        {
+                           "time": 1,
+                           "offset": [
+                              0,
+                              22
+                           ],
+                           "opacity": 0
+                        }
+                     ]
+                  }
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_heading",
+         "parentId": "race_result_content",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "heading"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "heading",
+                  "position": [
+                     512,
+                     116
+                  ],
+                  "size": [
+                     256,
+                     56
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "リザルト",
+                  "fontId": "851Gkktt",
+                  "fontSize": 48,
+                  "color": [
+                     0.94,
+                     0.985,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 256,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_headingLeft",
+         "parentId": "race_result_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingLeft",
+                  "position": [
+                     144,
+                     140
+                  ],
+                  "size": [
+                     360,
+                     2
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingLeft",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           0.8,
+                           1,
+                           1,
+                           0.85
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0.5,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.2,
+                     "delay": 0.055,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              0.12,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "race_result_headingRight",
+         "parentId": "race_result_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "headingRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "headingRight",
+                  "position": [
+                     776,
+                     140
+                  ],
+                  "size": [
+                     360,
+                     2
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "headingRight",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           0.8,
+                           1,
+                           1,
+                           0.85
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0.5,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0.5,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "show": {
+                     "enabled": true,
+                     "duration": 0.2,
+                     "delay": 0.055,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              0.12,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "race_result_timeLabel",
+         "parentId": "race_result_content",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "timeLabel"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "timeLabel",
+                  "position": [
+                     144,
+                     216
+                  ],
+                  "size": [
+                     448,
+                     40
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "クリアタイム",
+                  "fontId": "851Gkktt",
+                  "fontSize": 32,
+                  "color": [
+                     0.59,
+                     0.8,
+                     0.91,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 448,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_time",
+         "parentId": "race_result_content",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "time"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "time",
+                  "position": [
+                     128,
+                     324
+                  ],
+                  "size": [
+                     480,
+                     86
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "",
+                  "fontId": "851Gkktt",
+                  "fontSize": 68,
+                  "color": [
+                     0.18,
+                     0.89,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 480,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_bestLabel",
+         "parentId": "race_result_content",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "bestLabel"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "bestLabel",
+                  "position": [
+                     688,
+                     216
+                  ],
+                  "size": [
+                     448,
+                     40
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "ベストタイム",
+                  "fontId": "851Gkktt",
+                  "fontSize": 32,
+                  "color": [
+                     0.59,
+                     0.8,
+                     0.91,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 448,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_row1",
+         "parentId": "race_result_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "row1"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "row1",
+                  "position": [
+                     688,
+                     272
+                  ],
+                  "size": [
+                     448,
+                     56
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "row1",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.012,
+                           0.035,
+                           0.064,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "race_result_rank1",
+         "parentId": "race_result_row1",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "rank1"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "rank1",
+                  "position": [
+                     24,
+                     14
+                  ],
+                  "size": [
+                     168,
+                     36
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "1位",
+                  "fontId": "851Gkktt",
+                  "fontSize": 28,
+                  "color": [
+                     0.94,
+                     0.985,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 168,
+                  "horizontalAlignment": "Left"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_best1",
+         "parentId": "race_result_row1",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "best1"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "best1",
+                  "position": [
+                     192,
+                     12
+                  ],
+                  "size": [
+                     232,
+                     40
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "",
+                  "fontId": "851Gkktt",
+                  "fontSize": 32,
+                  "color": [
+                     0.94,
+                     0.985,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 232,
+                  "horizontalAlignment": "Right"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_row2",
+         "parentId": "race_result_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "row2"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "row2",
+                  "position": [
+                     688,
+                     336
+                  ],
+                  "size": [
+                     448,
+                     56
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "row2",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.012,
+                           0.035,
+                           0.064,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "race_result_rank2",
+         "parentId": "race_result_row2",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "rank2"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "rank2",
+                  "position": [
+                     24,
+                     14
+                  ],
+                  "size": [
+                     168,
+                     36
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "2位",
+                  "fontId": "851Gkktt",
+                  "fontSize": 28,
+                  "color": [
+                     0.94,
+                     0.985,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 168,
+                  "horizontalAlignment": "Left"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_best2",
+         "parentId": "race_result_row2",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "best2"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "best2",
+                  "position": [
+                     192,
+                     12
+                  ],
+                  "size": [
+                     232,
+                     40
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "",
+                  "fontId": "851Gkktt",
+                  "fontSize": 32,
+                  "color": [
+                     0.94,
+                     0.985,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 232,
+                  "horizontalAlignment": "Right"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_row3",
+         "parentId": "race_result_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "row3"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "row3",
+                  "position": [
+                     688,
+                     400
+                  ],
+                  "size": [
+                     448,
+                     56
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "row3",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.012,
+                           0.035,
+                           0.064,
+                           1
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "race_result_rank3",
+         "parentId": "race_result_row3",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "rank3"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "rank3",
+                  "position": [
+                     24,
+                     14
+                  ],
+                  "size": [
+                     168,
+                     36
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "3位",
+                  "fontId": "851Gkktt",
+                  "fontSize": 28,
+                  "color": [
+                     0.94,
+                     0.985,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 168,
+                  "horizontalAlignment": "Left"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_best3",
+         "parentId": "race_result_row3",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "best3"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "best3",
+                  "position": [
+                     192,
+                     12
+                  ],
+                  "size": [
+                     232,
+                     40
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "",
+                  "fontId": "851Gkktt",
+                  "fontSize": 32,
+                  "color": [
+                     0.94,
+                     0.985,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 232,
+                  "horizontalAlignment": "Right"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_message",
+         "parentId": "race_result_content",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "message"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "message",
+                  "position": [
+                     176,
+                     476
+                  ],
+                  "size": [
+                     928,
+                     34
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "",
+                  "fontId": "851Gkktt",
+                  "fontSize": 24,
+                  "color": [
+                     1,
+                     0.69,
+                     0.42,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 928,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_title",
+         "parentId": "race_result_content",
+         "objectType": "Generic",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "title"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "title",
+                  "position": [
+                     688,
+                     520
+                  ],
+                  "size": [
+                     448,
+                     72
+                  ]
+               }
+            },
+            {
+               "typeName": "UIButtonComponent",
+               "enabled": true,
+               "data": {
+                  "navigationOrder": 1,
+                  "normalColor": [
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
+                  ],
+                  "selectedColor": [
+                     0.014,
+                     0.124,
+                     0.194,
+                     0
+                  ],
+                  "pressedColor": [
+                     0.008,
+                     0.062,
+                     0.106,
+                     0
+                  ],
+                  "disabledColor": [
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "focus": {
+                     "enabled": true,
+                     "duration": 0.145,
+                     "delay": 0,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1.025,
+                              1.04
+                           ]
+                        }
+                     ]
+                  },
+                  "click": {
+                     "enabled": true,
+                     "duration": 0.115,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 0.36,
+                           "scale": [
+                              0.97,
+                              0.93
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_titleFrame",
+         "parentId": "race_result_title",
+         "objectType": "Generic",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titleFrame"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titleFrame",
+                  "size": [
+                     448,
+                     72
+                  ]
+               }
+            },
+            {
+               "typeName": "UIGroupComponent",
+               "enabled": true,
+               "data": {
+                  "visible": false,
+                  "interactable": true,
+                  "opacity": 1
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_titleFrameOuter",
+         "parentId": "race_result_titleFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titleFrameOuter"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titleFrameOuter",
+                  "position": [
+                     0,
+                     0
+                  ],
+                  "size": [
+                     448,
+                     72
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "titleFrameOuter",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.65,
+                           0.96,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              1,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "race_result_titleFrameTop",
+         "parentId": "race_result_titleFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titleFrameTop"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titleFrameTop",
+                  "position": [
+                     1,
+                     1
+                  ],
+                  "size": [
+                     446,
+                     2
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "titleFrameTop",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           1,
+                           1,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0.435546875,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "race_result_titleFrameRight",
+         "parentId": "race_result_titleFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titleFrameRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titleFrameRight",
+                  "position": [
+                     445,
+                     3
+                  ],
+                  "size": [
+                     2,
+                     66
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "titleFrameRight",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           1,
+                           1,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0,
+                              -1,
+                              0,
+                              0
+                           ],
+                           [
+                              0.064453125,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0.435546875,
+                              1,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "race_result_titleFrameBottom",
+         "parentId": "race_result_titleFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titleFrameBottom"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titleFrameBottom",
+                  "position": [
+                     1,
+                     69
+                  ],
+                  "size": [
+                     446,
+                     2
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "titleFrameBottom",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           1,
+                           1,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              -0.435546875,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              -1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0.935546875,
+                              1,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "race_result_titleFrameLeft",
+         "parentId": "race_result_titleFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titleFrameLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titleFrameLeft",
+                  "position": [
+                     1,
+                     3
+                  ],
+                  "size": [
+                     2,
+                     66
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "titleFrameLeft",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           1,
+                           1,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              -0.064453125,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              1,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "race_result_titleFrameInner",
+         "parentId": "race_result_titleFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titleFrameInner"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titleFrameInner",
+                  "position": [
+                     3,
+                     3
+                  ],
+                  "size": [
+                     442,
+                     66
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "titleFrameInner",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.2,
+                           0.48,
+                           0.6,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              1,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "race_result_titleFrameFace",
+         "parentId": "race_result_titleFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titleFrameFace"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titleFrameFace",
+                  "position": [
+                     4,
+                     4
+                  ],
+                  "size": [
+                     440,
+                     64
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "titleFrameFace",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.014,
+                           0.124,
+                           0.194,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              1,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "race_result_titleLabel",
+         "parentId": "race_result_title",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titleLabel"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titleLabel",
+                  "position": [
+                     48,
+                     20
+                  ],
+                  "size": [
+                     352,
+                     42
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "タイトルに戻る",
+                  "fontId": "851Gkktt",
+                  "fontSize": 32,
+                  "color": [
+                     0.94,
+                     0.985,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 352,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_titlePointLeft",
+         "parentId": "race_result_titleFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titlePointLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titlePointLeft",
+                  "position": [
+                     24,
+                     22
+                  ],
+                  "size": [
+                     36,
+                     34
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≫",
+                  "fontId": "851Gkktt",
+                  "fontSize": 28,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 36,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_titlePointRight",
+         "parentId": "race_result_titleFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "titlePointRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "titlePointRight",
+                  "position": [
+                     388,
+                     22
+                  ],
+                  "size": [
+                     36,
+                     34
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≪",
+                  "fontId": "851Gkktt",
+                  "fontSize": 28,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 36,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_restart",
+         "parentId": "race_result_content",
+         "objectType": "Generic",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restart"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restart",
+                  "position": [
+                     144,
+                     520
+                  ],
+                  "size": [
+                     448,
+                     72
+                  ]
+               }
+            },
+            {
+               "typeName": "UIButtonComponent",
+               "enabled": true,
+               "data": {
+                  "navigationOrder": 0,
+                  "normalColor": [
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
+                  ],
+                  "selectedColor": [
+                     0.014,
+                     0.124,
+                     0.194,
+                     0
+                  ],
+                  "pressedColor": [
+                     0.008,
+                     0.062,
+                     0.106,
+                     0
+                  ],
+                  "disabledColor": [
+                     0.012,
+                     0.035,
+                     0.064,
+                     0.86
+                  ]
+               }
+            },
+            {
+               "typeName": "UIAnimationComponent",
+               "enabled": true,
+               "data": {
+                  "focus": {
+                     "enabled": true,
+                     "duration": 0.145,
+                     "delay": 0,
+                     "easing": 2,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1.025,
+                              1.04
+                           ]
+                        }
+                     ]
+                  },
+                  "click": {
+                     "enabled": true,
+                     "duration": 0.115,
+                     "delay": 0,
+                     "easing": 1,
+                     "playback": 0,
+                     "keys": [
+                        {
+                           "time": 0,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        },
+                        {
+                           "time": 0.36,
+                           "scale": [
+                              0.97,
+                              0.93
+                           ]
+                        },
+                        {
+                           "time": 1,
+                           "scale": [
+                              1,
+                              1
+                           ]
+                        }
+                     ]
+                  }
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_restartFrame",
+         "parentId": "race_result_restart",
+         "objectType": "Generic",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartFrame"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartFrame",
+                  "size": [
+                     448,
+                     72
+                  ]
+               }
+            },
+            {
+               "typeName": "UIGroupComponent",
+               "enabled": true,
+               "data": {
+                  "visible": false,
+                  "interactable": true,
+                  "opacity": 1
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_restartFrameOuter",
+         "parentId": "race_result_restartFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartFrameOuter"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartFrameOuter",
+                  "position": [
+                     0,
+                     0
+                  ],
+                  "size": [
+                     448,
+                     72
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "restartFrameOuter",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.65,
+                           0.96,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              1,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "race_result_restartFrameTop",
+         "parentId": "race_result_restartFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartFrameTop"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartFrameTop",
+                  "position": [
+                     1,
+                     1
+                  ],
+                  "size": [
+                     446,
+                     2
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "restartFrameTop",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           1,
+                           1,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0.435546875,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "race_result_restartFrameRight",
+         "parentId": "race_result_restartFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartFrameRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartFrameRight",
+                  "position": [
+                     445,
+                     3
+                  ],
+                  "size": [
+                     2,
+                     66
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "restartFrameRight",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           1,
+                           1,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0,
+                              -1,
+                              0,
+                              0
+                           ],
+                           [
+                              0.064453125,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0.435546875,
+                              1,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "race_result_restartFrameBottom",
+         "parentId": "race_result_restartFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartFrameBottom"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartFrameBottom",
+                  "position": [
+                     1,
+                     69
+                  ],
+                  "size": [
+                     446,
+                     2
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "restartFrameBottom",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           1,
+                           1,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              -0.435546875,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              -1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0.935546875,
+                              1,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "race_result_restartFrameLeft",
+         "parentId": "race_result_restartFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartFrameLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartFrameLeft",
+                  "position": [
+                     1,
+                     3
+                  ],
+                  "size": [
+                     2,
+                     66
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "restartFrameLeft",
+                        "textureName": "pause_button_flow",
+                        "color": [
+                           1,
+                           1,
+                           1,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              -0.064453125,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              1,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "pause_button_flow"
+      },
+      {
+         "id": "race_result_restartFrameInner",
+         "parentId": "race_result_restartFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartFrameInner"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartFrameInner",
+                  "position": [
+                     3,
+                     3
+                  ],
+                  "size": [
+                     442,
+                     66
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "restartFrameInner",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.2,
+                           0.48,
+                           0.6,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              1,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "race_result_restartFrameFace",
+         "parentId": "race_result_restartFrame",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartFrameFace"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartFrameFace",
+                  "position": [
+                     4,
+                     4
+                  ],
+                  "size": [
+                     440,
+                     64
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "restartFrameFace",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.014,
+                           0.124,
+                           0.194,
+                           1
+                        ],
+                        "lightingMode": 0,
+                        "uvTransform": [
+                           [
+                              1,
+                              0,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              1,
+                              0,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              1,
+                              0
+                           ],
+                           [
+                              0,
+                              0,
+                              0,
+                              1
+                           ]
+                        ]
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      },
+      {
+         "id": "race_result_restartLabel",
+         "parentId": "race_result_restart",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartLabel"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartLabel",
+                  "position": [
+                     48,
+                     20
+                  ],
+                  "size": [
+                     352,
+                     42
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "リスタート",
+                  "fontId": "851Gkktt",
+                  "fontSize": 32,
+                  "color": [
+                     0.94,
+                     0.985,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 352,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_restartPointLeft",
+         "parentId": "race_result_restartFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartPointLeft"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartPointLeft",
+                  "position": [
+                     24,
+                     22
+                  ],
+                  "size": [
+                     36,
+                     34
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≫",
+                  "fontId": "851Gkktt",
+                  "fontSize": 28,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 36,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_restartPointRight",
+         "parentId": "race_result_restartFrame",
+         "objectType": "UIText",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "restartPointRight"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "restartPointRight",
+                  "position": [
+                     388,
+                     22
+                  ],
+                  "size": [
+                     36,
+                     34
+                  ]
+               }
+            },
+            {
+               "typeName": "UITextComponent",
+               "enabled": true,
+               "data": {
+                  "text": "≪",
+                  "fontId": "851Gkktt",
+                  "fontSize": 28,
+                  "color": [
+                     0.095,
+                     0.88,
+                     1,
+                     1
+                  ],
+                  "screenAnchor": "TopLeft",
+                  "pivot": [
+                     0,
+                     0
+                  ],
+                  "maxWidth": 36,
+                  "horizontalAlignment": "Center"
+               }
+            }
+         ]
+      },
+      {
+         "id": "race_result_divider",
+         "parentId": "race_result_content",
+         "objectType": "Sprite",
+         "components": [
+            {
+               "typeName": "ObjectNameComponent",
+               "enabled": true,
+               "data": {
+                  "name": "divider"
+               }
+            },
+            {
+               "typeName": "TransformComponent",
+               "enabled": true,
+               "data": {
+                  "translation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "rotation": [
+                     0,
+                     0,
+                     0
+                  ],
+                  "scale": [
+                     1,
+                     1,
+                     1
+                  ]
+               }
+            },
+            {
+               "typeName": "UIRectTransformComponent",
+               "enabled": true,
+               "data": {
+                  "elementKey": "divider",
+                  "position": [
+                     639,
+                     216
+                  ],
+                  "size": [
+                     2,
+                     240
+                  ]
+               }
+            },
+            {
+               "typeName": "RenderComponent",
+               "enabled": true,
+               "data": {
+                  "renderSpace": "Screen",
+                  "visible": true,
+                  "autoRender": true,
+                  "applyPostProcess": false
+               }
+            },
+            {
+               "typeName": "MaterialComponent",
+               "enabled": true,
+               "data": {
+                  "materialSlots": [
+                     {
+                        "ownership": "local",
+                        "name": "divider",
+                        "textureName": "white1x1",
+                        "color": [
+                           0.18,
+                           0.89,
+                           1,
+                           0.35
+                        ],
+                        "lightingMode": 0
+                     }
+                  ]
+               }
+            }
+         ],
+         "assetId": "white1x1"
+      }
+   ]
+}

@@ -181,8 +181,13 @@ void TutorialGuidePresenter::Update(
 
    driftFeedbackRemaining_ = std::max(0.0f, driftFeedbackRemaining_ - std::max(deltaTime, 0.0f));
 
+   // フェードアウト中は着地前の操作案内を保ち、入力の割り当てだけは最新の状態を反映する。
+   if (*displayedPhase_ == state.phase) {
+      displayedAirborne_ = state.isAirborne;
+   }
+
    // 課題が切り替わったフレームでも、フェード中の「次へ」に決定入力の反転を表示する。
-   auto guide = BuildGuideText(state, *displayedPhase_);
+   auto guide = BuildGuideText(state);
    view.heading->SetText(std::move(guide.heading));
    view.body->SetText(std::move(guide.body));
 
@@ -350,7 +355,7 @@ void TutorialGuidePresenter::ApplyGuideOpacity(
 void TutorialGuidePresenter::ShowLandingResult(LandingResult result) {
    constexpr GameEngine::NamedValue<LandingResult> kLandingFeedback[] = {
       {"着地成功！　地表に姿勢を合わせて、速度を維持できました。", LandingResult::Success},
-      {"着地できました。車体の底を地表と平行にすると、よりきれいに着地できます。", LandingResult::Normal},
+      {"着地成功！　地表に姿勢を合わせて、速度を維持できました。", LandingResult::Normal},
       {"車体が傾いていたため減速しました。空中で姿勢を整えて着地しましょう。", LandingResult::Failure},
    };
 
@@ -386,7 +391,6 @@ void TutorialGuidePresenter::UpdateFeedback(
       const FeedbackRule rules[] = {
          {Phase::JumpPractice, state.isAirborne, "ジャンプ中！　この惑星に着地してみましょう。"},
          {Phase::JumpPractice, true, "ジャンプ 0 / 1"},
-         {Phase::AirControlIntro, true, landingFeedback_},
          {Phase::AirControlPractice, state.airRotationPerformed, "姿勢を整えて、最初の惑星へ着地しましょう。"},
          {Phase::AirControlPractice, state.isAirborne, kAirRotationHint},
          {Phase::AirControlPractice, true, "空中回転 0 / 1　ピッチかロールを試しましょう。"},
@@ -408,8 +412,7 @@ void TutorialGuidePresenter::UpdateFeedback(
    feedbackText.SetText(std::move(feedback));
 }
 
-TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(
-   const TutorialGuideState& state, Phase displayedPhase) {
+TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(const TutorialGuideState& state) const {
    struct GuideDefinition {
       Phase phase;
       const char* heading;
@@ -461,12 +464,12 @@ TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(
          .showNext = true},
       {.phase = Phase::PlanetTransfer,
          .heading = "惑星間ジャンプ",
-         .body = "白い矢印を頼りに、二つ目の惑星を目指しましょう。",
+         .body = "二つ目の惑星を目指しましょう。",
          .jump = true,
          .navigation = true},
       {.phase = Phase::Goal,
          .heading = "ゴールへ",
-         .body = "オレンジの輪の位置にある赤い旗がゴールです。",
+         .body = "ミニマップと矢印を頼りに、ゴールを目指しましょう。",
          .navigation = true},
       {.phase = Phase::Complete,
          .heading = "チュートリアル完了",
@@ -477,7 +480,7 @@ TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(
          .body = "ゴールに到着しました。まもなくレースを開始します。"},
    };
    const auto definition = std::ranges::find_if(kGuides, [&](const GuideDefinition& entry) {
-      return entry.phase == displayedPhase && (!entry.retry || state.transitionFailed);
+      return entry.phase == displayedPhase_ && (!entry.retry || state.transitionFailed);
    });
 
    if (definition == std::end(kGuides)) {
@@ -502,12 +505,12 @@ TutorialGuidePresenter::GuideText TutorialGuidePresenter::BuildGuideText(
       guide.prompts = controls.DriftPrompt();
    }
 
-   if (definition->jump && !state.isAirborne) {
+   if (definition->jump && !displayedAirborne_) {
       guide.prompts = controls.JumpPrompt();
    }
 
    // ゴールへ向かう間は、離陸したら地図の回転から着地に必要な姿勢操作に切り替える。
-   if (definition->air || (definition->navigation && state.isAirborne)) {
+   if (definition->air || (definition->navigation && displayedAirborne_)) {
       guide.prompts.AppendLine(controls.AirPrompts());
    } else if (definition->navigation) {
       guide.prompts.AppendLine(GameEngine::FormatInputPrompt(controls.view, "地図を回す"));

@@ -98,7 +98,7 @@ void CameraEditor::FinishEdits() {
 }
 
 void CameraEditor::FinishEditsIfIdle() {
-   if (!ImGui::IsAnyItemActive() && !ImGuizmo::IsUsing()) {
+   if (!EngineContext::IsSceneTransitioning() && !ImGui::IsAnyItemActive() && !ImGuizmo::IsUsing()) {
       FinishEdits();
    }
 }
@@ -165,9 +165,8 @@ void CameraEditor::ShowEditorWindow() {
       return;
    }
 
-   const float blendBefore = targetBrain_ ? targetBrain_->GetDefaultBlendTime() : 0.0f;
    const std::string windowLabel = StableWindowLabel(Tr("カメラエディタ", "Camera Editor"), "CameraEditor");
-   const bool drawContents = ImGui::Begin(windowLabel.c_str(), &visible);
+   const bool drawContents = ImGuiHelper::BeginScenePanel(windowLabel.c_str(), &visible);
    EngineContext::SetEditorWindowVisibility("CameraEditor", visible);
 
    if (!drawContents) {
@@ -175,6 +174,8 @@ void CameraEditor::ShowEditorWindow() {
       FinishEditsIfIdle();
       return;
    }
+
+   const float blendBefore = targetBrain_ ? targetBrain_->GetDefaultBlendTime() : 0.0f;
 
    // ギズモ表示設定
    ImGui::Checkbox(Tr("ギズモ表示", "Show Gizmo"), &showGizmo_);

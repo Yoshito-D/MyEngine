@@ -227,8 +227,9 @@ void RaceManagerComponent::ApplyGateEvents(State previousState) {
 void RaceManagerComponent::EnterFinished() {
    startBannerRemaining_ = 0.0f;
    finishElapsed_ = 0.0f;
-   recordUpdateFailed_ =
-      progress_.Elapsed() != 0.0f && !records_.AddBestTime(progress_.Elapsed(), recordFile_, recordKey_);
+   if (progress_.Elapsed() != 0.0f) {
+      recordUpdate_ = records_.AddBestTime(progress_.Elapsed(), recordFile_, recordKey_);
+   }
 
    if (lockPlayerOnFinish_) {
       presentation_.SetPlayerLocked(true);
@@ -254,7 +255,7 @@ void RaceManagerComponent::Restart() {
    startBannerRemaining_ = 0.0f;
    finishElapsed_ = 0.0f;
    autoSceneChange_.reset();
-   recordUpdateFailed_ = false;
+   recordUpdate_ = {};
    restartRequested_ = false;
    restartAfterUpdate_ = false;
    const auto& start = GetStartPresentation(startMode_);

@@ -14,6 +14,7 @@
 #include "GameEngine/Scene/Camera/Core/CinemachineBrain.h"
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -120,7 +121,10 @@ public:
    const std::vector<float>& GetBestTimes() const { return records_.GetBestTimes(); }
 
    /// @brief 今回の走行タイムを記録に反映できなかった場合はtrueを返す。
-   bool HasRecordUpdateFailed() const { return recordUpdateFailed_; }
+   bool HasRecordUpdateFailed() const { return recordUpdate_.failed; }
+
+   /// @brief 今回の走行がベスト記録に入った場合に限り、1始まりの順位を返す。
+   std::optional<size_t> GetResultRank() const { return recordUpdate_.rank; }
 
    /// @brief 終了後の自動遷移が拒否され、リザルトで次の操作を受け付けているかを返す。
    bool HasAutoSceneChangeFailed() const;
@@ -194,7 +198,7 @@ private:
    StartMode startMode_ = StartMode::Countdown;    ///< 即時・カウントダウン・ゲート通過の開始方式。
 
    RaceRecordStore records_;                       ///< レース記録の所有者。
-   bool recordUpdateFailed_ = false;               ///< 今回のタイムの記録更新が失敗したか。
+   RaceRecordStore::UpdateResult recordUpdate_;    ///< 今回の走行の記録更新結果。
    float countdownSeconds_ = 3.0f;                 ///< 開始前カウントダウンの時間（秒）。
    float countdownRemaining_ = 3.0f;               ///< カウントダウン残り時間（秒）。
    bool useCountdownCameraPose_ = false;           ///< カウントダウン専用の保存姿勢を使用するか。

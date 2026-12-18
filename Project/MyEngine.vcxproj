@@ -192,6 +192,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameProject\App\Component\UI\MenuNavigation.cpp" />
+    <ClCompile Include="GameProject\App\Component\UI\MenuScreen.cpp" />
     <ClCompile Include="GameProject\App\Component\UI\PauseMenuComponent.cpp" />
     <ClCompile Include="GameProject\App\Component\Tutorial\TutorialStagePlacement.cpp" />
     <ClCompile Include="GameProject\App\Component\Tutorial\TutorialGuidePresenter.cpp" />
@@ -755,7 +756,6 @@
     <ClCompile Include="GameProject\App\Component\Character\ScreenSpaceBasis.cpp" />
     <ClCompile Include="GameProject\App\Component\Character\CharacterJump.cpp" />
     <ClCompile Include="GameProject\App\Component\Character\CharacterLanding.cpp" />
-    <ClCompile Include="GameProject\App\Component\Character\CharacterWalker.cpp" />
     <ClCompile Include="GameProject\App\Component\Gravity\GravityAttractor.cpp" />
     <ClCompile Include="GameProject\App\Component\Gravity\GravityAttractorLink.cpp" />
     <ClCompile Include="GameProject\App\Component\Gravity\GravityBody.cpp" />
@@ -810,6 +810,7 @@
     <ClInclude Include="GameEngine\Graphics\Resources\PrimitiveMeshFactory.h" />
     <ClInclude Include="GameEngine\Editor\EditorAssetCommand.h" />
     <ClInclude Include="GameProject\App\Component\UI\MenuNavigation.h" />
+    <ClInclude Include="GameProject\App\Component\UI\MenuScreen.h" />
     <ClInclude Include="GameProject\App\Component\UI\PauseMenuComponent.h" />
     <ClInclude Include="GameProject\App\Component\UI\IPauseMenuBlocker.h" />
     <ClInclude Include="GameProject\App\Component\Tutorial\TutorialStagePlacement.h" />
@@ -1057,7 +1058,6 @@
     <ClInclude Include="GameProject\App\Component\Character\ScreenSpaceBasis.h" />
     <ClInclude Include="GameProject\App\Component\Character\CharacterJump.h" />
     <ClInclude Include="GameProject\App\Component\Character\CharacterLanding.h" />
-    <ClInclude Include="GameProject\App\Component\Character\CharacterWalker.h" />
     <ClInclude Include="GameProject\App\Component\Gravity\GravityAttractor.h" />
     <ClInclude Include="GameProject\App\Component\Gravity\GravityAttractorLink.h" />
     <ClInclude Include="GameProject\App\Component\Gravity\GravityBody.h" />

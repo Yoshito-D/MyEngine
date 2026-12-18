@@ -182,7 +182,6 @@ void RendererEditorController::Initialize(AssetManager& assetManager, Window& wi
 }
 
 void RendererEditorController::ShowPanels() {
-   if (EngineContext::IsSceneTransitioning()) return;
    DrawLightInspector();
 
    ShowPlayModeToolbar();
@@ -222,7 +221,7 @@ bool RendererEditorController::DrawFrameOutput(
       gameView_.clientCoordinates = !imGui_.IsMultiViewportEnabled();
    }, true);
 
-   if (!EngineContext::IsSceneTransitioning() && DrawPostProcessInspector(postProcess)) {
+   if (DrawPostProcessInspector(postProcess)) {
       MarkActiveSceneDirty();
    }
 
@@ -409,7 +408,7 @@ void RendererEditorController::ShowPlayModeToolbar() {
    if (!visible) return;
 
    const std::string label = StableWindowLabel(Tr("再生操作", "Playback"), "PlayModeToolbar");
-   const bool drawContents = ImGui::Begin(label.c_str(), &visible);
+   const bool drawContents = ImGuiHelper::BeginScenePanel(label.c_str(), &visible);
    EngineContext::SetEditorWindowVisibility("PlayModeToolbar", visible);
 
    if (!drawContents) {
@@ -508,7 +507,7 @@ void RendererEditorController::ShowSceneManagementWindow() {
       ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
 
    // 初期表示だけ浮動位置を指定し、その後のドッキングと保存済み配置はImGuiに任せる。
-   const bool drawContents = ImGui::Begin(label.c_str(), &visible);
+   const bool drawContents = ImGuiHelper::BeginScenePanel(label.c_str(), &visible);
    EngineContext::SetEditorWindowVisibility("SceneManagement", visible);
 
    if (!drawContents) {
@@ -642,7 +641,7 @@ void RendererEditorController::ShowAssetWindow() {
    if (!visible) return;
 
    const std::string label = StableWindowLabel(Tr("プロジェクト", "Project"), "Assets");
-   const bool drawContents = ImGui::Begin(label.c_str(), &visible);
+   const bool drawContents = ImGuiHelper::BeginScenePanel(label.c_str(), &visible);
    EngineContext::SetEditorWindowVisibility("Assets", visible);
 
    if (!drawContents) {
@@ -857,7 +856,7 @@ void RendererEditorController::ShowAssetWindow() {
 void RendererEditorController::ShowHierarchyWindow() {
    const std::string windowLabel = StableWindowLabel(Tr("ヒエラルキー", "Hierarchy"), "Hierarchy");
 
-   if (!ImGui::Begin(windowLabel.c_str())) {
+   if (!ImGuiHelper::BeginScenePanel(windowLabel.c_str())) {
       ImGui::End();
       return;
    }
@@ -1284,7 +1283,11 @@ bool RendererEditorController::SetReleaseStartScene(const std::string& name) {
 
 void RendererEditorController::ShowInspectorWindow() {
    const std::string windowLabel = StableWindowLabel(Tr("インスペクター", "Inspector"), "Inspector");
-   ImGui::Begin(windowLabel.c_str());
+
+   if (!ImGuiHelper::BeginScenePanel(windowLabel.c_str())) {
+      ImGui::End();
+      return;
+   }
 
    auto* editorContext = GetActiveEditorContext();
 

@@ -3,14 +3,16 @@
 
 #include "GameProject/App/Component/Race/RaceManagerComponent.h"
 #include "GameProject/App/Component/Race/UI/RaceTimeFormatting.h"
-#include "GameProject/App/Component/UI/MenuSelectionAnimationComponent.h"
+#include "GameProject/App/Component/UI/MenuScreen.h"
 #include "GameEngine/Framework/EngineContext.h"
 #include "GameEngine/Object/Component/Audio/AudioSourceComponent.h"
+#include "GameEngine/Object/Component/Rendering/MaterialComponent.h"
 #include "GameEngine/Object/Component/UI/UITextComponent.h"
 #include "GameEngine/Object/Object.h"
 #include "GameEngine/Scene/SceneWorld.h"
+#include "GameEngine/UI/UIComponents.h"
 #include <cstddef>
-#include <sstream>
+#include <format>
 
 #ifdef USE_IMGUI
 #include "GameEngine/Editor/EditorReferenceWidgets.h"
@@ -20,10 +22,9 @@
 namespace App {
 
 void RaceResultUIComponent::OnSceneLoaded(GameEngine::SceneWorld& sceneWorld) {
-   resultRequested_ = false;
-   navigation_.ResetInput();
-   display_ = ResultDisplay::Hidden;
-   navigation_.Select(1);
+   world_ = &sceneWorld;
+   screenId_.clear();
+   selectedElementId_.clear();
 
    // 実行時ロードではOnReferencesChangedが自動では呼ばれないため、ここからも参照を解決する。
    OnReferencesChanged(sceneWorld);
@@ -38,67 +39,133 @@ void RaceResultUIComponent::OnReferencesChanged(GameEngine::SceneWorld& sceneWor
    }
 }
 
-void RaceResultUIComponent::Update(float) {
-   if (!raceManager_ || !HasOwner()) return;
+void RaceResultUIComponent::Update(float deltaTime) {
+   if (!world_ || !HasOwner()) return;
 
-   auto* text = GetOwner().GetComponent<GameEngine::UITextComponent>();
-   auto* animation = GetOwner().GetComponent<MenuSelectionAnimationComponent>();
-
-   if (!text || !animation || !animation->IsEnabled()) return;
-
-   // このUITextはレース中もシーンに残るため、終了状態以外では内容を消しておく。
-   // これによりリスタート後に前回のリザルトが一瞬残ることも防ぐ。
-   if (raceManager_->GetState() != RaceManagerComponent::State::Finished) {
-      text->SetText("");
-      display_ = ResultDisplay::Hidden;
-      resultRequested_ = false;
-      navigation_.Select(1);
-      navigation_.ResetInput();
-      animation->Hide();
+   if (!raceManager_ || raceManager_->GetState() != RaceManagerComponent::State::Finished) {
+      if (!screenId_.empty()) {
+         CloseResult();
+      }
       return;
    }
 
-   const auto display =
-      raceManager_->HasAutoSceneChangeFailed() ? ResultDisplay::TransitionFailed : ResultDisplay::Finished;
-   if (display_ != display) {
-      text->SetText(BuildResultText());
-      display_ = display;
-      resultRequested_ = false;
-      navigation_.Select(animation->IsOptionAvailable(1) ? 1 : 0);
-      navigation_.ResetInput();
-      animation->Select(navigation_.GetSelectedIndex(), false);
-      RefreshSelectionText(*animation);
-      // ゴールしたフレームのジャンプ入力をリザルトの決定として使わない。
+   if (screenId_.empty()) {
+      ShowResult();
       return;
    }
 
-   // 決定演出は演出コンポーネントだけが更新する。
-   if (resultRequested_) {
-      if (GameEngine::EngineContext::IsSceneTransitioning()) return;
-
-      // フェードが終わっても旧シーンが残る場合は選択を再開する。
-      resultRequested_ = false;
-      animation->Reveal(navigation_.GetSelectedIndex());
+   if (transitionFailed_ != raceManager_->HasAutoSceneChangeFailed()) {
+      UpdateMessage();
    }
 
-   animation->Select(navigation_.GetSelectedIndex(), false);
-   RefreshSelectionText(*animation);
-   const auto& navigationAction = GameEngine::EngineContext::GetInputActionState("UI", "UI.NavigateHorizontal", 0);
-   const auto navigationDirection = navigation_.ReadDirection(navigationAction.value.x);
-   if (navigation_.Move(*animation, navigationDirection)) {
-      animation->Select(navigation_.GetSelectedIndex());
-      RefreshSelectionText(*animation);
+   auto& ui = world_->GetUI();
+   constexpr const char* kOptions[] = {"restart", "title"};
+   UpdateSelectionVisuals(ui, screenId_, kOptions, deltaTime);
+   const auto focused = ui.GetFocusedElementId(screenId_);
 
-      if (auto* audioSource = GetOwner().GetComponent<GameEngine::AudioSourceComponent>()) {
-         audioSource->PlayOneShot("cursor");
+   if (!focused.empty() && focused != selectedElementId_) {
+      if (!selectedElementId_.empty()) {
+         if (auto* source = GetOwner().GetComponent<GameEngine::AudioSourceComponent>()) {
+            source->PlayOneShot("cursor");
+         }
+      }
+      selectedElementId_ = focused;
+   }
+}
+
+void RaceResultUIComponent::ShowResult() {
+   constexpr const char* kScreenAsset = "game/ui/RaceResult.json";
+   auto& ui = world_->GetUI();
+   screenId_ = ui.InstantiateScreen(kScreenAsset);
+
+   if (screenId_.empty()) {
+      Logger::Fail(std::format("Cannot instantiate {}: {}", kScreenAsset, ui.GetLastError()), Logger::LogChannel::Game);
+   }
+
+   auto& time = RequireElement<GameEngine::UITextComponent>(ui, screenId_, "time");
+   time.SetText(FormatRaceTime(raceManager_->GetElapsedTime()));
+
+   // RaceManagerが保持する昇順の記録を、その並びを崩さず順位表示へ変換する。
+   const auto& bestTimes = raceManager_->GetBestTimes();
+
+   // 記録数にかかわらず固定枠を表示し、リザルトUIの高さが変動しないようにする。
+   for (size_t index = 0; index < RaceManagerComponent::kBestTimeCount; ++index) {
+      auto& row = RequireElement<GameEngine::UITextComponent>(ui, screenId_, std::format("best{}", index + 1));
+      row.SetText(index < bestTimes.size() ? FormatRaceTime(bestTimes[index]) : "--:--.---");
+   }
+
+   if (const auto rank = raceManager_->GetResultRank()) {
+      const auto key = std::format("row{}", *rank);
+      auto* background = RequireElement<GameEngine::MaterialComponent>(ui, screenId_, key).EditMaterial();
+      if (!background) {
+         Logger::Fail(std::format("Missing material on {} in {}", key, kScreenAsset), Logger::LogChannel::Game);
+      }
+
+      // クリアタイムと同じ色で行を塗り、色だけに頼らず今回の記録を示す。
+      auto& label = RequireElement<GameEngine::UITextComponent>(ui, screenId_, std::format("rank{}", *rank));
+      auto& value = RequireElement<GameEngine::UITextComponent>(ui, screenId_, std::format("best{}", *rank));
+      const auto ink = background->GetColor();
+      background->SetColor(time.GetStyle().color);
+      label.SetText(label.GetText() + "　今回");
+      label.SetColor(ink);
+      value.SetColor(ink);
+   }
+
+   UpdateMessage();
+   RequireElement<GameEngine::UIButtonComponent>(ui, screenId_, "title")
+      .SetOnClick([this]() { ConfirmSelection(false); });
+   RequireElement<GameEngine::UIButtonComponent>(ui, screenId_, "restart")
+      .SetOnClick([this]() { ConfirmSelection(true); });
+
+   // ゴールしたフレームのジャンプ入力を決定に使わないよう、画面を開く際の入力抑制を利用する。
+   if (!ui.Push(screenId_)) {
+      Logger::Fail("Cannot open result screen " + screenId_, Logger::LogChannel::Game);
+   }
+}
+
+void RaceResultUIComponent::UpdateMessage() {
+   transitionFailed_ = raceManager_->HasAutoSceneChangeFailed();
+   std::string message;
+
+   if (raceManager_->HasRecordUpdateFailed()) {
+      message = "記録を保存できませんでした。";
+   }
+   if (transitionFailed_) {
+      message += "次のシーンを開けませんでした。";
+   }
+
+   RequireElement<GameEngine::UITextComponent>(world_->GetUI(), screenId_, "message").SetText(message);
+}
+
+void RaceResultUIComponent::ConfirmSelection(bool restart) {
+   if (!raceManager_ || GameEngine::EngineContext::IsSceneTransitioning()) return;
+
+   const bool accepted = restart ? raceManager_->RequestRestart()
+                                 : GameEngine::EngineContext::RequestSceneChange(titleScene_) ==
+                                      GameEngine::SceneRequestStatus::Accepted;
+
+   if (accepted) {
+      if (auto* source = GetOwner().GetComponent<GameEngine::AudioSourceComponent>()) {
+         source->PlayOneShot("decision");
       }
    }
+}
 
-   const auto& confirmAction = GameEngine::EngineContext::GetInputActionState("UI", "UI.Confirm", 0);
+void RaceResultUIComponent::OnDisable() {
+   CloseResult();
+}
 
-   if (confirmAction.triggered) {
-      ConfirmSelection(*animation);
-   }
+void RaceResultUIComponent::CloseResult() {
+   if (!world_ || screenId_.empty()) return;
+
+   world_->GetUI().RemoveScreen(screenId_);
+   screenId_.clear();
+   selectedElementId_.clear();
+}
+
+void RaceResultUIComponent::OnDetach() {
+   world_ = nullptr;
+   raceManager_ = nullptr;
 }
 
 nlohmann::json RaceResultUIComponent::Serialize() const {
@@ -127,72 +194,6 @@ void RaceResultUIComponent::ReadParameters(const nlohmann::json& data) {
    if (data.contains("titleScene") && data.at("titleScene").is_string()) {
       titleScene_ = data.at("titleScene").get<std::string>();
    }
-}
-
-void RaceResultUIComponent::RefreshSelectionText(MenuSelectionAnimationComponent& animation) {
-   constexpr const char* kLabels[] = {"タイトル", "リスタート"};
-
-   for (size_t index = 0; index < std::size(kLabels); ++index) {
-      if (auto* text = animation.GetOptionText(index)) {
-         text->SetText(kLabels[index]);
-      }
-   }
-}
-
-bool RaceResultUIComponent::ConfirmSelection(MenuSelectionAnimationComponent& animation) {
-   if (!animation.IsOptionAvailable(static_cast<std::size_t>(navigation_.GetSelectedIndex()))) {
-      return false;
-   }
-
-   if (navigation_.GetSelectedIndex() == 0) {
-      if (titleScene_.empty() ||
-          GameEngine::EngineContext::RequestSceneChange(titleScene_) != GameEngine::SceneRequestStatus::Accepted) {
-         return false;
-      }
-   } else if (!raceManager_->RequestRestart()) {
-      return false;
-   }
-
-   animation.ConfirmSelection();
-
-   if (auto* audioSource = GetOwner().GetComponent<GameEngine::AudioSourceComponent>()) {
-      audioSource->PlayOneShot("decision");
-   }
-
-   resultRequested_ = true;
-   return true;
-}
-
-std::string RaceResultUIComponent::BuildResultText() const {
-   std::ostringstream stream;
-   stream << "フィニッシュ\nタイム " << FormatRaceTime(raceManager_->GetElapsedTime()) << '\n';
-
-   if (raceManager_->HasRecordUpdateFailed()) {
-      stream << "今回の記録を保存できませんでした\n";
-   }
-   if (raceManager_->HasAutoSceneChangeFailed()) {
-      stream << "次のシーンを開けませんでした。タイトルかリスタートを選んでください。\n";
-   }
-
-   stream << "\nベストタイム\n";
-
-   // RaceManagerが保持する昇順の記録を、その並びを崩さず順位表示へ変換する。
-   const auto& bestTimes = raceManager_->GetBestTimes();
-
-   // 記録数にかかわらず固定枠を表示し、リザルトUIの高さが変動しないようにする。
-   for (size_t index = 0; index < RaceManagerComponent::kBestTimeCount; ++index) {
-      stream << index + 1 << ". ";
-
-      if (index < bestTimes.size()) {
-         stream << FormatRaceTime(bestTimes[index]);
-      } else {
-         stream << "--:--.---";
-      }
-
-      stream << '\n';
-   }
-
-   return stream.str();
 }
 
 #ifdef USE_IMGUI
